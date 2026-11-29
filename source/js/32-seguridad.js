@@ -65,6 +65,14 @@
       'No se alcanza Supabase. Causas habituales: proyecto en pausa (entra al panel y pulsa «Restore»), bloqueador de anuncios/VPN/DNS privado, o la URL de config.js es incorrecta.');
     if (reach) await step('Base de datos (REST)', async () => { const r = await fetch(cfg.supabaseUrl + '/rest/v1/profiles?select=id&limit=1', { headers: h }); if (!r.ok && r.status !== 401 && r.status !== 403) throw new Error('HTTP ' + r.status); return 'HTTP ' + r.status; }, 'Revisa la clave en config.js y que las migraciones estén aplicadas.');
     await step('Vista previa → archivo (subidas)', async () => { await fetch(URL.createObjectURL(new Blob(['x']))); }, 'La política de seguridad (_headers) bloquea blob:/data:. Sube la versión más reciente del sitio.');
+    await step('Subida de prueba (Storage)', async () => {
+      const uid = (await B.client.auth.getUser()).data.user.id, c = document.createElement('canvas'); c.width = c.height = 1;
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png')), path = uid + '/diag-' + Date.now() + '.png';
+      const r = await B.client.storage.from('post-media').upload(path, blob, { contentType: 'image/png' });
+      if (r.error) throw new Error(r.error.message);
+      B.client.storage.from('post-media').remove([path]);
+      return 'ok';
+    }, 'Si falla aquí, el problema está en Storage (bucket post-media, políticas o migracion17.sql), no en tu conexión.');
     await step('Sesión', async () => { const s = await B.session(); if (!s) throw new Error('no hay sesión'); return 'activa'; }, 'Vuelve a iniciar sesión.');
     const log = (B.netLog ? B.netLog() : []).map((x) => '✖ ' + esc(x.t) + ' ' + esc(x.m) + ' ' + esc(x.u) + ' · ' + esc(x.e));
     out.innerHTML = rows.join('<br>') + '<br><small>Versión de la app: ' + esc(window.SV_BUILD || '?') + '</small>' +

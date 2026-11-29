@@ -3,7 +3,7 @@
    ambiental, y carga las imágenes de forma perezosa. También lo puedes forzar con ?lite=1 (y quitar con ?lite=0). */
 (function () {
   'use strict';
-  window.SV_BUILD = 'v34';
+  window.SV_BUILD = 'v36';
   /* Archivos locales (vistas previas): se guardan al crearse la URL blob: para poder SUBIRLOS sin volver a leerlos con fetch().
      Así la subida no depende de la CSP ni de que la URL ya se haya revocado (antes: «Failed to fetch»). */
   var KEEP = {}, ORDER = [], TOTAL = 0, _c = URL.createObjectURL;
@@ -16,6 +16,23 @@
       }
     } catch (e) { /* se usará fetch como último recurso */ }
     return u;
+  };
+  var _r = URL.revokeObjectURL;
+  URL.revokeObjectURL = function (u) {
+    _r.call(URL, u);
+    setTimeout(function () { if (KEEP[u]) { TOTAL -= KEEP[u].size; delete KEEP[u]; var i = ORDER.indexOf(u); if (i > -1) ORDER.splice(i, 1); } }, 600000);   // margen de 10 min para terminar la subida
+  };
+  /* Copia el archivo elegido a MEMORIA en el momento de elegirlo. En Android un File de la galería/cámara puede volverse
+     ilegible cuando se limpia el selector (<input>.value = '') o pasa un rato; la subida en segundo plano lo leía después y el
+     navegador solo decía «Failed to fetch». Una copia en memoria no depende del selector ni del archivo original. */
+  window.svPin = function (f) {
+    if (!f || !window.FileReader) return Promise.resolve(f);
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { try { res(new File([r.result], f.name || 'archivo', { type: f.type })); } catch (e) { res(new Blob([r.result], { type: f.type })); } };
+      r.onerror = function () { rej(r.error || new Error('No se pudo leer el archivo')); };
+      r.readAsArrayBuffer(f);
+    });
   };
   /* Devuelve un Blob a partir de blob:/data:/ruta. Orden: registro → decodificar data: → fetch. */
   window.svBlobOf = function (src) {

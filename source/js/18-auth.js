@@ -41,7 +41,7 @@
 
   function shell(title, sub, body) {
     root.innerHTML =
-      '<div class="auth-card"><div class="auth-brand">SocialInv</div>' +
+      '<div class="auth-card"><div class="auth-brand">SOCIALINV</div>' +
       '<h1 class="auth-title">' + esc(title) + '</h1>' + (sub ? '<p class="auth-sub">' + esc(sub) + '</p>' : '') +
       '<form class="auth-form" novalidate>' + body + '</form></div>';
     if (body.indexOf('auth-captcha') > -1) mountCaptcha();

@@ -77,7 +77,7 @@
   /* ---------- Imágenes: comprimir a WebP antes de subir (cuida el 1 GB del plan free) ---------- */
   function compressImage(file, opts) {
     const max = (opts && opts.max) || 1600, q = (opts && opts.quality) || 0.82;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return Promise.resolve(file);
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)) return Promise.resolve(file);   // HEIC/HEIF (iPhone): se convierte a WebP si el navegador sabe leerlo
     return new Promise((resolve) => {
       const img = new Image(), url = URL.createObjectURL(file);
       img.onload = () => {
@@ -92,14 +92,28 @@
       img.src = url;
     });
   }
+  const LIMITS_MB = { avatars: 2, covers: 4, 'post-media': 50, stories: 50, 'chat-media': 50 };   // mismos límites que los buckets (migracion6 y migracion20)
   async function upload(bucket, file) {
     need();
     const uid = (await sb.auth.getUser()).data.user.id;
-    const f = bucket === 'chat-media' || /^video|^audio/.test(file.type) ? file : await compressImage(file, bucket === 'avatars' ? { max: 512 } : {});
+    let f = file;
+    try { if (!(bucket === 'chat-media' || /^video|^audio/.test(file.type))) f = await compressImage(file, bucket === 'avatars' ? { max: 512 } : {}); } catch (e) { f = file; }
     const mime = String(f.type || '').split(';')[0].toLowerCase();   // «audio/webm;codecs=opus» → «audio/webm»
+    const mb = f.size / 1048576, maxMb = LIMITS_MB[bucket] || 10;
+    if (mb > maxMb) throw new Error('El archivo pesa ' + mb.toFixed(1) + ' MB y el máximo es ' + maxMb + ' MB. Elige uno más corto o más ligero.');
+    const label = bucket + ', ' + mb.toFixed(1) + ' MB, ' + (mime || 'tipo desconocido');
     const ext = ((mime.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace('quicktime', 'mov').replace(/[^a-z0-9]/g, '')) || 'bin';
     const path = uid + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)) + '.' + ext;
-    await run(sb.storage.from(bucket).upload(path, f, { contentType: mime || undefined, upsert: false }));
+    let lastErr = null;
+    for (let i = 0; i < 2; i++) {   // un reintento si la red móvil corta la subida
+      try { await run(sb.storage.from(bucket).upload(path, f, { contentType: mime || undefined, upsert: false })); lastErr = null; break; }
+      catch (e) {
+        if (/already exists|duplicate/i.test(String(e.message))) { lastErr = null; break; }   // la primera llegó aunque se perdió la respuesta
+        lastErr = e; if (!/sin conexi|failed to fetch/i.test(String(e.message))) break;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+    if (lastErr) throw new Error('subir el archivo (' + label + '): ' + lastErr.message + (mb > 10 ? ' · Si pesa más de 10 MB, ejecuta migracion20.sql en Supabase.' : ''));
     return bucket === 'chat-media' ? path : sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   }
 
@@ -156,7 +170,8 @@
       const u = (await sb.auth.getUser()).data.user;
       const media = [];
       for (const f of files || []) media.push({ url: await upload('post-media', f), type: f.type.startsWith('video') ? 'video' : 'image' });
-      return run(sb.from('posts').insert({ author_id: u.id, caption: caption || '', media, location: location || null, visibility: visibility || 'public', allow_comments: allowComments !== false, kind: kind || 'post', community_id: communityId || null }).select(POST_SELECT).single());
+      try { return await run(sb.from('posts').insert({ author_id: u.id, caption: caption || '', media, location: location || null, visibility: visibility || 'public', allow_comments: allowComments !== false, kind: kind || 'post', community_id: communityId || null }).select(POST_SELECT).single()); }
+      catch (e) { throw new Error('guardar el pulso: ' + e.message); }
     },
     async feed(before) { need(); return run(sb.rpc('get_feed', before ? { p_before: before } : {}).select(POST_SELECT)); },
     async searchPosts(q) { need(); return run(sb.rpc('search_posts', { q }).select(POST_SELECT)); },
@@ -228,7 +243,7 @@
     async mfaEnroll() {
       need();
       (await this.mfaFactors()).filter((f) => f.status !== 'verified').forEach((f) => sb.auth.mfa.unenroll({ factorId: f.id }));   // restos de intentos abandonados
-      return run(sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'SocialInv ' + Date.now() }));
+      return run(sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'SOCIALINV ' + Date.now() }));
     },
     async mfaVerify(factorId, code) { need(); return run(sb.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/\s/g, '') })); },
     async mfaRemove(factorId) { need(); return run(sb.auth.mfa.unenroll({ factorId })); },

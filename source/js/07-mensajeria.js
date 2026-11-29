@@ -963,7 +963,7 @@ document.getElementById('musExtractAudio').addEventListener('click',()=>{closeTo
 chatFileInput.addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   if(f.type.startsWith('video/')){
-    openVideoTrim(URL.createObjectURL(f),false);
+    window.svPin(f).then(b=>openVideoTrim(URL.createObjectURL(b),false)).catch(()=>showAppToast('No se pudo leer el vídeo. Elígelo de nuevo'));
   }else{
     // Las fotos tomadas con la cámara del dispositivo suelen venir en resolución muy alta
     // (12MP+). Enviarlas tal cual puede agotar la memoria del navegador móvil y disparar
@@ -980,8 +980,8 @@ chatFileInput.addEventListener('change',async e=>{
   }
   chatFileInput.value='';
 });
-chatVideoInput.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;openVideoTrim(URL.createObjectURL(f),false);chatVideoInput.value='';});
-chatAudioInput.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;openVideoTrim(URL.createObjectURL(f),true);chatAudioInput.value='';});
+chatVideoInput.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;window.svPin(f).then(b=>openVideoTrim(URL.createObjectURL(b),false)).catch(()=>showAppToast('No se pudo leer el vídeo. Elígelo de nuevo'));chatVideoInput.value='';});
+chatAudioInput.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;window.svPin(f).then(b=>openVideoTrim(URL.createObjectURL(b),true)).catch(()=>showAppToast('No se pudo leer el audio. Elígelo de nuevo'));chatAudioInput.value='';});
 function sendMediaMsg(kind,url){if(!activeChatUsername)return;(conversations[activeChatUsername]||(conversations[activeChatUsername]=[])).push({from:myUsername,kind,url,time:nowTime(),fullTime:nowFull(),status:'sent'});renderChatMessages();renderChatList();persistConversation(activeChatUsername);}
 
 /* ---- Live video (with camera access attempt) ---- */

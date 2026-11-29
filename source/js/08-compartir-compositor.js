@@ -599,9 +599,14 @@ function composerApplyThemeFromImage(imgEl) {
 }
 
 document.getElementById('composerDropzone').onclick = () => fileInput.click();
-fileInput.onchange = (e) => {
+fileInput.onchange = async (e) => {
+  const picked = Array.from(e.target.files);
+  if (!picked.length) return;
+  let pinned;
+  try { pinned = await Promise.all(picked.map((f) => window.svPin(f))); }   // copia a memoria: ver lite.js
+  catch (err) { showAppToast('No se pudo leer el archivo. Elígelo de nuevo desde la galería'); return; }
   if (!compPublished) revokeCompFiles(); // libera los archivos previos descartados
-  compFiles = Array.from(e.target.files).map(f => ({ url: URL.createObjectURL(f), kind: f.type.startsWith('video')?'video':'image' }));
+  compFiles = pinned.map(f => ({ url: URL.createObjectURL(f), kind: f.type.startsWith('video')?'video':'image' }));
   renderComposer();
 };
 
@@ -707,7 +712,7 @@ compPublish.onclick = () => {
        const postHtml = `
        <div class="post" data-post-id="${newPostId}">
           <div class="post-header">
-            <div class="post-avatar" data-username="${myUsername}"><img src="source/imgs/user-default.png" style="background:#555"></div>
+            <div class="post-avatar" data-username="${myUsername}"><img src="${String((usersData[myUsername] && usersData[myUsername].avatar) || 'source/imgs/user-default.png').replace(/"/g, '&quot;')}" style="background:#555"></div>
             <div class="post-userinfo"><div class="post-username" data-username="${myUsername}">${myUsername}</div><div class="post-meta">Justo ahora</div></div>
             <div class="post-options" data-post-options="${newPostId}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
           </div>
@@ -747,7 +752,7 @@ compPublish.onclick = () => {
           mediaKind: file.kind,
           mediaUrl: file.url,
           username: myUsername,
-          avatarUrl: 'source/imgs/user-default.png',
+          avatarUrl: (usersData[myUsername] && usersData[myUsername].avatar) || 'source/imgs/user-default.png',
           caption,
           likeCount: 0,
           commentCount: 0

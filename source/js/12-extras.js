@@ -44,7 +44,7 @@
       const x = 240 + i * 300; ctx.font = '700 64px system-ui, sans-serif'; ctx.fillText(String(v), x, 1010);
       ctx.globalAlpha = .7; ctx.font = '500 30px system-ui, sans-serif'; ctx.fillText(k, x, 1060); ctx.globalAlpha = 1;
     });
-    ctx.font = '700 44px system-ui, sans-serif'; ctx.globalAlpha = .9; ctx.fillText('SocialInv', W / 2, 1170); ctx.globalAlpha = 1;
+    ctx.font = '700 44px system-ui, sans-serif'; ctx.globalAlpha = .9; ctx.fillText('SOCIALINV', W / 2, 1170); ctx.globalAlpha = 1;
     return new Promise((res) => c.toBlob(res, 'image/png'));
   }
   async function shareCard(username, btn) {
@@ -52,7 +52,7 @@
     try {
       const blob = await buildCard(username); if (!blob) throw new Error('sin datos');
       const file = new File([blob], `socialinv-${username}.png`, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'SocialInv' }); }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'SOCIALINV' }); }
       else {
         const url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();

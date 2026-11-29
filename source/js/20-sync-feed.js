@@ -123,7 +123,10 @@
     const oldId = p.id; uploading.add(oldId);
     try {
       const files = [];
-      for (const m of p.media || []) { const b = await window.svBlobOf(m.url); files.push(new File([b], 'media', { type: b.type })); }
+      for (const m of p.media || []) {
+        let b; try { b = await window.svBlobOf(m.url); } catch (e) { throw new Error('leer el archivo elegido (' + e.message + '). Vuelve a elegirlo y publica de nuevo'); }
+        files.push(new File([b], 'media', { type: b.type }));
+      }
       const row = await B.createPost({ caption: p.caption || '', files });
       p.id = row.id;
       document.querySelectorAll('[data-post-id="' + oldId + '"]').forEach((el) => {

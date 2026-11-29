@@ -549,19 +549,19 @@ pfEditorClose.addEventListener('click', closeTopNavView);
 pfEditorCoverWrap.addEventListener('click', () => pfCoverFileInput.click());
 pfEditorAvatarWrap.addEventListener('click', () => pfAvatarFileInput.click());
 
-pfCoverFileInput.addEventListener('change', () => {
-  const file = pfCoverFileInput.files[0];
+pfCoverFileInput.addEventListener('change', async () => {
+  let file = pfCoverFileInput.files[0];
   if (!file) return;
-  if (pendingCoverURL) URL.revokeObjectURL(pendingCoverURL);
+  try { file = await window.svPin(file); } catch (err) { showAppToast('No se pudo leer la imagen. Elígela de nuevo'); return; }   // copia a memoria (ver lite.js)
   if (pendingCoverURL) URL.revokeObjectURL(pendingCoverURL);
   pendingCoverURL = URL.createObjectURL(file);
   pfEditorCoverImg.src = pendingCoverURL;
 });
 
-pfAvatarFileInput.addEventListener('change', () => {
-  const file = pfAvatarFileInput.files[0];
+pfAvatarFileInput.addEventListener('change', async () => {
+  let file = pfAvatarFileInput.files[0];
   if (!file) return;
-  if (pendingAvatarURL) URL.revokeObjectURL(pendingAvatarURL);
+  try { file = await window.svPin(file); } catch (err) { showAppToast('No se pudo leer la imagen. Elígela de nuevo'); return; }   // copia a memoria (ver lite.js)
   if (pendingAvatarURL) URL.revokeObjectURL(pendingAvatarURL);
   pendingAvatarURL = URL.createObjectURL(file);
   pfEditorAvatarImg.src = pendingAvatarURL;

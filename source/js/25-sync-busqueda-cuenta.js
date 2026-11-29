@@ -52,7 +52,7 @@
   function confirmDelete() {
     const ov = document.createElement('div');
     ov.className = 'auth-overlay'; ov.id = 'deleteAccountOverlay';
-    ov.innerHTML = '<div class="auth-card"><div class="auth-brand">SocialInv</div><h1 class="auth-title">Eliminar cuenta</h1>' +
+    ov.innerHTML = '<div class="auth-card"><div class="auth-brand">SOCIALINV</div><h1 class="auth-title">Eliminar cuenta</h1>' +
       '<p class="auth-sub">Se borrarán tu perfil, tus pulsos, comentarios y mensajes. No se puede deshacer. Si quieres conservar algo, descarga tus datos antes.</p>' +
       '<form class="auth-form" novalidate><label class="auth-field"><span>Escribe tu usuario (' + myUsername + ') para confirmar</span><input id="delConfirm" autocomplete="off" autocapitalize="none" spellcheck="false"></label>' +
       '<label class="auth-field"><span>Tu contraseña (por seguridad)</span><input id="delPassword" type="password" autocomplete="current-password"></label>' +
