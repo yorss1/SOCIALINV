@@ -191,7 +191,8 @@ function getSortedUsers() {
     if(!me) {
         me = { username: myUsername, avatar: 'source/imgs/user-default.png', stories: [], isMe: true };
     } else { me.isMe = true; }
-    
+    // La foto SIEMPRE es la actual del perfil (antes quedaba la de la carga inicial o la imagen por defecto)
+    try { const cur = usersData[myUsername] && usersData[myUsername].avatar; if (cur) me.avatar = cur; } catch (e) { /* se mantiene la que había */ }
     let others = storyUsers.filter(u => u.username !== myUsername && u.stories.length > 0);
     let unseen = others.filter(u => !u.stories.every(s => s.seen));
     let seen = others.filter(u => u.stories.every(s => s.seen));
@@ -211,7 +212,7 @@ function renderStoriesHeader() {
       
       sorted.filter(u=>u.stories.length>0).slice(0, 3).forEach(u => {
         const av = document.createElement('div'); av.className = 'stack-avatar';
-        av.innerHTML = `<div class="story-inner"><img src="${u.avatar}" style="background:#444"></div>`;
+        av.innerHTML = `<div class="story-inner"><img src="${String(u.avatar || '').replace(/"/g, '&quot;')}" style="background:#444"></div>`;
         storiesTrigger.appendChild(av);
       });
       storiesTrigger.onclick = () => cbcx.classList.toggle('story-expanded');
@@ -223,7 +224,7 @@ function renderStoriesHeader() {
     const item = document.createElement('div');
     item.className = 'story-item' + (allSeen && hasStories ? ' seen' : '') + (!hasStories ? ' no-story' : '');
     
-    let ringInner = `<img src="${u.avatar}" style="background:#555">`;
+    let ringInner = `<img src="${String(u.avatar || '').replace(/"/g, '&quot;')}" style="background:#555">`;
     if(u.isMe && !hasStories) {
         item.innerHTML = `
           <div class="story-ring empty">

@@ -22,6 +22,6 @@ window.SvSync = (function () {
     },
     clearToast: function () { last = ''; },
     ensureUser: function (a) { if (typeof window.svEnsureUser === 'function') window.svEnsureUser(a); },
-    file: async function (src, name) { const b = await (await fetch(src)).blob(); return new File([b], name, { type: b.type || 'image/jpeg' }); }
+    file: async function (src, name) { const b = await window.svBlobOf(src); return new File([b], name, { type: b.type || 'image/jpeg' }); }
   };
 })();

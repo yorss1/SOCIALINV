@@ -123,7 +123,7 @@
     const oldId = p.id; uploading.add(oldId);
     try {
       const files = [];
-      for (const m of p.media || []) { const b = await (await fetch(m.url)).blob(); files.push(new File([b], 'media', { type: b.type })); }
+      for (const m of p.media || []) { const b = await window.svBlobOf(m.url); files.push(new File([b], 'media', { type: b.type })); }
       const row = await B.createPost({ caption: p.caption || '', files });
       p.id = row.id;
       document.querySelectorAll('[data-post-id="' + oldId + '"]').forEach((el) => {

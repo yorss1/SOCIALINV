@@ -1,5 +1,5 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v33';
+const VERSION = 'socialinv-v34';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.json',
   './source/css/social.css', './source/css/polish.css', './source/css/Generales.css',
@@ -17,7 +17,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VERSION)
       // allSettled-like: un archivo faltante no debe impedir la instalación
-      .then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => null))))
+      .then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -25,8 +25,13 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then((keys) => {
+        const old = keys.filter((k) => k !== VERSION);
+        return Promise.all(old.map((k) => caches.delete(k))).then(() => old.length > 0);
+      })
+      .then((wasUpdate) => self.clients.claim().then(() => wasUpdate))
+      // Actualización (no primera instalación): recarga las pestañas abiertas para que NO sigan ejecutando código viejo de la caché
+      .then((wasUpdate) => wasUpdate && self.clients.matchAll({ type: 'window' }).then((cs) => cs.forEach((c) => { try { c.navigate(c.url); } catch (err) { /* se recargará a mano */ } })))
   );
 });
 

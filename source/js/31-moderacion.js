@@ -19,15 +19,17 @@
   const root = document.createElement('div');
   root.id = 'adminView'; root.className = 'cm-view'; root.hidden = true;
   document.body.appendChild(root);
-  function close() { root.hidden = true; root.innerHTML = ''; document.documentElement.classList.remove('cm-open'); }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.hidden) close(); });
+  let pushed = false;
+  function close() { pushed = false; root.hidden = true; root.innerHTML = ''; document.documentElement.classList.remove('cm-open'); }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.hidden) closeTopNavView(); });
 
   async function show(status) {
     root.hidden = false; document.documentElement.classList.add('cm-open');
+    if (!pushed) { pushed = true; pushNavView(close); }   // el botón «atrás» del teléfono cierra esta pantalla y no la app
     const open = status === 'open';
     root.innerHTML = '<div class="cm-bar"><button class="cm-back" type="button" aria-label="Volver">' + BACK + '</button><h1>Moderación</h1></div><div class="cm-body">' +
       '<div class="cm-tabs"><button class="cm-tab' + (open ? ' on' : '') + '" data-s="open">Abiertos</button><button class="cm-tab' + (open ? '' : ' on') + '" data-s="actioned">Retirados</button></div><div id="mdList"><p class="cm-empty">Cargando…</p></div></div>';
-    root.querySelector('.cm-back').onclick = close;
+    root.querySelector('.cm-back').onclick = () => closeTopNavView();
     root.querySelectorAll('.cm-tab').forEach((b) => { b.onclick = () => show(b.dataset.s); });
     const list = root.querySelector('#mdList');
     try {

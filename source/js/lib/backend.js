@@ -19,8 +19,18 @@
     removeItem(k) { try { global.localStorage.removeItem(k); } catch (e) { delete mem[k]; } }
   };
   try { if (global.navigator && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* opcional */ }
+  /* Registro de fallos de red (qué petición falló y por qué): lo muestra «Probar conexión» */
+  const netLog = [];
+  function tracedFetch(input, init) {
+    return global.fetch(input, init).catch(function (e) {
+      netLog.push({ t: new Date().toISOString().slice(11, 19), m: (init && init.method) || (input && input.method) || 'GET', u: String((input && input.url) || input).replace(/\?.*$/, '').replace(/^https:\/\/[^/]+/, '').slice(0, 90), e: e && e.message });
+      if (netLog.length > 8) netLog.shift();
+      throw e;
+    });
+  }
   const sb = enabled
     ? global.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+        global: { fetch: tracedFetch },
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: safeStorage }
       })
     : null;
@@ -209,6 +219,8 @@
       return run(q);
     },
 
+
+    netLog() { return netLog.slice(); },
 
     /* ----- Seguridad de cuenta: 2FA (TOTP), sesiones, suspensión y apelaciones ----- */
     async aal() { need(); return run(sb.auth.mfa.getAuthenticatorAssuranceLevel()); },   // { currentLevel, nextLevel }

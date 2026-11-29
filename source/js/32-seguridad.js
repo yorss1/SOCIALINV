@@ -18,8 +18,9 @@
   const root = document.createElement('div');
   root.id = 'securityView'; root.className = 'cm-view'; root.hidden = true;
   document.body.appendChild(root);
-  function close() { root.hidden = true; root.innerHTML = ''; document.documentElement.classList.remove('cm-open'); }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.hidden) close(); });
+  let pushed = false;
+  function close() { pushed = false; root.hidden = true; root.innerHTML = ''; document.documentElement.classList.remove('cm-open'); }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.hidden) closeTopNavView(); });
 
   /* «Chrome en Android», «Safari en iPhone»… a partir del user-agent (solo para que la persona reconozca el dispositivo) */
   function device(ua) {
@@ -31,13 +32,14 @@
 
   async function show() {
     root.hidden = false; document.documentElement.classList.add('cm-open');
+    if (!pushed) { pushed = true; pushNavView(close); }   // el botón «atrás» del teléfono cierra esta pantalla y no la app
     root.innerHTML = '<div class="cm-bar"><button class="cm-back" type="button" aria-label="Volver">' + BACK + '</button><h1>Seguridad</h1></div>' +
       '<div class="cm-body"><div id="scSusp"></div><div id="scMfa" class="sc-card"></div><div id="scSess" class="sc-card"></div>' +
       '<div class="sc-card" id="scNet"><h2 class="sc-h">Conexión</h2><p class="sc-p">Si algo falla con «Failed to fetch», pulsa aquí: comprueba cada paso y te dice dónde se corta.</p><button class="cm-mini" id="scNetBtn" type="button">Probar conexión</button><div id="scNetOut" class="sc-p" style="margin-top:10px"></div></div>' +
       '<div class="sc-card"><h2 class="sc-h">Contraseña</h2><p class="sc-p">Usa una contraseña larga y única que no uses en otros sitios.</p>' +
       '<input class="cm-search" id="scPw" type="password" autocomplete="new-password" placeholder="Nueva contraseña (mínimo 8)" minlength="8">' +
       '<button class="cm-mini" id="scPwBtn" type="button" style="margin-top:10px">Cambiar contraseña</button></div></div>';
-    root.querySelector('.cm-back').onclick = close;
+    root.querySelector('.cm-back').onclick = () => closeTopNavView();
     root.querySelector('#scPwBtn').onclick = async (e) => {
       const v = root.querySelector('#scPw').value;
       if (v.length < 8) return U.toast('Mínimo 8 caracteres');
@@ -64,7 +66,10 @@
     if (reach) await step('Base de datos (REST)', async () => { const r = await fetch(cfg.supabaseUrl + '/rest/v1/profiles?select=id&limit=1', { headers: h }); if (!r.ok && r.status !== 401 && r.status !== 403) throw new Error('HTTP ' + r.status); return 'HTTP ' + r.status; }, 'Revisa la clave en config.js y que las migraciones estén aplicadas.');
     await step('Vista previa → archivo (subidas)', async () => { await fetch(URL.createObjectURL(new Blob(['x']))); }, 'La política de seguridad (_headers) bloquea blob:/data:. Sube la versión más reciente del sitio.');
     await step('Sesión', async () => { const s = await B.session(); if (!s) throw new Error('no hay sesión'); return 'activa'; }, 'Vuelve a iniciar sesión.');
-    out.innerHTML = rows.join('<br>'); e.target.disabled = false;
+    const log = (B.netLog ? B.netLog() : []).map((x) => '✖ ' + esc(x.t) + ' ' + esc(x.m) + ' ' + esc(x.u) + ' · ' + esc(x.e));
+    out.innerHTML = rows.join('<br>') + '<br><small>Versión de la app: ' + esc(window.SV_BUILD || '?') + '</small>' +
+      (log.length ? '<br><br><b>Últimos fallos de red</b><br><small>' + log.join('<br>') + '</small>' : '');
+    e.target.disabled = false;
   }
 
   /* ---------- Suspensión y apelación ---------- */

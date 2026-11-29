@@ -20,7 +20,7 @@
   const toast = (t) => { if (t !== lastErr && typeof showAppToast === 'function') showAppToast(t); lastErr = t; };
 
   async function toFile(src, name) {
-    const b = await (await fetch(src)).blob();
+    const b = await window.svBlobOf(src);
     return new File([b], name, { type: b.type || 'image/jpeg' });
   }
   function swapSrc(oldSrc, newSrc) {
@@ -57,6 +57,7 @@
     if (Array.isArray(p.links) && p.links.length) u.links = p.links;
     if (p.avatar_url && oldAvatar !== p.avatar_url) swapSrc(oldAvatar, p.avatar_url);
     synced = snapshot(u);
+    if (typeof renderStoriesHeader === 'function') { try { renderStoriesHeader(); } catch (e) { /* aún no listo */ } }
     return true;
   }
 
@@ -78,6 +79,7 @@
       }
       await B.updateProfile(patch);
       synced = snapshot(u); lastErr = '';
+      if (patch.avatar_url && typeof renderStoriesHeader === 'function') { try { renderStoriesHeader(); } catch (e) { /* aún no listo */ } }
     } catch (err) { toast(err.message); }
   }
 

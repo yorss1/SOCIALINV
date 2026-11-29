@@ -402,7 +402,7 @@ html.sv-connected .cl-online-dot, html.sv-connected .msg-person .msg-ring::after
    COMUNIDADES
    ===================================================================== */
 html.cm-open, html.cm-open body { overflow: hidden; }
-.cm-view { position: fixed; inset: 0; z-index: 190000; background: var(--nu-bg); color: var(--nu-ink); display: flex; flex-direction: column; }
+.cm-view { position: fixed; inset: 0; z-index: 399000; background: var(--nu-bg); color: var(--nu-ink); display: flex; flex-direction: column; }
 .cm-view[hidden] { display: none; }
 .cm-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; }
 .cm-bar h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
