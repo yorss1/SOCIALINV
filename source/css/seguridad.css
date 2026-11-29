@@ -1,0 +1,39 @@
+/* Seguridad y administración (módulos 19 y 23). Usa las variables de la capa neutra. */
+.sc-card { border: 1px solid var(--nu-line); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+.sc-warn { border-color: var(--nu-like, #d33); }
+.sc-h { margin: 0 0 6px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: var(--nu-sub); }
+.sc-qr { display: block; width: 200px; height: 200px; margin: 8px auto 12px; background: #fff; border-radius: 12px; padding: 8px; box-sizing: border-box; }
+.sc-code { display: block; margin-top: 6px; padding: 8px 10px; background: var(--nu-sunk); border-radius: 10px; font-size: 13px; word-break: break-all; user-select: all; }
+.sc-ta { width: 100%; min-height: 90px; box-sizing: border-box; border: 1px solid var(--nu-line); border-radius: 12px; background: transparent; color: var(--nu-ink); font: inherit; font-size: 14px; padding: 10px 12px; margin-bottom: 10px; resize: vertical; }
+.sc-ok { background: var(--nu-ink); color: var(--nu-on-ink); }
+.sc-bad { background: var(--nu-like, #d33); color: #fff; }
+.sc-banner { position: fixed; left: 0; right: 0; top: 0; z-index: 189000; border: 0; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; background: var(--nu-like, #d33); color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
+.sc-tabs { flex-wrap: wrap; }
+.sc-tabs .cm-tab { min-width: 46%; }
+.sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sc-stat { border: 1px solid var(--nu-line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; }
+.sc-stat b { font-size: 26px; letter-spacing: -.02em; }
+.sc-stat small { color: var(--nu-sub); font-size: 13px; }
+.auth-captcha { display: flex; justify-content: center; min-height: 65px; margin: 4px 0; }
+
+/* Aviso de error: icono rojo y signo de exclamación (el check verde es solo para lo que salió bien) */
+.app-toast.err .app-toast-icon { background: #e5484d; }
+.app-toast.err .app-toast-icon svg { display: none; }
+.app-toast.err .app-toast-icon::before { content: '!'; color: #fff; font-weight: 800; font-size: 15px; line-height: 1; }
+
+/* Selector de privacidad (mismo aspecto que los controles de la capa neutra) */
+.sc-select { max-width: 46%; border: 1px solid var(--nu-line); border-radius: 12px; background: transparent; color: var(--nu-ink); font: inherit; font-size: 14px; padding: 8px 10px; }
+
+/* Historias: «Visto por» y su lista */
+.svw-btn { position: absolute; left: 12px; bottom: calc(100% + 8px); border: 0; border-radius: 999px; padding: 7px 14px; background: rgba(0,0,0,.55); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.svw-btn[hidden] { display: none; }
+.svw-sheet { position: fixed; inset: 0; z-index: 400000; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+.svw-card { width: 100%; max-width: 520px; max-height: 70%; display: flex; flex-direction: column; background: var(--nu-bg, #fff); color: var(--nu-ink, #111); border-radius: 20px 20px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.svw-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 16px; }
+.svw-x { border: 0; background: transparent; color: inherit; font-size: 26px; line-height: 1; padding: 0 6px; cursor: pointer; }
+.svw-list { overflow-y: auto; }
+.svw-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.svw-row img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--nu-sunk, #eee); }
+.svw-row span { display: flex; flex-direction: column; min-width: 0; } .svw-row small { color: var(--nu-sub, #777); }
+.svw-empty { text-align: center; color: var(--nu-sub, #777); padding: 18px 0; margin: 0; }
