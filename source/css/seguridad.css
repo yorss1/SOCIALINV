@@ -37,3 +37,11 @@
 .svw-row img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--nu-sunk, #eee); }
 .svw-row span { display: flex; flex-direction: column; min-width: 0; } .svw-row small { color: var(--nu-sub, #777); }
 .svw-empty { text-align: center; color: var(--nu-sub, #777); padding: 18px 0; margin: 0; }
+
+/* Progreso de subidas grandes (lib/upload-big.js) */
+.svup-pill { position: fixed; left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); z-index: 999980; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); font-size: 13px; font-weight: 600; max-width: 520px; margin: 0 auto; }
+.svup-pill[hidden] { display: none; }
+.svup-txt { flex: 1 1 auto; min-width: 0; }
+.svup-bar { flex: 0 0 72px; height: 6px; border-radius: 3px; background: rgba(127,127,127,.4); overflow: hidden; }
+.svup-bar i { display: block; height: 100%; width: 0; background: currentColor; transition: width .3s; }
+.svup-x { border: 0; background: transparent; color: inherit; font-size: 22px; line-height: 1; padding: 0 4px; cursor: pointer; }

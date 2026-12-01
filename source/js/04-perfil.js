@@ -339,7 +339,8 @@ function openProfile(username) {
   {
     const pfCoverEl = document.getElementById('pfPortada');
     pfCoverEl.crossOrigin = pfIsCrossOriginUrl(user.cover) ? 'anonymous' : null;
-    pfCoverEl.src = user.cover;
+    /* Sin portada: un GIF transparente de 1 píxel (con src vacío el navegador dibuja el icono de imagen rota) */
+    pfCoverEl.src = user.cover || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   }
   document.getElementById('pfUsername').textContent = user.username;
   document.getElementById('pfDisplayName').textContent = user.name || user.username;
@@ -364,7 +365,7 @@ function openProfile(username) {
 
   setupProfileStoryRing(username);
 
-  document.getElementById('pfInfoList').innerHTML = user.info.length ? user.info.map(item => `
+  document.getElementById('pfInfoList').innerHTML = user.info.some(i => i.value) ? user.info.filter(i => i.value).map(item => `
     <li class="pf-info-item">
       <div class="pf-info-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PF_ICONS[item.icon] || ''}</svg></div>
       <div class="pf-info-item-text">

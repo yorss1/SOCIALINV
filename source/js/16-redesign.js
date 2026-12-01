@@ -33,35 +33,12 @@
   const _openProfile = window.openProfile;
   window.openProfile = function () { const r = _openProfile.apply(this, arguments); setTimeout(paintMe, 50); return r; };
 
-  /* ---------- Pulsos de ejemplo en el feed (de los otros usuarios) ---------- */
-  const CAPS = {
-    juanp: ['Probando luz nueva en la terraza', 'Domingo de pocas palabras', 'Esto sí es una vibra'],
-    mariag: ['Boceto del día', 'Té, gatos y acuarela', 'Capas de color, paciencia y más color'],
-    the_creator: ['Detrás de cámara', 'Nueva serie, pronto más']
-  };
   const feed = $('feedContainer');
-  (function seedFeed() {
-    if (feed.querySelector('[data-seeded]')) return;
-    const anchor = feed.querySelector('.post');
-    const order = [];
-    Object.keys(usersData).forEach((u) => {
-      if (u === myUsername) return;
-      (usersData[u].posts || []).slice(0, 3).forEach((p, i) => { if (typeof p === 'string') order.push({ u, i, url: p }); });
-    });
-    // intercala usuarios para que el feed no se vea por bloques
-    order.sort((a, b) => (a.i - b.i) || a.u.localeCompare(b.u));
-    const times = ['Hace 1 h', 'Hace 2 h', 'Hace 3 h', 'Hace 5 h', 'Ayer', 'Ayer', 'Hace 2 d', 'Hace 3 d', 'Hace 4 d'];
-    order.slice(0, 8).forEach((o, k) => {
-      const caps = CAPS[o.u] || ['Nuevo pulso'];
-      const html = buildFullPostHTML({
-        id: 'seed-' + o.u + '-' + o.i, type: 'post', caption: caps[o.i % caps.length],
-        media: [{ url: o.url, kind: 'image' }], time: times[k % times.length]
-      }, o.u);
-      const t = document.createElement('div'); t.innerHTML = html.trim();
-      const el = t.firstElementChild; el.dataset.seeded = '1';
-      if (anchor && anchor.parentNode) anchor.parentNode.appendChild(el); else feed.appendChild(el);
-    });
-  })();
+  /* Sin cuentas ni pulsos de ejemplo, un feed vacío muestra su estado vacío. En modo conectado lo decide la carga real
+     (20-sync-feed.js) para que no parpadee «vacío» mientras llegan los pulsos. */
+  window.addEventListener('load', () => setTimeout(() => {
+    if (!(window.SvBackend && window.SvBackend.enabled) && typeof updateFeedEmptyState === 'function') updateFeedEmptyState();
+  }, 0));
 
   /* ---------- Pulso: contadores dentro de las píldoras de acción ---------- */
   function upgradePost(post) {
@@ -93,11 +70,13 @@
     });
     let empty = feed.querySelector('.home-empty-seg');
     const any = [...feed.querySelectorAll('.post')].some((p) => !p.classList.contains('post-hidden-by-seg') && !p.classList.contains('post-hidden-by-user'));
-    if (!any) {
+    /* «Siguiendo» vacío tiene su propio aviso; en «Para ti» vacío lo explica la mascota (un solo mensaje a la vez) */
+    if (!any && feedMode !== 'all') {
       if (!empty) { empty = document.createElement('div'); empty.className = 'home-empty-seg'; feed.appendChild(empty); }
       empty.innerHTML = 'Aún no sigues a nadie con pulsos.<br><button type="button" id="segGo">Descubrir gente</button>';
       empty.querySelector('#segGo').onclick = () => tabBtn('search').click();
     } else if (empty) empty.remove();
+    const mascot = feed.querySelector('.feed-empty-state'); if (mascot) mascot.style.display = feed.querySelector('.home-empty-seg') ? 'none' : '';
   }
   seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; feedMode = b.dataset.feed; applyFeedMode(); });
   new MutationObserver((m) => { if (feedMode !== 'all' && m.some((x) => x.addedNodes.length)) applyFeedMode(); }).observe(feed, { childList: true });

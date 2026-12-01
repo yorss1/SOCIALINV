@@ -2,115 +2,25 @@
 /* BASE DE DATOS DE PERFILES (4 usuarios de prueba)        */
 /* ===================================================== */
 const usersData = {
+  /* Tu perfil, vacío: se rellena al iniciar sesión (19-sync-perfil.js) o al editarlo. No hay cuentas, fotos ni
+     vídeos de demostración: solo existe la imagen por defecto para quien aún no tiene foto. */
   yorss01: {
     username: 'yorss01',
-    name: 'Yorss',
+    name: '',
     avatar: 'source/imgs/user-default.png',
-    avatarFallback: 'source/imgs/demo/avatar-153452874177.svg',
-    cover: 'source/imgs/demo/cover-161800518238.svg',
-    bio: 'Diseño web, Programación y Ciberseguridad.',
-    stats: { posts: 9, followers: '1,2k', following: 936 },
-    privacy: { showOnline: true, showFollowers: true, showFollowing: true , isPrivate: false },
+    avatarFallback: null,
+    cover: '',
+    bio: '',
+    stats: { posts: 0, followers: 0, following: 0 },
+    privacy: { showOnline: true, showFollowers: true, showFollowing: true, isPrivate: false },
     info: [
-      { icon: 'music', label: 'Gusto Musical', value: 'Indie, Synthwave, Lo-Fi, Rock & Roll, Pop' },
-      { icon: 'star', label: 'Intereses', value: 'UI/UX, Ciberseguridad y Criptografía' },
-      { icon: 'smile', label: 'Hobbies', value: 'Dibujo y Programación' },
-      { icon: 'pin', label: 'Ubicación', value: 'México' }
+      { icon: 'music', label: 'Gusto Musical', value: '' },
+      { icon: 'star', label: 'Intereses', value: '' },
+      { icon: 'smile', label: 'Hobbies', value: '' },
+      { icon: 'pin', label: 'Ubicación', value: '' }
     ],
-    links: [
-      'https://instagram.com/yorss01',
-      'https://github.com/yorss01',
-      'https://lameramera.com'
-    ],
+    links: [],
     posts: [],
-    shared: [
-      { avatar: 'source/imgs/demo/avatar-1550684848-f.svg', title: 'Minimalism Daily', cover: 'source/imgs/demo/photo-1550684848-f.svg', kind: 'image' },
-      { avatar: 'source/imgs/demo/avatar-151879184121.svg', title: 'Tech Reviews', cover: 'source/imgs/demo/photo-151879184121.svg', kind: 'image' }
-    ]
-  },
-  juanp: {
-    username: 'juanp',
-    name: 'Juan Pérez',
-    avatar: 'source/imgs/demo/avatar-150700321116.svg',
-    cover: 'source/imgs/demo/cover-148795844994.svg',
-    bio: 'Fotografía urbana y café de especialidad.',
-    stats: { posts: 14, followers: '3,4k', following: 412 },
-    privacy: { showOnline: true, showFollowers: true, showFollowing: true , isPrivate: false },
-    info: [
-      { icon: 'music', label: 'Gusto Musical', value: 'Jazz, Bossa Nova, Hip-Hop clásico' },
-      { icon: 'star', label: 'Intereses', value: 'Fotografía, Cafés de especialidad' },
-      { icon: 'smile', label: 'Hobbies', value: 'Senderismo y edición de video' },
-      { icon: 'pin', label: 'Ubicación', value: 'Ciudad de México' }
-    ],
-    links: [
-      'https://instagram.com/juanp',
-      'https://twitter.com/juanp',
-      'https://www.youtube.com/@juanp'
-    ],
-    posts: [
-      'source/imgs/demo/photo-149547447228.svg',
-      'source/imgs/demo/photo-145392858236.svg',
-      'source/imgs/demo/photo-151784190524.svg',
-      'source/imgs/demo/photo-150052214426.svg',
-      'source/imgs/demo/photo-144472312186.svg'
-    ],
-    shared: [
-      { avatar: 'source/imgs/demo/avatar-149324650713.svg', title: 'Art & Space', cover: 'source/imgs/demo/photo-149324650713.svg', kind: 'image' }
-    ]
-  },
-  mariag: {
-    username: 'mariag',
-    name: 'María González',
-    avatar: 'source/imgs/demo/avatar-149479010837.svg',
-    cover: 'source/imgs/demo/cover-146514634442.svg',
-    bio: 'Ilustradora digital. Amante de los gatos y el té de manzanilla.',
-    stats: { posts: 22, followers: '8,1k', following: 305 },
-    privacy: { showOnline: true, showFollowers: true, showFollowing: true , isPrivate: false },
-    info: [
-      { icon: 'music', label: 'Gusto Musical', value: 'City Pop, K-Indie, Lo-Fi' },
-      { icon: 'star', label: 'Intereses', value: 'Ilustración digital, Anime, Acuarela' },
-      { icon: 'smile', label: 'Hobbies', value: 'Pintar y cuidar plantas' },
-      { icon: 'pin', label: 'Ubicación', value: 'Guadalajara' }
-    ],
-    links: [
-      'https://www.instagram.com/mariag',
-      'https://www.pinterest.com/mariag',
-      'https://mariailustra.com'
-    ],
-    posts: [
-      'source/imgs/demo/photo-151336477614.svg',
-      'source/imgs/demo/photo-145269691479.svg',
-      'source/imgs/demo/photo-147309153429.svg',
-      'source/imgs/demo/photo-151889594925.svg'
-    ],
-    shared: [
-      { avatar: 'source/imgs/demo/avatar-1550684848-f.svg', title: 'Minimalism Daily', cover: 'source/imgs/demo/photo-1550684848-f.svg', kind: 'image' },
-      { avatar: 'source/imgs/demo/avatar-149324650713.svg', title: 'Art & Space', cover: 'source/imgs/demo/photo-149324650713.svg', kind: 'image' }
-    ]
-  },
-  the_creator: {
-    username: 'the_creator',
-    name: 'The Creator',
-    avatar: 'source/imgs/demo/avatar-161239206279.svg',
-    cover: 'source/imgs/demo/cover-149268422306.svg',
-    bio: 'Reels diarios sobre cámaras, gear y setups creativos.',
-    stats: { posts: 31, followers: '128k', following: 89 },
-    privacy: { showOnline: true, showFollowers: true, showFollowing: true , isPrivate: true },
-    info: [
-      { icon: 'music', label: 'Gusto Musical', value: 'Synthwave, Electrónica, Trap' },
-      { icon: 'star', label: 'Intereses', value: 'Cámaras, Edición de video, Gear' },
-      { icon: 'smile', label: 'Hobbies', value: 'Grabar reels y coleccionar lentes' },
-      { icon: 'pin', label: 'Ubicación', value: 'Monterrey' }
-    ],
-    links: [
-      'https://www.tiktok.com/@the_creator',
-      'https://twitch.tv/the_creator'
-    ],
-    posts: [
-      'source/imgs/demo/photo-149570790264.svg',
-      'source/imgs/demo/photo-151603506937.svg',
-      'source/imgs/demo/photo-150292091712.svg'
-    ],
     shared: []
   }
 };
@@ -152,20 +62,9 @@ function setAppTheme(partial) {
 // --- Datos de ejemplo para las secciones de Ajustes (Actividad, Guardados,
 // Archivo). La app no tiene un backend real de likes/guardados por post, así
 // que se simulan aquí como listas locales editables (quitar = splice real). ---
-let likedPulsos = [
-  { username: 'juanp', image: 'source/imgs/demo/photo-149547447228.svg' },
-  { username: 'mariag', image: 'source/imgs/demo/photo-153112389772.svg' },
-  { username: 'the_creator', image: 'source/imgs/demo/photo-149269152771.svg' }
-];
-let commentedPulsos = [
-  { username: 'juanp', image: 'source/imgs/demo/photo-145392858236.svg' },
-  { username: 'mariag', image: 'source/imgs/demo/photo-151879184121.svg' }
-];
-let savedPulsos = [
-  { username: 'the_creator', image: 'source/imgs/demo/photo-151603506937.svg' },
-  { username: 'juanp', image: 'source/imgs/demo/photo-151784190524.svg' },
-  { username: 'mariag', image: 'source/imgs/demo/photo-146514634442.svg' }
-];
+let likedPulsos = [];
+let commentedPulsos = [];
+let savedPulsos = [];
 let archivedStories = [];
 let archivedPulsos = [];
 
@@ -173,24 +72,7 @@ let archivedPulsos = [];
 // forma creíble (la app solo tiene 4 usuarios reales, pero los contadores del
 // perfil muestran cifras mucho más grandes, ej. "1,2k").  Cada entrada trae
 // una fecha para poder ordenar "más recientes primero".
-const FOLLOW_POOL = [
-  { username: 'lu.martinez', name: 'Lu Martínez', avatar: 'source/imgs/demo/avatar-1544005313-9.svg' },
-  { username: 'kenji.moto', name: 'Kenji Moto', avatar: 'source/imgs/demo/avatar-151908536075.svg' },
-  { username: 'valeria.cruz', name: 'Valeria Cruz', avatar: 'source/imgs/demo/avatar-153112389772.svg' },
-  { username: 'davidx', name: 'David Ibarra', avatar: 'source/imgs/demo/avatar-150064876779.svg' },
-  { username: 'ceciliaa', name: 'Cecilia Aguilar', avatar: 'source/imgs/demo/avatar-150821475119.svg' },
-  { username: 'renelopez', name: 'René López', avatar: 'source/imgs/demo/avatar-150679477820.svg' },
-  { username: 'fer.sound', name: 'Fer Sound', avatar: 'source/imgs/demo/avatar-152450438894.svg' },
-  { username: 'ana.paola', name: 'Ana Paola', avatar: 'source/imgs/demo/avatar-1544723795-3.svg' },
-  { username: 'diego.dev', name: 'Diego Dev', avatar: 'source/imgs/demo/avatar-147209964578.svg' },
-  { username: 'sofi.rangel', name: 'Sofi Rangel', avatar: 'source/imgs/demo/avatar-1554151228-1.svg' },
-  { username: 'pablo.mtz', name: 'Pablo Martínez', avatar: 'source/imgs/demo/avatar-146345309118.svg' },
-  { username: 'nat.gomez', name: 'Natalia Gómez', avatar: 'source/imgs/demo/avatar-151784190524.svg' },
-  { username: 'jorge.ux', name: 'Jorge UX', avatar: 'source/imgs/demo/avatar-150061401645.svg' },
-  { username: 'karla.vibes', name: 'Karla Vibes', avatar: 'source/imgs/demo/avatar-151784190524.svg' },
-  { username: 'oscar.trip', name: 'Óscar Trip', avatar: 'source/imgs/demo/avatar-150268510422.svg' },
-  { username: 'mich.arts', name: 'Michelle Arts', avatar: 'source/imgs/demo/avatar-148942473108.svg' }
-];
+const FOLLOW_POOL = [];   // sin personas de ejemplo: las listas salen del servidor
 
 // Hash simple y determinista (mismo username -> mismo resultado siempre) para
 // que cada perfil tenga SIEMPRE la misma lista simulada de gente, en vez de
@@ -475,15 +357,6 @@ document.querySelectorAll('[data-theme-mode]').forEach(btn => {
 
 
 // Conversaciones en memoria: username (del otro participante) -> [{from, text|shared, time}]
-const conversations = {
-  juanp: [
-    { from: 'juanp', text: '¡Hola! Vi tu último pulso, está genial', time: '10:24' },
-    { from: 'yorss01', text: 'Gracias! Apenas la subí jaja', time: '10:26' }
-  ],
-  mariag: [
-    { from: 'mariag', text: '¿Vamos al café de siempre el sábado?', time: 'Ayer' }
-  ],
-  the_creator: []
-};
+const conversations = {};
 let messageIdSeq = 0;
 

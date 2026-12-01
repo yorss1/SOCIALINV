@@ -3,7 +3,8 @@
    · Con sesión iniciada los reels son los reales (recientes de cuentas públicas); los de ejemplo se retiran.
    · Publicar un reel desde el compositor sube el video y lo crea en el servidor.
    · Me gusta y comentarios usan la misma infraestructura que los pulsos.
-   Pendiente: paginación de reels, eliminar reels, "Amigos" (solo seguidos), estadísticas.
+   Eliminar reel propio: botón de papelera (08-compartir-compositor.js) → B.deletePost.
+   Pendiente: paginación de reels, "Amigos" (solo seguidos), estadísticas.
    ===================================================== */
 (function () {
   'use strict';

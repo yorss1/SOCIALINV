@@ -215,7 +215,7 @@ function openChatWindow(username){
   chatWindowAvatar.src=user.avatar;
   chatWindowUsername.textContent=username;
   chatWindowStatus.textContent='En línea';
-  chatWindowHeader.classList.toggle('is-online',['juanp'].includes(username));
+  chatWindowHeader.classList.remove('is-online');
   const bg=(()=>{try{return localStorage.getItem('chatbg_'+username)||'bg-default';}catch(e){return 'bg-default';}})();
   let bgImg=null;
   if(bg==='bg-custom'){
@@ -502,8 +502,9 @@ function renderChatMessages(){
     if(m.deleted){b=`<div class="chat-bubble" style="opacity:.5;font-style:italic;font-size:13px">Mensaje eliminado</div>`;}
     else if(m.storyReply){
       const chipLabel=mine?'Respondiste a su historia':'Respondió a tu historia';
-      b=`<div class="story-reply-chip" data-story-thumb="${escapeHtml(m.storyReply.image)}">
-          <div class="src-thumb"><div class="src-thumb-inner">${m.storyReply.kind==='video'?`<video src="${m.storyReply.image}" muted playsinline></video>`:`<img src="${m.storyReply.image}" alt="">`}</div></div>
+      const thumb=/^(https:\/\/|blob:|source\/|data:image\/)/i.test(m.storyReply.image||'')?escapeHtml(m.storyReply.image):'';
+      b=`<div class="story-reply-chip" data-story-thumb="${thumb}">
+          <div class="src-thumb"><div class="src-thumb-inner">${!thumb?'':m.storyReply.kind==='video'?`<video src="${thumb}" muted playsinline></video>`:`<img src="${thumb}" alt="">`}</div></div>
           <div class="src-text"><span class="src-icon"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span><span class="src-label">${chipLabel}</span></div>
         </div>
         <div class="chat-bubble">${escapeHtml(m.text||'')}</div>`;

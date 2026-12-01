@@ -207,20 +207,6 @@ let commentIdSeq = 0;
 let activeCommentsId = null;
 let activeReply = null; // { commentId, username } | null
 
-// Comentario de ejemplo para el post estático, para mostrar el diseño con datos reales
-commentsStore.set('post-static-1', [
-  {
-    id: 'c' + (++commentIdSeq),
-    username: 'juanp',
-    avatar: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-    text: '¡Qué increíble foto! El contraste es perfecto.',
-    time: 'Hace 10 m',
-    likes: 0,
-    liked: false,
-    replies: []
-  }
-]);
-
 function getOrCreateThread(id) {
   if (!commentsStore.has(id)) commentsStore.set(id, []);
   return commentsStore.get(id);

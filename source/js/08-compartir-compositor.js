@@ -210,7 +210,9 @@ function buildReelItemHTML({reelId, mediaKind, mediaUrl, username, avatarUrl, ca
         </div>
         <div class="reel-black-capsule">
           ${username === myUsername ? `
-          ` : `
+          <div class="reel-action-item reel-delete-btn" role="button" tabindex="0" aria-label="Eliminar reel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </div>` : `
           <div class="reel-action-item reel-follow-btn${followingState.has(username)?' following':''}" data-follow-username="${username}">
             <div class="reel-side-profile-wrapper">
               <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 20v-1.8a3.6 3.6 0 0 0-3.6-3.6h-3.8A3.6 3.6 0 0 0 6.5 18.2V20"/><circle cx="12" cy="8" r="3.6"/></svg>
@@ -447,38 +449,27 @@ function initReelInteractions(reel) {
   ensureReelPlaybackObserver().observe(reel);
 }
 
-// Reels semilla: videos LOCALES (source/vid/*.mp4), construidos con la misma plantilla que
-// cualquier reel nuevo publicado — una sola fuente de verdad para el markup.
-// Son VIDEOS (no imágenes) a propósito: el timeline solo se muestra para reels de video.
-[
-  { reelId: 'reel-static-1', url: 'source/vid/reel-aurora.mp4', user: 'the_creator', caption: 'Nueva camara chavales #new #camera', likes: '12k', comments: 340 },
-  { reelId: 'reel-static-2', url: 'source/vid/reel-marea.mp4',  user: 'mariag',      caption: 'Marea baja, cabeza clara #calma #mar', likes: '3,2k', comments: 88 },
-  { reelId: 'reel-static-3', url: 'source/vid/reel-brasa.mp4',  user: 'juanp',       caption: 'Atardecer en loop #golden #vibes', likes: '5,9k', comments: 121 },
-  { reelId: 'reel-static-4', url: 'source/vid/reel-neon.mp4',   user: 'the_creator', caption: 'Noche neón #neon #city', likes: '21k', comments: 502 }
-].reverse().forEach((r) => reelsScroll.insertAdjacentHTML('afterbegin', buildReelItemHTML({
-  reelId: r.reelId,
-  mediaKind: 'video',
-  mediaUrl: r.url,
-  username: r.user,
-  avatarUrl: usersData[r.user] ? usersData[r.user].avatar : 'source/imgs/user-default.png',
-  caption: r.caption,
-  likeCount: r.likes,
-  commentCount: r.comments
-})));
-
 document.querySelectorAll('.reel-item').forEach(initReelInteractions);
 
-// Conecta el reel de ejemplo (the_creator) a su propio botón de compartir,
-// usando los datos ya presentes en el DOM en lugar de un File real.
-(function bindStaticReelShare() {
-  document.querySelectorAll('[data-reel-id^="reel-static-"]').forEach((staticReel) => {
-    const media = staticReel.querySelector('.reel-media-fg');
-    const desc = staticReel.querySelector('.reel-info .desc');
-    if (!media) return;
-    bindReelShare(staticReel);
-    bindReelRepost(staticReel, { url: media.src, kind: media.tagName === 'VIDEO' ? 'video' : 'image' }, desc ? desc.textContent : '');
-  });
-})();
+/* Eliminar un reel propio. Si está conectado, el servidor decide (RLS: solo tu reel); si falla, el reel se queda. */
+reelsScroll.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.reel-delete-btn'); if (!btn) return;
+  const el = btn.closest('.reel-item'); if (!el || btn.dataset.busy) return;
+  const owner = el.querySelector('.user');
+  if (!owner || owner.dataset.username !== myUsername) return;
+  if (!confirm('¿Eliminar este reel? No se puede deshacer.')) return;
+  btn.dataset.busy = '1';
+  const id = el.dataset.reelId;
+  try {
+    if (window.SvBackend && window.SvBackend.enabled && /^[0-9a-f-]{36}$/i.test(String(id))) await window.SvBackend.deletePost(id);
+    const v = el.querySelector('video'); if (v) { try { v.pause(); } catch (err) { /* ya parado */ } }
+    el.remove();
+    showAppToast('Reel eliminado');
+  } catch (err) {
+    delete btn.dataset.busy;
+    showAppToast(window.SvNet ? window.SvNet.clean(escapeHtml(err.message)) : escapeHtml(err.message));
+  }
+});
 
 /* CREACION Y PUBLICACION */
 const createOverlay = document.getElementById('createOverlay');
@@ -540,13 +531,15 @@ function openComposer(type) {
 // Libera la memoria de los blobs seleccionados que NUNCA llegaron a publicarse.
 // Los que sí se publican quedan en uso real dentro del feed/perfil y no deben revocarse.
 function revokeCompFiles() {
-  compFiles.forEach(f => { try { URL.revokeObjectURL(f.url); } catch(e) {} });
+  compFiles.forEach(f => { try { if (f.file && f.file.__svUp) f.file.__svUp.cancel(); } catch(e) {} try { URL.revokeObjectURL(f.url); } catch(e) {} });
 }
 
 function closeComposer() {
   if (!compPublished) revokeCompFiles();
   composer.classList.remove('open');
-  clearCaptionDiv(); fileInput.value = ''; compFiles = [];
+  clearCaptionDiv(); compFiles = [];
+  // Si aún se está subiendo un archivo grande, el selector NO se limpia todavía (en Android el archivo podría volverse ilegible)
+  if (window.SvUpload && SvUpload.busy()) SvUpload.onIdle(() => { if (!compFiles.length) fileInput.value = ''; }); else fileInput.value = '';
   silentlyCloseNavView(closeComposer);
 }
 document.getElementById('composerClose').onclick = closeTopNavView;
@@ -602,11 +595,16 @@ document.getElementById('composerDropzone').onclick = () => fileInput.click();
 fileInput.onchange = async (e) => {
   const picked = Array.from(e.target.files);
   if (!picked.length) return;
+  const BIG = window.SvUpload ? window.SvUpload.BIG : Infinity;   // los archivos grandes NO se copian a memoria: se suben por trozos
   let pinned;
-  try { pinned = await Promise.all(picked.map((f) => window.svPin(f))); }   // copia a memoria: ver lite.js
+  try { pinned = await Promise.all(picked.map((f) => (f.size > BIG ? f : window.svPin(f)))); }   // copia a memoria: ver lite.js
   catch (err) { showAppToast('No se pudo leer el archivo. Elígelo de nuevo desde la galería'); return; }
-  if (!compPublished) revokeCompFiles(); // libera los archivos previos descartados
-  compFiles = pinned.map(f => ({ url: URL.createObjectURL(f), kind: f.type.startsWith('video')?'video':'image' }));
+  if (!compPublished) revokeCompFiles(); // libera los archivos previos descartados (y cancela sus subidas anticipadas)
+  compFiles = pinned.map(f => ({ url: URL.createObjectURL(f), kind: f.type.startsWith('video')?'video':'image', file: f }));
+  // Subida anticipada: un vídeo grande empieza a subirse YA (mientras escribes el texto), leyendo del selector antes de que se limpie
+  if (window.SvBackend && SvBackend.enabled && SvBackend.bigReady && SvBackend.bigReady()) {
+    pinned.forEach((f) => { if (f.size > BIG && /^(video|audio)\//.test(f.type)) { try { window.SvUpload.pre(f, compType === 'story' ? 'stories' : 'post-media'); } catch (err) { /* se intentará al publicar */ } } });
+  }
   renderComposer();
 };
 

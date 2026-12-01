@@ -115,8 +115,5 @@ function enableSwipeToDismiss(sheetEl, handleEl) {
   handleEl.addEventListener('pointercancel', onUp);
 }
 
-const storyUsers = [
-  { username: "juanp", avatar: "source/imgs/demo/avatar-150700321116.svg", stories: [{ image: "source/imgs/demo/photo-150752542803.svg", kind: "image", time: "Hace 5 m", seen: false }] },
-  { username: "mariag", avatar: "source/imgs/demo/avatar-149479010837.svg", stories: [{ image: "source/imgs/demo/photo-149479010837.svg", kind: "image", time: "Hace 30 m", seen: true, hiddenReveal:{type:'text', text:'Esto solo lo ven quienes mantienen presionado'} }] }
-];
+const storyUsers = [];
 

@@ -242,14 +242,7 @@
   }
   function setPrivate(flag) {
     usersData[myUsername].privacy.isPrivate = !!flag;
-    if (flag) {
-      // Demostración: llegan solicitudes de ejemplo para poder probar Aceptar / Rechazar (solo en modo local)
-      if (!(window.SvBackend && SvBackend.enabled)) setTimeout(() => {
-        ['juanp', 'mariag'].filter(u => usersData[u] && !state.notifications.some(n => n.type === 'request' && n.from === u)).forEach((u, i) =>
-          notify({ type: 'request', from: u, ts: Date.now() - i * 60000 }));
-        showAppToast('Tu cuenta es privada: tienes solicitudes nuevas');
-      }, 2500);
-    } else { state.notifications = state.notifications.filter(n => n.type !== 'request'); refreshBell(); }
+    if (!flag) { state.notifications = state.notifications.filter(n => n.type !== 'request'); refreshBell(); }
     save();
   }
   const privToggle = document.getElementById('privacyPrivate');

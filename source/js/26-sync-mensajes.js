@@ -34,6 +34,13 @@
     const m = { from: row.sender_id === myId ? myUsername : other, time: fmtTime(row.created_at), fullTime: fmtFull(row.created_at), sid: row.id, status: 'sent', created: row.created_at, _srvText: row.body };
     if (row.kind === 'image' || row.kind === 'video') { m.kind = row.kind; m.url = row.media_url ? await B.signedChatUrl(row.media_url) : ''; }
     else if (row.kind === 'voice') { m.kind = 'audio'; m.url = row.media_url ? await B.signedChatUrl(row.media_url) : ''; m.duration = row.body || '0:00'; m.seed = Math.random() * 10; }
+    else if (row.kind === 'story_reply') {
+      try {
+        const j = JSON.parse(row.body), host = new URL(window.SOCIALINV_CONFIG.supabaseUrl).host.replace(/\./g, '\\.');
+        const ok = typeof j.i === 'string' && new RegExp('^https://' + host + '/storage/v1/object/public/stories/[0-9a-f-]{36}/[A-Za-z0-9._-]+$').test(j.i);
+        m.text = String(j.t || ''); m.storyReply = { image: ok ? j.i : '', kind: j.k === 'video' ? 'video' : 'image' };
+      } catch (e) { m.text = 'Respuesta a una historia'; }
+    }
     else if (row.kind === 'post') { try { m.shared = JSON.parse(row.body); } catch (e) { m.text = 'Pulso compartido'; } }
     else m.text = row.body;
     return m;
@@ -68,13 +75,18 @@
       let cid = convOf[u];
       if (!cid) { cid = await B.startDm(await sidOf(u)); convOf[u] = cid; userOf[cid] = u; }
       let kind = 'text', body = m.text || '', media = null;
-      if (m.shared) { kind = 'post'; body = JSON.stringify(m.shared); }
+      if (m.storyReply) { kind = 'story_reply'; body = JSON.stringify({ t: String(m.text || '').slice(0, 500), i: m.storyReply.image, k: m.storyReply.kind === 'video' ? 'video' : 'image' }); }
+      else if (m.shared) { kind = 'post'; body = JSON.stringify(m.shared); }
       else if (m.kind === 'audio') { kind = 'voice'; body = m.duration || ''; media = await B.upload('chat-media', await U.file(m.url, 'voz')); }
       else if (m.kind === 'image' || m.kind === 'video') { kind = m.kind; media = await B.upload('chat-media', await U.file(m.url, 'archivo')); }
       else if (!body) { m.sid = 'local'; return; }
       const row = await B.sendMessage(cid, body, kind, media);
       m.sid = row.id; m.status = 'sent'; m.created = row.created_at; m._srvText = m.text; lastTs[u] = row.created_at; U.clearToast();
-    } catch (err) { m.status = 'pending'; m._retryAt = Date.now() + 10000; U.toast('Mensaje no enviado: ' + err.message); }
+    } catch (err) {
+      /* Una miniatura que el servidor rechaza no se reintenta eternamente: se envía solo el texto en el siguiente ciclo */
+      if (m.storyReply && /respuesta no v/i.test(String(err && err.message))) { m.storyReply = null; m._retryAt = 0; }
+      else { m.status = 'pending'; m._retryAt = Date.now() + 10000; U.toast('Mensaje no enviado: ' + err.message); }
+    }
     finally { m._busy = false; rerender(u); }
   }
 
@@ -111,7 +123,7 @@
         // Editar / eliminar mensajes propios ya enviados
         if (m && m.from === myUsername && U.UUID.test(String(m.sid))) {
           if (m.deleted && !m._del) { m._del = true; B.deleteMessage(m.sid).catch((e) => { m._del = false; U.toast(e.message); }); return; }
-          if (m.edited && !m.deleted && m.text !== m._srvText && !m._ed) { const t = m.text; m._ed = true; B.editMessage(m.sid, t).then(() => { m._srvText = t; }).catch((e) => U.toast(e.message)).finally(() => { m._ed = false; }); return; }
+          if (m.edited && !m.deleted && !m.storyReply && m.text !== m._srvText && !m._ed) { const t = m.text; m._ed = true; B.editMessage(m.sid, t).then(() => { m._srvText = t; }).catch((e) => U.toast(e.message)).finally(() => { m._ed = false; }); return; }
         }
         if (!m || m.from !== myUsername || m.sid || m._busy || m.deleted) return;
         if (m.kind === 'call' || m.kind === 'videocall') { m.sid = 'local'; return; }       // las llamadas aún no existen en el servidor

@@ -93,8 +93,32 @@
     });
   }
   const LIMITS_MB = { avatars: 2, covers: 4, 'post-media': 50, stories: 50, 'chat-media': 50 };   // mismos límites que los buckets (migracion6 y migracion20)
+  /* Subidas GRANDES (vídeos de más de 20 MB): por trozos, reanudables y con control de admisión (ver lib/upload-big.js y migracion21.sql) */
+  let bigConfigured = false;
+  function ensureBig() {
+    if (bigConfigured || !global.SvUpload || !sb) return !!bigConfigured;
+    bigConfigured = true;
+    global.SvUpload.configure({ api: {
+      endpoint: cfg.supabaseUrl + '/storage/v1/upload/resumable', apikey: cfg.supabaseAnonKey, fetch: tracedFetch,
+      token: async (fresh) => { if (fresh) { const r = await sb.auth.refreshSession(); return r.data.session && r.data.session.access_token; } const s = (await sb.auth.getSession()).data.session; return s && s.access_token; },
+      begin: (bucket, size, mime, fp) => run(sb.rpc('upload_begin', { p_bucket: bucket, p_size: size, p_mime: mime, p_fp: fp })),
+      finish: (id) => run(sb.rpc('upload_finish', { p_id: id })),
+      abort: (id) => run(sb.rpc('upload_abort', { p_id: id }))
+    } });
+    return true;
+  }
   async function upload(bucket, file) {
     need();
+    if (global.SvUpload && file.size > global.SvUpload.BIG && /^(video|audio)\//.test(file.type) && (bucket === 'post-media' || bucket === 'stories' || bucket === 'chat-media') && ensureBig()) {
+      let h = file.__svUp;   // la subida anticipada (empezó al elegir el archivo) o una nueva
+      if (!h || h.bucket !== bucket || h.state === 'failed' || h.state === 'cancelled') h = global.SvUpload.start(file, bucket);
+      try { const r = await h.promise; return bucket === 'chat-media' ? r.path : sb.storage.from(bucket).getPublicUrl(r.path).data.publicUrl; }
+      catch (e) {
+        // Si migracion21.sql aún no está aplicada y el archivo cabe en el bucket, se usa la subida normal (una sola petición)
+        const sinMigracion = /upload_begin|could not find the function|schema cache/i.test(String(e && e.message));
+        if (!(sinMigracion && file.size <= (LIMITS_MB[bucket] || 10) * 1048576)) throw new Error('subir el archivo (' + bucket + ', ' + (file.size / 1048576).toFixed(1) + ' MB): ' + e.message);
+      }
+    }
     const uid = (await sb.auth.getUser()).data.user.id;
     let f = file;
     try { if (!(bucket === 'chat-media' || /^video|^audio/.test(file.type))) f = await compressImage(file, bucket === 'avatars' ? { max: 512 } : {}); } catch (e) { f = file; }
@@ -236,6 +260,7 @@
 
 
     netLog() { return netLog.slice(); },
+    bigReady() { return enabled && ensureBig(); },
 
     /* ----- Seguridad de cuenta: 2FA (TOTP), sesiones, suspensión y apelaciones ----- */
     async aal() { need(); return run(sb.auth.mfa.getAuthenticatorAssuranceLevel()); },   // { currentLevel, nextLevel }
