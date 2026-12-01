@@ -76,7 +76,7 @@
     const list = sheet.querySelector('.svw-list');
     try {
       const rows = await B.storyViewers(st.sid);
-      list.innerHTML = rows.length ? rows.map((r) => r.viewer ? '<div class="svw-row"><img src="' + esc(safeImg(r.viewer.avatar_url)) + '" alt=""><span><b>' + esc(r.viewer.display_name || r.viewer.username) + '</b><small>@' + esc(r.viewer.username) + ' · ' + esc(U.rel(r.created_at)) + '</small></span></div>' : '').join('') : '<p class="svw-empty">Todavía nadie la ha visto.</p>';
+      list.innerHTML = rows.length ? rows.map((r) => r.viewer ? '<div class="svw-row"><img src="' + esc(safeImg(r.viewer.avatar_url)) + '" alt=""><span><b>' + esc(r.viewer.display_name || r.viewer.username) + '</b><small>@' + esc(r.viewer.username) + ' · ' + esc(U.rel(r.created_at)) + '</small></span></div>' : '').join('') : SvDuke.empty({ pose: 'peek', compact: true, size: 92, title: 'Aún nadie la ha visto', sub: 'Las visitas aparecerán aquí' });
     } catch (err) { list.innerHTML = '<p class="svw-empty">' + esc(err.message) + '</p>'; }
   }
   (function hook() {

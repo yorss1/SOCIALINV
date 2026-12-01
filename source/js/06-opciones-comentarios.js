@@ -38,38 +38,7 @@ function updateFeedEmptyState() {
   if (!hasPosts && !existing) {
     feedContainer.insertAdjacentHTML('beforeend', `
       <div class="feed-empty-state">
-        <div class="fee-mascot">
-          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-            <!-- Cuerpo ovalado minimalista -->
-            <ellipse cx="60" cy="72" rx="32" ry="28" fill="none" stroke="#000" stroke-width="2.5"/>
-            <!-- Cabeza -->
-            <circle cx="60" cy="38" r="20" fill="none" stroke="#000" stroke-width="2.5"/>
-            <!-- Ojo izquierdo con parpadeo -->
-            <ellipse class="fee-eye-left" cx="53" cy="36" rx="3" ry="3.5" fill="#000"/>
-            <!-- Ojo derecho -->
-            <ellipse class="fee-eye-right" cx="67" cy="36" rx="3" ry="3.5" fill="#000"/>
-            <!-- Sonrisa sutil -->
-            <path d="M54 43 Q60 47 66 43" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>
-            <!-- Brazo izquierdo (flotante) -->
-            <path class="fee-arm-l" d="M29 72 Q18 65 20 55" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>
-            <!-- Brazo derecho -->
-            <path class="fee-arm-r" d="M91 72 Q102 65 100 55" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>
-            <!-- Pierna izquierda -->
-            <path d="M50 99 L46 112" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>
-            <!-- Pierna derecha -->
-            <path d="M70 99 L74 112" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>
-            <!-- Pie izquierdo -->
-            <path d="M46 112 Q40 115 38 112" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>
-            <!-- Pie derecho -->
-            <path d="M74 112 Q80 115 82 112" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>
-            <!-- Estrellita decorativa (parpadea) -->
-            <g class="fee-star">
-              <path d="M96 28 L97.5 32 L101.5 32 L98.5 34.5 L99.5 38.5 L96 36.2 L92.5 38.5 L93.5 34.5 L90.5 32 L94.5 32 Z" fill="#000" opacity="0.18"/>
-            </g>
-            <g class="fee-star2">
-              <path d="M18 50 L19 53 L22 53 L19.5 55 L20.5 58 L18 56.4 L15.5 58 L16.5 55 L14 53 L17 53 Z" fill="#000" opacity="0.13"/>
-            </g>
-          </svg>
+        <div class="fee-mascot">${SvDuke.art('loaf', 172)}
         </div>
         <p class="fee-title">Tu feed está listo para brillar</p>
         <p class="fee-sub">Conecta con gente interesante o explora los reels más recientes para inspirarte.</p>
@@ -287,7 +256,7 @@ function deleteOwnComment(id) {
 function renderComments() {
   const thread = commentsStore.get(activeCommentsId) || [];
   if (thread.length === 0) {
-    cdList.innerHTML = `<div class="comments-empty">Sé el primero en comentar</div>`;
+    cdList.innerHTML = SvDuke.empty({ pose: 'curious', compact: true, size: 96, title: 'Sé el primero en comentar', sub: 'Tu comentario aparecerá aquí' });
     return;
   }
   cdList.innerHTML = thread.map(c => renderCommentNode(c, false)).join('');

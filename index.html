@@ -8,6 +8,7 @@
     <meta name="format-detection" content="telephone=no">
     <script src="source/js/lib/lite.js"></script>
     <script src="source/js/lib/actions.js"></script>
+    <script src="source/js/lib/duke.js"></script>
     <title>SOCIALINV</title>
     <meta name="application-name" content="SocialInv">
     <meta name="apple-mobile-web-app-title" content="SocialInv">
@@ -26,6 +27,7 @@
     <link rel="stylesheet" href="source/css/design.css">
     <link rel="stylesheet" href="source/css/redesign.css">
     <link rel="stylesheet" href="source/css/neutral.css">
+    <link rel="stylesheet" href="source/css/duke.css">
     <link rel="stylesheet" href="source/css/seguridad.css">
     <link rel="stylesheet" href="source/css/lite.css">
 </head>
@@ -35,7 +37,7 @@
 
 <div class="cbcx" id="cbcx">
   <div class="cbcx-bar">
-    <img class="foto" id="cbcxFoto" src="source/imgs/user-default.png" alt="Mi perfil" data-fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
+    <img class="foto" id="cbcxFoto" src="source/imgs/user-default.png" alt="Mi perfil" data-fallback="source/imgs/user-default.png">
     <div class="cbcx-brand" aria-label="SOCIALINV">SOCIALINV</div>
     <div class="hd-hello"><small id="hdGreet">Hola</small><b id="hdName">@usuario</b></div>
     <button type="button" class="hd-btn" id="hdSearch" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button>
@@ -739,7 +741,7 @@
   <div class="composer-body">
     <div class="composer-dropzone" id="composerDropzone">
       <div class="composer-dropzone-mascot" id="composerMascotSlot"></div>
-      <div class="composer-dropzone-text" id="composerDropzoneText">sube una imagen o video</div>
+      <div class="composer-dropzone-text" id="composerDropzoneText"><b>Sube una imagen o vídeo</b><span>Toca aquí para elegir de tu galería</span></div>
     </div>
     <div class="composer-preview" id="composerPreview"><div class="composer-remove" id="composerRemove"><svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></div></div>
 

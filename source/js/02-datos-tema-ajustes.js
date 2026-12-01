@@ -161,7 +161,7 @@ function openFollowList(username, type) {
 
   let html = list.length
     ? list.map(flRenderItem).join('')
-    : `<div class="fl-empty">${type === 'followers' ? 'Todavía no hay seguidores aquí' : 'Todavía no sigue a nadie'}</div>`;
+    : SvDuke.empty({ pose: type === 'followers' ? 'loaf' : 'peek', compact: true, title: type === 'followers' ? 'Aún no hay seguidores' : 'Aún no sigue a nadie', sub: type === 'followers' ? 'Cuando alguien empiece a seguir esta cuenta aparecerá aquí' : 'Las cuentas que siga aparecerán aquí' });
 
   if (isMe) {
     const alreadyShown = new Set(list.map(p => p.username));
@@ -281,7 +281,7 @@ function renderActivityGrid(tab) {
       <div class="settings-media-remove" data-remove-activity="${i}" data-remove-tab="${tab}">
         <svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
       </div>
-    </div>`).join('') : `<div class="fl-empty" style="grid-column:1/-1;">${tab === 'liked' ? 'No has dado like a ningún pulso' : 'No has comentado ningún pulso'}</div>`;
+    </div>`).join('') : SvDuke.empty({ pose: tab === 'liked' ? 'loaf' : 'curious', compact: true, title: tab === 'liked' ? 'Aún no te ha gustado nada' : 'Aún no has comentado', sub: tab === 'liked' ? 'Los pulsos que te gusten aparecerán aquí' : 'Los pulsos que comentes aparecerán aquí' });
 
   grid.querySelectorAll('[data-remove-activity]').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -309,7 +309,7 @@ function renderSavedGrid() {
       <div class="settings-media-remove" data-remove-saved="${i}">
         <svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
       </div>
-    </div>`).join('') : `<div class="fl-empty" style="grid-column:1/-1;">Todavía no guardaste ningún pulso</div>`;
+    </div>`).join('') : SvDuke.empty({ pose: 'box', compact: true, title: 'Aún no has guardado nada', sub: 'Guarda pulsos para volver a verlos cuando quieras' });
 
   grid.querySelectorAll('[data-remove-saved]').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -325,7 +325,7 @@ function renderArchiveGrid(tab) {
   const grid = document.getElementById('archiveGrid');
   const list = tab === 'stories' ? archivedStories : archivedPulsos;
   grid.innerHTML = list.length ? list.map(item => `<div class="settings-media-item" style="background-image:url('${item.image}')"></div>`).join('')
-    : `<div class="fl-empty" style="grid-column:1/-1;">${tab === 'stories' ? 'No tienes historias archivadas' : 'No tienes pulsos archivados'}</div>`;
+    : SvDuke.empty({ pose: 'sleep', compact: true, title: tab === 'stories' ? 'Sin historias archivadas' : 'Sin pulsos archivados', sub: 'Lo que archives estará guardado aquí, solo para ti' });
 }
 document.querySelectorAll('[data-archive-tab]').forEach(btn => {
   btn.addEventListener('click', () => {

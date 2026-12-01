@@ -44,7 +44,7 @@
     const list = root.querySelector('#cmList');
     const paint = (rows, empty) => {
       rows.forEach((r) => { cache[r.id] = r; });
-      list.innerHTML = rows.length ? rows.map((r) => item(r, r._pending ? '<span class="cm-badge">Pendiente</span>' : '')).join('') : '<p class="cm-empty">' + empty + '</p>';
+      list.innerHTML = rows.length ? rows.map((r) => item(r, r._pending ? '<span class="cm-badge">Pendiente</span>' : '')).join('') : SvDuke.empty({ pose: 'loaf', compact: true, title: empty });
       list.querySelectorAll('.cm-item').forEach((b) => { b.onclick = () => detail(b.dataset.id); });
     };
     try {
@@ -127,7 +127,7 @@
     const box = root.querySelector('#cmPosts'); if (!box) return;
     try {
       const rows = await B.communityPosts(id);
-      if (!rows.length) box.innerHTML = '<p class="cm-empty">Aún no hay publicaciones. Sé la primera persona en publicar.</p>';
+      if (!rows.length) box.innerHTML = SvDuke.empty({ pose: 'box', compact: true, title: 'Aún no hay publicaciones', sub: 'Sé la primera persona en publicar' });
       else await window.svRenderRows(box, rows, false);
     } catch (err) { box.innerHTML = '<p class="cm-empty">' + esc(err.message) + '</p>'; }
     if (!canPost) return;

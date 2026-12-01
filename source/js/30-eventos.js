@@ -41,7 +41,7 @@
       rows.forEach((e) => { cache[e.id] = e; });
       list.innerHTML = rows.length ? rows.map((e) =>
         '<button class="cm-item" type="button" data-id="' + e.id + '">' + day(e.starts_at) + '<span class="cm-info"><b>' + esc(e.title) + '</b><small>' + esc(fmt(e.starts_at)) + (e.location ? ' · ' + esc(e.location) : '') + '</small></span><span class="cm-badge">' + e.going_count + ' van</span></button>').join('')
-        : '<p class="cm-empty">' + (next ? 'No hay eventos próximos. Crea el primero.' : 'Todavía no marcaste ningún evento.') + '</p>';
+        : SvDuke.empty({ pose: 'curious', compact: true, title: next ? 'No hay eventos próximos' : 'Aún no has marcado ningún evento', sub: next ? 'Crea el primero' : 'Los que marques aparecerán aquí' });
       list.querySelectorAll('.cm-item').forEach((b) => { b.onclick = () => detail(b.dataset.id, tab); });
     } catch (err) { list.innerHTML = '<p class="cm-empty">' + esc(err.message) + '</p>'; }
   }

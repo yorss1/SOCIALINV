@@ -112,15 +112,13 @@
   upgradeAll();
   new MutationObserver(() => requestAnimationFrame(upgradeAll)).observe(document.body, { childList: true, subtree: true });
 
-  /* ---------- Estados vacíos: icono lineal y una frase (sin mascota ni texto técnico) ---------- */
-  const EMPTY = {
-    info: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
-    posts: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/>',
-    shared: '<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'
-  };
+  /* ---------- Estados vacíos del perfil: Duke (lib/duke.js) con una frase y una pista ---------- */
   window.pfEmptyStateHTML = function (title) {
-    const k = /informaci/i.test(title) ? 'info' : /pulso/i.test(title) ? 'posts' : 'shared';
-    return '<div class="pf-empty-msg"><svg class="pf-empty-ic" viewBox="0 0 24 24" aria-hidden="true">' + EMPTY[k] + '</svg><p class="pf-empty-title">' + esc(title) + '</p></div>';
+    const info = /informaci/i.test(title), posts = /pulso/i.test(title);
+    return '<div class="pf-empty-msg">' + SvDuke.empty({
+      pose: info ? 'curious' : posts ? 'loaf' : 'box', title: title.replace(/ aquí$/, ''),
+      sub: info ? 'Cuando se complete el perfil, lo verás aquí' : posts ? 'Los pulsos que se publiquen aparecerán aquí' : 'Lo que se comparta aparecerá aquí'
+    }) + '</div>';
   };
 
   /* ---------- Perfil: al abrir a otra persona, empieza arriba (antes heredaba el scroll anterior) ---------- */

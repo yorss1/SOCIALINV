@@ -14,9 +14,14 @@
     else if (a === 'gotoTab') { var t = document.querySelector('.navbar .nav-icon[data-tab="' + arg + '"]'); if (t) t.click(); }
     else if (a === 'composerClear') { if (typeof compFiles !== 'undefined') { compFiles = []; if (typeof renderComposer === 'function') renderComposer(); } }
   }, true);
-  /* Imagen de respaldo si falla la carga (antes: onerror en línea, bloqueado por la CSP) */
+  /* Imagen de respaldo si falla la carga (antes: onerror en línea, bloqueado por la CSP).
+     Una foto de perfil que no carga (archivo borrado, sin red) muestra la imagen por defecto, no un hueco en blanco. */
+  var AV = '.post-avatar img, .story-ring-inner img, .story-inner img, .stack-avatar img, .foto, .reel-circle-ft, .sr-avatar, .dv-card-av, .dv-person-row img, .cl-avatar, .cb-avatar, .cd-avatar img, .fl-avatar';
   document.addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t.tagName === 'IMG' && t.getAttribute('data-fallback') && !t.__fb) { t.__fb = 1; t.src = t.getAttribute('data-fallback'); }
+    if (!t || t.tagName !== 'IMG' || t.__fb) return;
+    var fb = t.getAttribute('data-fallback');
+    if (!fb && t.matches && t.matches(AV)) fb = 'source/imgs/user-default.png';
+    if (fb) { t.__fb = 1; t.src = fb; }
   }, true);
 })();

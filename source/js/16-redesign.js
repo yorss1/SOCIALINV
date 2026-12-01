@@ -73,8 +73,8 @@
     /* «Siguiendo» vacío tiene su propio aviso; en «Para ti» vacío lo explica la mascota (un solo mensaje a la vez) */
     if (!any && feedMode !== 'all') {
       if (!empty) { empty = document.createElement('div'); empty.className = 'home-empty-seg'; feed.appendChild(empty); }
-      empty.innerHTML = 'Aún no sigues a nadie con pulsos.<br><button type="button" id="segGo">Descubrir gente</button>';
-      empty.querySelector('#segGo').onclick = () => tabBtn('search').click();
+      empty.innerHTML = SvDuke.empty({ pose: 'curious', compact: true, title: 'Aún no sigues a nadie con pulsos', sub: 'Encuentra personas que te inspiren', cta: 'Descubrir gente' });
+      empty.querySelector('.duke-cta').onclick = () => tabBtn('search').click();
     } else if (empty) empty.remove();
     const mascot = feed.querySelector('.feed-empty-state'); if (mascot) mascot.style.display = feed.querySelector('.home-empty-seg') ? 'none' : '';
   }
@@ -135,7 +135,7 @@
   }
 
   function hideAll() { dvHome.style.display = 'none'; sResults.style.display = 'none'; sPosts.style.display = 'none'; sReels.style.display = 'none'; }
-  const empty = (t) => `<div class="search-empty">${t}</div>`;
+  const empty = (t, sub) => SvDuke.empty({ pose: 'peek', compact: true, title: t, sub: sub || 'Prueba con otra palabra' });
 
   window.renderSearchResults = function (query) {
     const q = (query || '').trim().toLowerCase();
@@ -153,7 +153,7 @@
       if (people.length) parts.push(sec('Personas', people.map(personRow).join('')));
       if (pulsos.length) parts.push(sec('Pulsos', `<div class="dv-masonry">${pulsos.map(tileHTML).join('')}</div>`));
       if (reels.length) parts.push(sec('Reels', `<div class="dv-reels">${reels.map(reelCard).join('')}</div>`));
-      sResults.innerHTML = parts.length ? parts.join('') : empty('Sin resultados para "' + esc(query) + '"');
+      sResults.innerHTML = parts.length ? parts.join('') : empty('Sin resultados', 'No encontramos nada para “' + query + '”');
     } else if (tab === 'users') {
       sResults.style.display = 'flex';
       sResults.innerHTML = people.length ? people.map(personRow).join('') : empty('Sin personas que coincidan');
@@ -220,11 +220,19 @@
     });
     const ppl = chatList.querySelector('.msg-people'); if (ppl) ppl.style.display = (q || mlFilter !== 'all') ? 'none' : '';
     let e = chatList.querySelector('.ml-empty');
-    if (!shown) { if (!e) { e = document.createElement('div'); e.className = 'ml-empty'; chatList.appendChild(e); } e.textContent = q ? 'Sin conversaciones para "' + mlSearch.value + '"' : 'Estás al día, nadie espera tu respuesta'; }
-    else if (e) e.remove();
+    if (!shown) {
+      if (!e) { e = document.createElement('div'); e.className = 'ml-empty'; chatList.appendChild(e); }
+      const none = !chatList.querySelector('.chat-list-item');
+      e.innerHTML = q ? SvDuke.empty({ pose: 'peek', compact: true, title: 'Sin conversaciones', sub: 'No hay ninguna para “' + mlSearch.value + '”' })
+        : none ? SvDuke.empty({ pose: 'sleep', title: 'Aún no tienes mensajes', sub: 'Escribe a alguien y la conversación aparecerá aquí', cta: 'Nuevo mensaje' })
+        : SvDuke.empty({ pose: 'sleep', compact: true, title: 'Estás al día', sub: 'Nadie espera tu respuesta' });
+      const go = e.querySelector('.duke-cta'); if (go) go.onclick = () => { const b = document.getElementById('messengerComposeBtn'); if (b) b.click(); };
+    } else if (e) e.remove();
   }
-  new MutationObserver((m) => { if (m.some((x) => [...x.addedNodes].some((n) => n.classList && n.classList.contains('chat-list-item')))) applyChatFilter(); }).observe(chatList, { childList: true });
+  /* Cualquier cambio de la lista (llegan chats, o se repinta vacía) reevalúa el filtro y el estado vacío; es idempotente */
+  new MutationObserver(() => applyChatFilter()).observe(chatList, { childList: true });
   mlSearch.addEventListener('input', applyChatFilter);
+  applyChatFilter();
   mlSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mlFilter = b.dataset.f; mlSeg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); applyChatFilter(); });
 
   // Nuevo mensaje (antes el botón no hacía nada)
@@ -258,8 +266,8 @@
     let em = document.getElementById('reelEmpty');
     if (!shown) {
       if (!em) { em = document.createElement('div'); em.id = 'reelEmpty'; em.className = 'reel-empty'; reelsScroll_.appendChild(em); }
-      em.innerHTML = 'Aún no sigues a nadie que publique reels.<br><button type="button" id="reelEmptyGo">Ver reels de todos</button>';
-      em.querySelector('#reelEmptyGo').onclick = () => { reelMode = 'general'; applyReelMode(); };
+      em.innerHTML = SvDuke.empty({ pose: 'peek', compact: true, title: 'Aún no sigues a nadie que publique reels', sub: 'Mira lo que comparte todo el mundo', cta: 'Ver reels de todos' });
+      em.querySelector('.duke-cta').onclick = () => { reelMode = 'general'; applyReelMode(); };
     } else if (em) em.remove();
   }
   document.addEventListener('click', (e) => {

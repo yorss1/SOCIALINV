@@ -310,7 +310,7 @@ function openQuickPeek(username){
   const photos = getUserPreviewPhotos(username);
   qpPhotos.innerHTML = photos.length
     ? photos.map(src => `<div class="qp-photo"><img src="${src}" alt=""></div>`).join('')
-    : `<div class="qp-photos-empty">Sin pulsos todavía</div>`;
+    : SvDuke.empty({ pose: 'loaf', compact: true, size: 76, title: 'Sin pulsos todavía' });
   qpViewProfile.onclick = () => { closeQuickPeek(); openProfile(username); };
   quickPeekOverlay.classList.add('open');
   quickPeekCard.classList.add('open');

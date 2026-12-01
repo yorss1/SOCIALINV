@@ -99,7 +99,7 @@ function renderShareContacts(ctx, query) {
       <img src="${escapeHtml(usersData[u].avatar)}" alt="">
       <span class="share-user-names"><b>${escapeHtml(usersData[u].name || u)}</b><small>@${escapeHtml(u)}${followingState.has(u) ? ' · Siguiendo' : ''}</small></span>
       <div class="share-send-pill">Enviar</div>
-    </div>`).join('') : '<div class="share-empty">Nadie coincide con tu búsqueda</div>';
+    </div>`).join('') : SvDuke.empty({ pose: 'peek', compact: true, size: 88, title: 'Nadie coincide', sub: 'Prueba con otro nombre' });
   shareUsersList.querySelectorAll('.share-user-item').forEach(item => {
     item.addEventListener('click', () => {
       const pill = item.querySelector('.share-send-pill');
@@ -546,7 +546,7 @@ document.getElementById('composerClose').onclick = closeTopNavView;
 
 // Mascota del gatito en la zona de carga (mismo SVG que los estados vacíos del perfil)
 const composerMascotSlot = document.getElementById('composerMascotSlot');
-if (composerMascotSlot) composerMascotSlot.innerHTML = PF_EMPTY_MASCOT_SVG;
+if (composerMascotSlot) composerMascotSlot.innerHTML = SvDuke.art('box', 150);
 
 // --- Tema dinámico: extrae el color promedio del archivo elegido (siempre un
 // blob: local, sin problemas de CORS) y tiñe la pantalla del composer, igual

@@ -35,7 +35,7 @@
     const any = [...feed.querySelectorAll('.post')].some((p) => !p.classList.contains('post-hidden-by-mood') && !p.classList.contains('post-hidden-by-user'));
     if (mood !== 'all' && !any) {
       if (!empty) { empty = document.createElement('div'); empty.className = 'home-empty-mood'; feed.appendChild(empty); }
-      empty.textContent = 'Ningún pulso con esta vibra por ahora';
+      empty.innerHTML = SvDuke.empty({ pose: 'curious', compact: true, title: 'Ningún pulso con esta vibra', sub: 'Prueba con otra o vuelve a «Todo»' });
     } else if (empty) empty.remove();
   }
   chips.addEventListener('click', (e) => {

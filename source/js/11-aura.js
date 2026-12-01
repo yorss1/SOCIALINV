@@ -82,7 +82,7 @@
     grid.innerHTML = list.length ? list.map((i, k) => `
       <div class="aura-tile" data-user="${escapeHtml(i.user)}" data-idx="${i.idx}" style="--tile:rgb(${i.rgb});--ar:${[4/5, 1, 3/4, 5/6][k % 4]};animation-delay:${Math.min(k, 8) * 40}ms">
         <img src="${escapeHtml(i.url)}" alt="" loading="lazy" decoding="async"><span>@${escapeHtml(i.user)}</span>
-      </div>`).join('') : '<div class="aura-empty">Todavía no hay pulsos con esta vibra</div>';
+      </div>`).join('') : SvDuke.empty({ pose: 'curious', compact: true, title: 'Aún no hay pulsos con esta vibra', sub: 'Prueba con otra' });
   }
   async function refresh() {
     const base = collect();

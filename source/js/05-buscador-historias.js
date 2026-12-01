@@ -19,7 +19,7 @@ function renderSearchResults(query) {
       : Object.values(usersData).filter(u =>
           u.username.toLowerCase().includes(q) || u.name.toLowerCase().includes(q));
     if (list.length === 0) {
-      searchResults.innerHTML = `<div class="search-empty">Sin resultados para "${escapeHtml(query)}"</div>`;
+      searchResults.innerHTML = SvDuke.empty({ pose: 'peek', compact: true, title: 'Sin resultados', sub: 'No encontramos nada para “' + query + '”' });
       return;
     }
     searchResults.innerHTML = list.map(u => `
@@ -42,7 +42,7 @@ function renderSearchResults(query) {
       return text.includes(q);
     });
     if (reels.length === 0) {
-      searchReelsGrid.innerHTML = `<div class="search-empty" style="grid-column:1/-1;">Sin reels que coincidan</div>`;
+      searchReelsGrid.innerHTML = SvDuke.empty({ pose: 'peek', compact: true, title: 'Sin reels que coincidan', sub: 'Prueba con otra palabra' });
       return;
     }
     searchReelsGrid.innerHTML = reels.map(reel => {

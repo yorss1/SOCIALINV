@@ -4,7 +4,8 @@
    · Publicar un reel desde el compositor sube el video y lo crea en el servidor.
    · Me gusta y comentarios usan la misma infraestructura que los pulsos.
    Eliminar reel propio: botón de papelera (08-compartir-compositor.js) → B.deletePost.
-   Pendiente: paginación de reels, "Amigos" (solo seguidos), estadísticas.
+   Paginación: al acercarte al último reel cargado se piden los 20 anteriores (get_reels con p_before). La pestaña «Amigos» está en 16-redesign.js.
+   Pendiente: estadísticas.
    ===================================================== */
 (function () {
   'use strict';
@@ -13,7 +14,8 @@
 
   const synced = new Map();            // reelId -> ¿tiene mi me gusta el servidor?
   const uploading = new Set(), failed = new Set();
-  let started = false;
+  let started = false, oldest = null, exhausted = false, loadingMore = false;
+  const PAGE = 20;
   const likeBtn = (el) => el.querySelector('.reel-action.like-btn');
   const isLiked = (btn) => !!btn && (btn.classList.contains('active') || btn.classList.contains('liked'));
 
@@ -32,15 +34,33 @@
     initReelInteractions(el); bindCommentButtons(el); bindReelShare(el);
   }
 
-  async function load() {
+  async function load(before) {
     try {
-      const rows = await B.reels();
+      const rows = await B.reels(before);
       rows.forEach((r) => add(r, false));
+      if (rows.length) oldest = rows[rows.length - 1].created_at || oldest;
+      if (rows.length < PAGE) exhausted = true;            // la página vino corta: no hay más reels antiguos
       const ids = rows.map((r) => r.id);
       const liked = new Set(await B.myLikes(ids));
       ids.forEach((id) => { const el = reelsScroll.querySelector('[data-reel-id="' + id + '"]'); const b = el && likeBtn(el); if (b && liked.has(id)) b.classList.add('active', 'liked'); synced.set(id, liked.has(id)); });
       U.clearToast();
     } catch (err) { U.toast(err.message); }
+    watchEnd();
+  }
+
+  /* Paginación: un centinela invisible tras el último reel pide la página siguiente cuando queda menos de una pantalla */
+  let sentinel = null, io = null;
+  function watchEnd() {
+    if (exhausted) { if (sentinel) { if (io) io.disconnect(); sentinel.remove(); sentinel = null; } return; }
+    if (!sentinel) {
+      sentinel = document.createElement('div'); sentinel.id = 'reelsSentinel'; sentinel.setAttribute('aria-hidden', 'true'); sentinel.style.cssText = 'height:1px;scroll-snap-align:none';
+      io = new IntersectionObserver(async (en) => {
+        if (!en[0].isIntersecting || exhausted || loadingMore || !oldest) return;
+        loadingMore = true; try { await load(oldest); } finally { loadingMore = false; }
+      }, { root: reelsScroll, rootMargin: '100% 0px' });
+      io.observe(sentinel);
+    }
+    reelsScroll.appendChild(sentinel);                      // siempre el último hijo
   }
 
   async function poll() {

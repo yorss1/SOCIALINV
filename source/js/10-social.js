@@ -94,7 +94,7 @@
           <img src="${esc(avatarOf(n.from))}" alt="">
           <div><b>@${esc(n.from)}</b> ${esc(n.text || LABEL[n.type] || '')}<span class="sv-time">${ago(n.ts)}</span>
             ${n.type === 'request' ? `<span class="sv-actions"><button type="button" class="sv-btn sv-btn-main" data-act="accept">Aceptar</button><button type="button" class="sv-btn" data-act="decline">Rechazar</button></span>` : ''}</div>
-        </div>`).join('') : '<div class="sv-empty">Todavía no hay actividad</div>'}</div>`;
+        </div>`).join('') : SvDuke.empty({ pose: 'sleep', title: 'Todo tranquilo por aquí', sub: 'Cuando alguien te siga o interactúe contigo, lo verás aquí' })}</div>`;
   }
   function notify(n) {
     state.notifications.push({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6), ts: Date.now(), read: false, type: 'follow', ...n });
