@@ -38,9 +38,10 @@
 
   function toLocal(row) {
     const m = Array.isArray(row.media) ? row.media : [];
-    const time = row.location ? row.location + ' · ' + rel(row.created_at) : rel(row.created_at);
+    const VIS = { followers: 'Seguidores', private: 'Solo yo' };
+    const time = (row.location ? row.location + ' · ' + rel(row.created_at) : rel(row.created_at)) + (VIS[row.visibility] ? ' · ' + VIS[row.visibility] : '');
     return {
-      id: row.id, caption: row.caption || '', time,
+      id: row.id, caption: row.caption || '', time, visibility: VIS[row.visibility] ? row.visibility : 'public',
       type: m.length === 0 ? 'text' : (m.length > 1 ? 'carousel' : (m[0].type === 'video' ? 'video' : 'image')),
       media: m.map((x) => ({ url: x.url, kind: x.type === 'video' ? 'video' : 'image' }))
     };
@@ -127,7 +128,7 @@
         let b; try { b = await window.svBlobOf(m.url); } catch (e) { throw new Error('leer el archivo elegido (' + e.message + '). Vuelve a elegirlo y publica de nuevo'); }
         files.push(b instanceof File ? b : new File([b], 'media', { type: b.type }));   // si ya es un File se conserva (lleva su subida anticipada)
       }
-      const row = await B.createPost({ caption: p.caption || '', files });
+      const row = await B.createPost({ caption: p.caption || '', files, visibility: ['followers', 'private'].includes(p.visibility) ? p.visibility : 'public' });
       p.id = row.id;
       document.querySelectorAll('[data-post-id="' + oldId + '"]').forEach((el) => {
         el.dataset.postId = row.id;

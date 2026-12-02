@@ -202,6 +202,7 @@
     },
     async feed(before) { need(); return run(sb.rpc('get_feed', before ? { p_before: before } : {}).select(POST_SELECT)); },
     async searchPosts(q) { need(); return run(sb.rpc('search_posts', { q }).select(POST_SELECT)); },
+    async trendingTags() { need(); return run(sb.rpc('trending_tags', { p_hours: 168, p_limit: 10 })); },
     async reels(before) { need(); return run(sb.rpc('get_reels', before ? { p_before: before } : {}).select(POST_SELECT)); },
     async explore(before) { need(); return run(sb.rpc('get_explore', before ? { p_before: before } : {}).select(POST_SELECT)); },
     async userPosts(userId, before) {

@@ -498,6 +498,13 @@ function clearCaptionDiv() {
 }
 
 let compType = 'post', compFiles = [], compPublished = false;
+const COMP_VIS = { public: 'Público', followers: 'Seguidores', private: 'Solo yo' };
+let compVis = 'public';
+function setCompVis(v) {
+  compVis = COMP_VIS[v] ? v : 'public';
+  const t = document.getElementById('composerVisText'); if (t) t.textContent = COMP_VIS[compVis];
+  document.querySelectorAll('#composerVisMenu .composer-vis-opt').forEach((o) => o.classList.toggle('on', o.dataset.vis === compVis));
+}
 
 function openCreateSheet() { const alreadyOpen = createSheet.classList.contains('open'); createOverlay.classList.add('open'); createSheet.classList.add('open'); if (!alreadyOpen) pushNavView(closeCreateSheet); }
 function closeCreateSheet() { createOverlay.classList.remove('open'); createSheet.classList.remove('open'); }
@@ -516,6 +523,8 @@ function openComposer(type) {
   const composerAlreadyOpen = composer.classList.contains('open');
   if (!compPublished) revokeCompFiles();
   compType = type; compFiles = []; compPublished = false;
+  setCompVis('public');
+  const visRow = document.getElementById('composerVisRow'); if (visRow) visRow.style.display = type === 'post' ? '' : 'none';   // solo los pulsos eligen privacidad (reels e historias son públicos)
   clearCaptionDiv();
   if (composerLocationText) composerLocationText.textContent = 'Ubicación';
   composer.className = 'composer open ' + (type==='story'?'composer-story':'');
@@ -628,6 +637,17 @@ if (composerLocationBtn) {
   document.addEventListener('click', () => composerLocationMenu.classList.remove('open'));
 }
 
+// --- Selector de privacidad del pulso (se guarda en posts.visibility; la base de datos lo hace cumplir con RLS) ---
+(function () {
+  const btn = document.getElementById('composerVisBtn'), menu = document.getElementById('composerVisMenu');
+  if (!btn || !menu) return;
+  const close = () => { menu.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); const on = menu.classList.toggle('open'); btn.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+  menu.querySelectorAll('.composer-vis-opt').forEach((o) => o.addEventListener('click', (e) => { e.stopPropagation(); setCompVis(o.dataset.vis); close(); }));
+  document.addEventListener('click', close);
+  setCompVis('public');
+})();
+
 compCaption.addEventListener('input', updatePublishButtonState);
 
 function updatePublishButtonState() {
@@ -711,7 +731,7 @@ compPublish.onclick = () => {
        <div class="post" data-post-id="${newPostId}">
           <div class="post-header">
             <div class="post-avatar" data-username="${myUsername}"><img src="${String((usersData[myUsername] && usersData[myUsername].avatar) || 'source/imgs/user-default.png').replace(/"/g, '&quot;')}" style="background:#555"></div>
-            <div class="post-userinfo"><div class="post-username" data-username="${myUsername}">${myUsername}</div><div class="post-meta">Justo ahora</div></div>
+            <div class="post-userinfo"><div class="post-username" data-username="${myUsername}">${myUsername}</div><div class="post-meta">Justo ahora${compVis !== 'public' ? ' · ' + COMP_VIS[compVis] : ''}</div></div>
             <div class="post-options" data-post-options="${newPostId}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
           </div>
           ${mediaHtml}
@@ -729,8 +749,8 @@ compPublish.onclick = () => {
        const profileUser = usersData[myUsername];
        if (profileUser) {
          const postData = hasFiles
-           ? { id: newPostId, type: compFiles.length > 1 ? 'carousel' : (compFiles[0].kind === 'video' ? 'video' : 'image'), media: compFiles.map(f => ({ url: f.url, kind: f.kind })), caption, time: 'Justo ahora' }
-           : { id: newPostId, type: 'text', media: [], caption, time: 'Justo ahora' };
+           ? { id: newPostId, type: compFiles.length > 1 ? 'carousel' : (compFiles[0].kind === 'video' ? 'video' : 'image'), media: compFiles.map(f => ({ url: f.url, kind: f.kind })), caption, time: 'Justo ahora', visibility: compVis }
+           : { id: newPostId, type: 'text', media: [], caption, time: 'Justo ahora', visibility: compVis };
          profileUser.posts.unshift(postData);
        }
 

@@ -128,7 +128,9 @@
     const pulsos = allPulsos();
     const reels = reelList();
     const moods = (window.AuraMood ? AuraMood.MOODS.filter((m) => m.id !== 'all') : []);
-    return (people.length ? sec('Gente para seguir', `<div class="dv-cards">${people.map(personCard).join('')}</div>`, '<button type="button" class="dv-more" data-go="users">Ver todos</button>') : '')
+    const tags = Array.isArray(window.svTrendingTags) ? window.svTrendingTags : [];
+    return (tags.length ? sec('Tendencias', `<div class="dv-moods">${tags.map((t) => `<button type="button" class="dv-mood dv-tag" data-tag="${esc(t.tag)}">#${esc(t.tag)}<small>${esc(t.authors)}</small></button>`).join('')}</div>`) : '')
+      + (people.length ? sec('Gente para seguir', `<div class="dv-cards">${people.map(personCard).join('')}</div>`, '<button type="button" class="dv-more" data-go="users">Ver todos</button>') : '')
       + (moods.length ? sec('Por vibra', `<div class="dv-moods">${moods.map((m) => `<button type="button" class="dv-mood" data-mood="${m.id}" style="--c:${m.c}"><i></i>${esc(m.label)}</button>`).join('')}</div>`) : '')
       + (pulsos.length ? sec('Pulsos para ti', `<div class="dv-masonry">${pulsos.map(tileHTML).join('')}</div>`, '<button type="button" class="dv-more" data-go="posts">Ver más</button>') : '')
       + (reels.length ? sec('Reels', `<div class="dv-reels">${reels.map(reelCard).join('')}</div>`, '<button type="button" class="dv-more" data-go="reels">Ver todos</button>') : '');
@@ -193,6 +195,8 @@
       document.querySelectorAll('[data-follow="' + u + '"]').forEach((b) => { b.className = 'dv-follow ' + fstate(u); b.textContent = FLABEL[fstate(u)]; });
       return;
     }
+    const tg = e.target.closest('.dv-tag');
+    if (tg) { sInput.value = '#' + tg.dataset.tag; setTab('posts'); sInput.dispatchEvent(new Event('input', { bubbles: true })); return; }
     const t = e.target.closest('.dv-tile'); if (t) { openProfileFeed(t.dataset.user, +t.dataset.idx); return; }
     const r = e.target.closest('.dv-reel'); if (r) { goReel(r.dataset.reel); return; }
     const m = e.target.closest('.dv-mood');

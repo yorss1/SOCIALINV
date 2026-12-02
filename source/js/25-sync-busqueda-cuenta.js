@@ -38,6 +38,23 @@
     }, 300);
   });
 
+  /* ---------- Etiquetas en tendencia (migracion23): se piden al abrir Descubrir, con caché de 5 min ---------- */
+  let trendAt = 0, trendBusy = false;
+  async function loadTrending() {
+    if (trendBusy || Date.now() - trendAt < 300000) return;
+    trendBusy = true;
+    try {
+      const rows = await B.trendingTags();
+      trendAt = Date.now();
+      window.svTrendingTags = (rows || []).filter((r) => r && /^[\p{L}\p{N}_]{2,30}$/u.test(String(r.tag))).slice(0, 10)
+        .map((r) => ({ tag: String(r.tag).toLowerCase(), authors: Math.max(1, Number(r.authors) || 1) }));
+      if (!input.value.trim() && typeof activeSearchTab !== 'undefined' && activeSearchTab === 'all' && window.renderSearchResults) window.renderSearchResults('');
+    } catch (err) { trendAt = Date.now() - 240000; }   // sin migracion23 (o sin red) la sección simplemente no sale; se reintenta en 1 min
+    trendBusy = false;
+  }
+  const _showMain = window.showMainView;
+  if (typeof _showMain === 'function') window.showMainView = function (v) { const r = _showMain.apply(this, arguments); if (v === 'search') loadTrending(); return r; };
+
   /* ---------- Ajustes: datos y eliminar cuenta ---------- */
   async function download() {
     try {

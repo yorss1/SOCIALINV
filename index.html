@@ -759,6 +759,21 @@
     </div>
     <textarea id="composerCaption" style="display:none" maxlength="2200"></textarea>
 
+    <div class="composer-vis-row" id="composerVisRow">
+      <span class="composer-vis-label">Quién puede verlo</span>
+      <div class="composer-vis-wrap">
+        <button class="composer-vis-btn" id="composerVisBtn" type="button" aria-haspopup="true" aria-expanded="false">
+          <span id="composerVisText">Público</span>
+          <svg viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+        <div class="composer-vis-menu" id="composerVisMenu" role="menu">
+          <button class="composer-vis-opt" type="button" role="menuitem" data-vis="public"><b>Público</b><small>Cualquiera en SOCIALINV</small></button>
+          <button class="composer-vis-opt" type="button" role="menuitem" data-vis="followers"><b>Seguidores</b><small>Solo quien te sigue</small></button>
+          <button class="composer-vis-opt" type="button" role="menuitem" data-vis="private"><b>Solo yo</b><small>Nadie más lo verá</small></button>
+        </div>
+      </div>
+    </div>
+
     <div class="composer-toolbar" id="composerFormatBar">
       <div class="composer-format-bar">
         <button class="fmt-btn" id="fmtUnderline" title="Subrayar selección" data-act="exec" data-cmd="underline"><u>S</u></button>
