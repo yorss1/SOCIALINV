@@ -189,7 +189,7 @@
   const meta = document.getElementById('metaThemeColor');
   if (!meta) return;
   const orig = meta.setAttribute.bind(meta);
-  const flat = () => ((typeof appTheme !== 'undefined' && appTheme.mode === 'dark') ? '#000000' : '#ffffff');
+  const flat = () => (window.SvBars ? window.SvBars.color() : ((typeof appTheme !== 'undefined' && appTheme.mode === 'dark') ? '#0f0f0f' : '#f7f7f7'));   // el color REAL de la pantalla (lib/system-bars.js), no blanco/negro puro
   meta.setAttribute = function (k, v) { return orig(k, k === 'content' ? flat() : v); };
   const sync = () => orig('content', flat());
   sync();

@@ -1,0 +1,20 @@
+/* BARRAS DEL SISTEMA (estado arriba, navegación abajo) sin «líneas» ni franjas.
+   1) El LIENZO: neutral.css definía el fondo oscuro/sólido solo para los descendientes de <html> (`html[data-sv-mode] *`), así que
+      <html> conservaba el fondo CLARO aunque la app estuviera en oscuro. Ese lienzo es lo que se ve bajo las barras transparentes
+      (y en el rebote al llegar al final): salían franjas blancas arriba y abajo. Aquí <html> recibe los mismos colores.
+   2) Cuando el sistema deja dibujar bajo las barras (iOS translúcido, Android con la app instalada y viewport-fit=cover), dos franjas
+      fijas del color de la pantalla visible (--sv-bar, lo calcula lib/system-bars.js) tapan el contenido que pasa por debajo, como
+      en Instagram; solo en las pantallas normales (inicio, Descubrir, Mensajes). En Reels, Historias, etc. no se ponen: ahí el
+      contenido sí pasa por debajo y la barra toma el color de esa pantalla. Sin áreas seguras (env = 0) no hacen nada. */
+html[data-sv-mode="dark"] { --nu-bg: hsl(var(--sv-h, 0) calc(var(--sv-s, 0%) * .6) 6%); --nu-ink: #f5f5f5; --nu-on-ink: #0a0a0a; }
+html[data-sv-type="solid"][data-sv-mode="light"] { --nu-bg: #fff; --nu-ink: #000; --nu-on-ink: #fff; }
+html[data-sv-type="solid"][data-sv-mode="dark"] { --nu-bg: #000; --nu-ink: #fff; --nu-on-ink: #000; }
+html { background-color: var(--nu-bg); --sv-sat: env(safe-area-inset-top, 0px); --sv-sab: env(safe-area-inset-bottom, 0px); }
+
+body::before, body::after {
+  content: ''; position: fixed; left: 0; right: 0; z-index: 9890; pointer-events: none;
+  background: var(--sv-bar, var(--nu-bg)); opacity: 0; transition: opacity .18s ease, background-color .25s ease;
+}
+body::before { top: 0; height: var(--sv-sat); }
+body::after { bottom: 0; height: var(--sv-sab); }
+html.sv-bar-scrim body::before, html.sv-bar-scrim body::after { opacity: 1; }
