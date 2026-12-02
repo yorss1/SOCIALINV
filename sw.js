@@ -1,12 +1,16 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v41';
+const VERSION = 'socialinv-v42';
+/* Caché PERSISTENTE de imágenes remotas (fotos de perfil, pulsos, historias, portadas…). Tiene nombre propio y NO se borra al
+   actualizar la app (VERSION sí cambia en cada entrega): así las imágenes ya vistas siguen disponibles sin conexión. */
+const IMG_CACHE = 'socialinv-img-v1';
+const IMG_MAX = 300;      // máximo de imágenes guardadas; al pasarse se borran las más antiguas
 const SHELL = [
   './', './index.html', './styles.css', './manifest.json',
   './source/css/social.css', './source/css/polish.css', './source/css/Generales.css',
   './source/fonts/Paloseco-Medium.ttf',
-  './source/imgs/user-default.png',
+  './source/imgs/user-default.png', './source/imgs/user-default-dark.png',
   './source/imgs/icon-192.png', './source/imgs/icon-512.png',
-  './source/js/lib/colorthief-lite.js', './source/js/lib/svcolor.js', './source/css/design.css', './source/css/redesign.css', './source/css/neutral.css', './source/css/duke.css', './source/js/lib/duke.js',
+  './source/js/lib/colorthief-lite.js', './source/js/lib/svcolor.js', './source/css/design.css', './source/css/redesign.css', './source/css/neutral.css', './source/css/duke.css', './source/css/avatars.css', './source/css/app-feel.css', './source/js/lib/app-feel.js', './source/js/lib/avatar-default.js', './source/js/lib/imgcache.js', './source/js/lib/duke.js',
   './source/js/01-navegacion.js', './source/js/02-datos-tema-ajustes.js', './source/js/03-persistencia-offline.js',
   './source/js/04-perfil.js', './source/js/05-buscador-historias.js', './source/js/06-opciones-comentarios.js',
   './source/js/07-mensajeria.js', './source/js/08-compartir-compositor.js', './source/js/09-home-feed-quickpeek.js',
@@ -26,7 +30,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => {
-        const old = keys.filter((k) => k !== VERSION);
+        const old = keys.filter((k) => k !== VERSION && k !== IMG_CACHE);
         return Promise.all(old.map((k) => caches.delete(k))).then(() => old.length > 0);
       })
       .then((wasUpdate) => self.clients.claim().then(() => wasUpdate))
@@ -52,14 +56,33 @@ self.addEventListener('fetch', (e) => {
       return r;
     })));
   } else if (req.destination === 'image') {
-    // Imágenes remotas: se guardan al verlas y quedan disponibles sin conexión
-    e.respondWith(caches.match(req).then((hit) => {
-      const net = fetch(req).then((r) => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSION).then((x) => x.put(req, c)); } return r; })
-        .catch(() => hit);
-      return hit || net;
-    }));
+    e.respondWith(remoteImage(req, e));
   }
 });
+
+/* Las URLs firmadas de Storage llevan un token que cambia en cada petición: la clave de caché es la ruta sin el token */
+const imgKey = (url) => { const u = new URL(url); return /\/storage\/v1\/object\/sign\//.test(u.pathname) ? u.origin + u.pathname : url; };
+
+async function trimImgCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length > IMG_MAX) await Promise.all(keys.slice(0, keys.length - IMG_MAX + 30).map((k) => cache.delete(k)));
+}
+
+/* Imágenes remotas: primero la guardada (los archivos de Storage tienen nombre único, la guardada nunca queda vieja);
+   si no está, se pide con CORS (respuesta que se puede guardar sin gastar cuota «opaca») y se conserva para la próxima vez
+   y para cuando no haya conexión. Sin CORS o sin red: se intenta tal cual, y si falla la imagen cae a su respaldo. */
+async function remoteImage(req, e) {
+  const cache = await caches.open(IMG_CACHE), key = imgKey(req.url);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  try {
+    const r = await fetch(new Request(req.url, { mode: 'cors', credentials: 'omit' }));
+    if (r.ok) { const keep = cache.put(key, r.clone()).then(() => trimImgCache(cache)).catch(() => {}); if (e && e.waitUntil) e.waitUntil(keep); }
+    return r;
+  } catch (err) {
+    try { return await fetch(req); } catch (err2) { return Response.error(); }
+  }
+}
 
 // Background Sync: avisa a las pestañas abiertas para que reenvíen los mensajes pendientes
 self.addEventListener('sync', (e) => {

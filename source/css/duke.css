@@ -1,18 +1,26 @@
 /* DUKE · estados vacíos premium (arte en source/js/lib/duke.js).
    El gato es siempre negro; solo el disco de fondo y los detalles cambian entre modo claro y oscuro. */
 :root {
-  --duke-d1: #f8f8fb; --duke-d2: #e2e3eb; --duke-ring: rgba(20, 20, 40, .08);
+  /* Textos y botones de los estados vacíos (claro) */
   --duke-ink: #111118; --duke-sub: #7a7a88; --duke-btn: #111118; --duke-btn-fg: #ffffff; --duke-btn2: #efeff3; --duke-btn2-fg: #111118;
-  --duke-spark: #ffffff; --duke-z: #9a9ab0; --duke-ledge: #cfd0db; --duke-chip: #ffffff; --duke-q: #2a2a33;
+  --duke-spark: #ffffff; --duke-disc: #e8e8ee;
 }
 :root[data-sv-mode="dark"] {
-  --duke-d1: #50505e; --duke-d2: #32323d; --duke-ring: rgba(255, 255, 255, .08);
-  --duke-ink: #f4f4f8; --duke-sub: #a2a2b2; --duke-btn: #f4f4f8; --duke-btn-fg: #111118; --duke-btn2: rgba(255,255,255,.12); --duke-btn2-fg: #f4f4f8;
-  --duke-spark: #8d8da3; --duke-z: #b9b9cf; --duke-ledge: #50505e; --duke-chip: #5a5a6a; --duke-q: #f4f4f8;
+  --duke-ink: #f4f4f8; --duke-sub: #a2a2b2; --duke-btn: #f4f4f8; --duke-btn-fg: #111118; --duke-btn2: rgba(255, 255, 255, .12); --duke-btn2-fg: #f4f4f8;
 }
-.duke-art { display: block; flex: none; overflow: visible; filter: drop-shadow(0 14px 18px rgba(20, 20, 40, .16)); }
-:root[data-sv-mode="dark"] .duke-art { filter: drop-shadow(0 14px 20px rgba(0, 0, 0, .45)); }
-.duke-art.duke-face { filter: none; }
+/* Tema Interactivo (color): el disco de fondo es un pastel plano distinto por pose, también en modo oscuro (efecto «sticker») */
+.duke-art.duke-loaf { --duke-disc: #e4dcff; }
+.duke-art.duke-sleep { --duke-disc: #d6eaff; }
+.duke-art.duke-box { --duke-disc: #ffe2d2; }
+.duke-art.duke-peek { --duke-disc: #d4f4e2; }
+.duke-art.duke-curious { --duke-disc: #fff0bf; }
+.duke-art.duke-face { --duke-disc: #e4dcff; }
+/* Tema Sólido: solo blanco y negro, y respeta claro/oscuro (como el resto de la app) */
+html[data-sv-type="solid"][data-sv-mode="light"] .duke-art { --duke-disc: #efefef; --duke-spark: #ffffff; }
+html[data-sv-type="solid"][data-sv-mode="dark"] .duke-art { --duke-disc: #3a3a3a; --duke-spark: #777777; --duke-z: #ffffff; }
+html[data-sv-type="solid"] .duke-btn-solid, html[data-sv-type="solid"][data-sv-mode="light"] .duke-cta { background: #000; color: #fff; }
+html[data-sv-type="solid"][data-sv-mode="dark"] .duke-cta { background: #fff; color: #000; }
+.duke-art { display: block; flex: none; overflow: visible; }
 
 .duke-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0; padding: 36px 24px 44px; grid-column: 1 / -1; width: 100%; box-sizing: border-box; animation: dukeIn .5s cubic-bezier(.2, .8, .2, 1) both; }
 .duke-empty.compact { padding: 22px 18px 26px; }
@@ -51,6 +59,4 @@
 .fee-btn-friends { background: var(--duke-btn); color: var(--duke-btn-fg); }
 .fee-btn-reels { background: var(--duke-btn2); color: var(--duke-btn2-fg); }
 
-/* El compositor es siempre crema (no sigue el modo oscuro): su Duke usa el disco claro; el de historias es oscuro */
-.composer { --duke-d1: #f8f8fb; --duke-d2: #e2e3eb; --duke-ring: rgba(20, 20, 40, .08); --duke-spark: #ffffff; }
-.composer.composer-story { --duke-d1: #50505e; --duke-d2: #32323d; --duke-ring: rgba(255, 255, 255, .08); --duke-spark: #8d8da3; }
+/* El compositor es siempre crema (no sigue el modo oscuro): su Duke conserva el pastel; el del tema Sólido se ajusta arriba */

@@ -138,7 +138,10 @@
       }
     }
     if (lastErr) throw new Error('subir el archivo (' + label + '): ' + lastErr.message + (mb > 10 ? ' · Si pesa más de 10 MB, ejecuta migracion20.sql en Supabase.' : ''));
-    return bucket === 'chat-media' ? path : sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    if (bucket === 'chat-media') return path;
+    const pub = sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    if (window.SvImgCache) window.SvImgCache.keep(pub, f);     // la imagen recién subida queda disponible sin conexión desde ya
+    return pub;
   }
 
   const POST_SELECT = '*, author:profiles!posts_author_id_fkey(id,username,display_name,avatar_url)';
