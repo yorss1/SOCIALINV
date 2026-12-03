@@ -29,6 +29,25 @@
     return isNaN(n) ? 0 : n;
   }
 
+  /* v46 · Identidad de pulso (pulso.css): con foto/vídeo, la cabecera y las acciones pasan a flotar SOBRE el medio
+     (como un cuadro enmarcado) y el marcador sube junto a «···»; los pulsos de solo texto reciben un tono propio por autor. */
+  function hueOf(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
+  function identity(post) {
+    const wrap = post.querySelector('.nu-media'), head = post.querySelector('.post-header'), acts = post.querySelector('.post-actions');
+    if (!head || !acts) return;
+    const save = acts.querySelector('.post-action.save'), opt = head.querySelector('.post-options');
+    if (save) head.insertBefore(save, opt || null);
+    if (wrap) {
+      post.classList.add('pl-card');
+      wrap.insertBefore(head, wrap.firstChild);
+      wrap.appendChild(acts);
+      const dots = post.querySelector('.nu-dots'); if (dots) wrap.appendChild(dots);
+    } else if (post.classList.contains('nu-text')) {
+      post.classList.add('pl-text');
+      post.style.setProperty('--pl-h', hueOf((post.querySelector('.post-username') || {}).textContent || ''));
+    }
+  }
+
   function restructure(post) {
     if (post.dataset.nu) return;
     const acts = post.querySelector('.post-actions');
@@ -106,6 +125,7 @@
 
     // El pie (hora) siempre al final
     post.appendChild(time);
+    identity(post);
   }
 
   function upgradeAll() { document.querySelectorAll('.post').forEach(restructure); }
