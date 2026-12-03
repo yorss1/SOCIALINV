@@ -29,13 +29,24 @@
     return isNaN(n) ? 0 : n;
   }
 
-  /* v46 · Identidad de pulso (pulso.css): con foto/vídeo, la cabecera y las acciones pasan a flotar SOBRE el medio
-     (como un cuadro enmarcado) y el marcador sube junto a «···»; los pulsos de solo texto reciben un tono propio por autor. */
+  /* v47 · Identidad de pulso (pulso.css): el medio ES la tarjeta y los controles flotan encima.
+     · Cabecera: una sola píldora (avatar + usuario + lugar) a la izquierda; marcador y «···» en círculos blancos a la derecha.
+     · Acciones: comentar y compartir abajo a la izquierda; el «latido» (me gusta) abajo a la derecha.
+     · Los números solo aparecen cuando hay algo que contar (si no, el botón queda limpio). */
   function hueOf(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
+  function syncCounts(post) {
+    ['like', 'comment'].forEach((k) => {
+      const act = post.querySelector('.post-action.' + k); if (act) act.classList.toggle('pl-has', countOf(post, k) > 0);
+    });
+  }
   function identity(post) {
     const wrap = post.querySelector('.nu-media'), head = post.querySelector('.post-header'), acts = post.querySelector('.post-actions');
     if (!head || !acts) return;
     const save = acts.querySelector('.post-action.save'), opt = head.querySelector('.post-options');
+    const cp = acts.querySelector('.post-action.comment path');   // la burbuja original parecía un aro de «recargar»: se sustituye por una burbuja de mensaje clara
+    if (cp) cp.setAttribute('d', 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z');
+    const av = head.querySelector('.post-avatar'), info = head.querySelector('.post-userinfo');
+    if (av && info) { const chip = document.createElement('div'); chip.className = 'pl-chip'; head.insertBefore(chip, head.firstChild); chip.appendChild(av); chip.appendChild(info); }
     if (save) head.insertBefore(save, opt || null);
     if (wrap) {
       post.classList.add('pl-card');
@@ -45,7 +56,12 @@
     } else if (post.classList.contains('nu-text')) {
       post.classList.add('pl-text');
       post.style.setProperty('--pl-h', hueOf((post.querySelector('.post-username') || {}).textContent || ''));
-    }
+    } else return;
+    syncCounts(post);
+    ['like', 'comment'].forEach((k) => {
+      const c = post.querySelector('.' + k + '-count');
+      if (c) new MutationObserver(() => syncCounts(post)).observe(c, { childList: true, characterData: true, subtree: true, attributes: true });
+    });
   }
 
   function restructure(post) {
@@ -73,6 +89,7 @@
     }
     let time = post.querySelector('.post-time');
     if (!time) { time = document.createElement('div'); time.className = 'post-time'; time.textContent = when; post.appendChild(time); }
+    else if (when) time.textContent = when;   // el lugar ya sale en la cabecera: la hora no lo repite
 
     // Medio: envuelto para poder colocar el contador y los puntos
     const grid = post.querySelector('.post-grid');
