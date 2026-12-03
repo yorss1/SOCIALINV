@@ -83,7 +83,7 @@
   /* ---------- Suspensión y apelación ---------- */
   async function renderSuspension() {
     const box = root.querySelector('#scSusp'); if (!box) return;
-    const s = await B.mySuspension(); if (!s) return;
+    const s = await B.mySuspension(); if (!s || typeof s !== 'object' || Array.isArray(s) || !s.kind) return;   // sin suspensión el servidor devuelve null; cualquier otra forma no es una suspensión
     const fin = s.until ? 'hasta el ' + new Date(s.until).toLocaleDateString() : 'sin fecha de fin';
     box.innerHTML = '<div class="sc-card sc-warn"><h2 class="sc-h">Tu cuenta está ' + (s.kind === 'ban' ? 'bloqueada' : 'suspendida') + '</h2>' +
       '<p class="sc-p">Motivo: ' + esc(s.reason) + ' (' + esc(fin) + '). Puedes leer, pero no publicar ni interactuar.</p>' +
@@ -176,7 +176,7 @@
   }
   async function banner() {
     if (document.getElementById('suspBanner')) return;
-    const s = await B.mySuspension(); if (!s) return;
+    const s = await B.mySuspension(); if (!s || typeof s !== 'object' || Array.isArray(s) || !s.kind) return;   // sin suspensión el servidor devuelve null; cualquier otra forma no es una suspensión
     const b = document.createElement('button');
     b.id = 'suspBanner'; b.type = 'button'; b.className = 'sc-banner';
     b.textContent = 'Tu cuenta está ' + (s.kind === 'ban' ? 'bloqueada' : 'suspendida') + '. Toca para ver el motivo y apelar.';

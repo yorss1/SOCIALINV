@@ -33,7 +33,9 @@
      · Cabecera: una sola píldora (avatar + usuario + lugar) a la izquierda; marcador y «···» en círculos blancos a la derecha.
      · Acciones: comentar y compartir abajo a la izquierda; el «latido» (me gusta) abajo a la derecha.
      · Los números solo aparecen cuando hay algo que contar (si no, el botón queda limpio). */
-  function hueOf(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
+  // Paleta curada (rosa, coral, ámbar, turquesa, cian, azul, índigo, violeta, magenta): sin amarillos-verdosos, que se ven «oliva» en oscuro
+  const PL_HUES = [350, 12, 30, 165, 190, 212, 245, 275, 318];
+  function hueOf(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973; return PL_HUES[h % PL_HUES.length]; }
   function syncCounts(post) {
     ['like', 'comment'].forEach((k) => {
       const act = post.querySelector('.post-action.' + k); if (act) act.classList.toggle('pl-has', countOf(post, k) > 0);

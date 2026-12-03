@@ -444,7 +444,19 @@ function initReelInteractions(reel) {
     track.addEventListener('pointerdown', e => { e.stopPropagation(); scrubbing=true; scrubTo(e.clientX); });
     track.addEventListener('pointermove', e => { if (scrubbing) scrubTo(e.clientX); });
     window.addEventListener('pointerup', () => { scrubbing=false; });
+    track.addEventListener('pointercancel', () => { scrubbing=false; });   // el navegador toma un gesto vertical = scroll, no arrastre
   }
+
+  // Números solo cuando hay algo que contar (si no, los botones del dock quedan limpios)
+  (function syncReelCounts() {
+    const pairs = [['.reel-floating-action', '.like-count'], ['.comment-btn', '.comment-count'], ['.reel-repost-btn', '.repost-count']];
+    const apply = () => pairs.forEach(([a, c]) => {
+      const act = reel.querySelector(a), sp = reel.querySelector(c);
+      if (act && sp) act.classList.toggle('reel-has', (parseInt(String(sp.textContent).replace(/[^\d]/g, ''), 10) || 0) > 0);
+    });
+    apply();
+    pairs.forEach(([, c]) => { const sp = reel.querySelector(c); if (sp) new MutationObserver(apply).observe(sp, { childList: true, characterData: true, subtree: true }); });
+  })();
 
   ensureReelPlaybackObserver().observe(reel);
 }

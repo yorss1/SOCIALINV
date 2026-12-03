@@ -1,0 +1,83 @@
+/* =====================================================
+   v48 · Reels a UNA mano (izquierda o derecha, sin ajustes)
+   Problema: las acciones vivían en una columna pegada al borde derecho (solo alcanzable con la mano derecha, y las de arriba
+   quedaban lejos incluso para ella), la descripción estaba oculta y el número del like era ilegible.
+   Solución — «zona del pulgar» simétrica:
+   · UN dock horizontal abajo, en el tercio inferior (por encima de la barra de pestañas), centrado.
+   · Lo PRINCIPAL en el centro y a la misma distancia de ambas esquinas: comentar · LIKE (el más grande, justo en el eje) · compartir.
+   · Lo SECUNDARIO (guardar y repostear) a los extremos, con menos peso: se usan menos y alcanzarlos con estiramiento es aceptable.
+   · «Seguir»/«Eliminar» y la descripción justo encima del dock, sobre un degradado que asegura la lectura.
+   · Doble toque en cualquier punto = like (ya existía) y el scroll vertical nace desde cualquier punto (también desde los botones).
+   · Los números solo salen si hay algo que contar (clase .reel-has, 08-compartir-compositor.js).
+   Se carga después de redesign.css/pulso.css y antes de lite.css.
+   ===================================================== */
+.reel-item { content-visibility: auto; contain-intrinsic-size: 100vw 100dvh; }   /* lo que no se ve no se pinta: scroll más fluido con muchos reels */
+.reel-ui-layer::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: min(48%, 400px); background: linear-gradient(to top, rgba(0, 0, 0, .66), rgba(0, 0, 0, .3) 55%, transparent); pointer-events: none; }
+
+/* ---------- El dock ---------- */
+.reel-ui-layer .reel-right-column {
+  position: absolute; left: 16px; right: 16px; width: auto; bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; pointer-events: none;
+}
+.reel-ui-layer .reel-right-column > *, .reel-ui-layer .reel-black-capsule > * { pointer-events: auto; touch-action: manipulation; }
+.reel-ui-layer .reel-black-capsule { display: contents; }
+.reel-ui-layer .reel-black-capsule > .reel-action-item:last-child { display: none; }   /* el disco de audio era decorativo */
+
+.reel-ui-layer .reel-action-item, .reel-ui-layer .reel-floating-action {
+  flex: none; margin: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(22, 22, 28, .58); border: 1px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  transition: transform .12s ease, background .2s ease;
+}
+.reel-ui-layer .reel-action-item:active, .reel-ui-layer .reel-floating-action:active { transform: scale(.9); }
+/* principales: comentar y compartir 54 px; el like, más grande y en el centro exacto */
+.reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 54px; height: 54px; border-radius: 27px; }
+.reel-ui-layer .reel-floating-action { width: 92px; min-width: 92px; height: 60px; padding: 0; border-radius: 30px; background: rgba(22, 22, 28, .68); border-color: rgba(255, 255, 255, .22); }
+/* secundarios: guardar y repostear, más pequeños, a los extremos */
+.reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 46px; height: 46px; border-radius: 23px; }
+.reel-ui-layer .reel-save-btn { order: 1; } .reel-ui-layer .comment-btn { order: 2; } .reel-ui-layer .reel-floating-action { order: 3; }
+.reel-ui-layer .share-pin-btn { order: 4; } .reel-ui-layer .reel-repost-btn { order: 5; }
+.reel-ui-layer .reel-action-item svg { width: 24px; height: 24px; }
+.reel-ui-layer .reel-save-btn svg, .reel-ui-layer .reel-repost-btn svg { width: 21px; height: 21px; }
+/* el corazón: rosa de marca (el rojo oscuro de antes no se leía) */
+.reel-ui-layer .reel-floating-action svg { width: 28px; height: 28px; stroke: #ff3d71; stroke-width: 2.3; fill: none; }
+.reel-ui-layer .reel-floating-action.liked svg, .reel-ui-layer .reel-floating-action.active svg { fill: #ff3d71; }
+/* números: solo si hay algo que contar. El del like va dentro de su píldora; los demás son una INSIGNIA que no cambia el ancho del dock
+   (si el dock se ensanchara con los números, guardar y repostear se saldrían de la pantalla y dejaría de ser simétrico) */
+.reel-ui-layer .reel-floating-action-text { display: none; margin: 0; color: #fff; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.reel-ui-layer .reel-floating-action.reel-has .like-count { display: inline; }
+.reel-ui-layer .comment-btn, .reel-ui-layer .reel-repost-btn { position: relative; }
+.reel-ui-layer .reel-action-item .reel-action-text { display: none; position: absolute; top: -5px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; margin: 0; border-radius: 10px; background: #fff; color: #17171c; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; }
+.reel-ui-layer .reel-action-item.reel-has .reel-action-text { display: block; }
+@media (max-width: 359px) {   /* pantallas estrechas: el dock se compacta pero sigue cabiendo entero */
+  .reel-ui-layer .reel-right-column { gap: 6px; left: 10px; right: 10px; }
+  .reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 48px; height: 48px; }
+  .reel-ui-layer .reel-floating-action { width: 80px; min-width: 80px; height: 54px; }
+  .reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 40px; height: 40px; }
+}
+
+/* ---------- «Seguir» / «Eliminar»: píldora justo encima del dock, a la izquierda ---------- */
+.reel-ui-layer .reel-follow-btn, .reel-ui-layer .reel-delete-btn {
+  position: absolute; left: 0; bottom: calc(100% + 14px); width: auto; height: 38px; padding: 0 16px 0 12px; border-radius: 19px; gap: 8px; order: 0;
+}
+.reel-ui-layer .reel-follow-btn::after, .reel-ui-layer .reel-delete-btn::after { content: "Seguir"; color: #fff; font-size: 13.5px; font-weight: 700; }
+.reel-ui-layer .reel-follow-btn.following::after { content: "Siguiendo"; }
+.reel-ui-layer .reel-delete-btn::after { content: "Eliminar"; }
+.reel-ui-layer .reel-follow-btn .reel-side-profile-wrapper { width: 22px; height: 22px; }
+.reel-ui-layer .reel-follow-btn .reel-side-profile-wrapper > svg, .reel-ui-layer .reel-delete-btn svg { width: 20px; height: 20px; }
+.reel-ui-layer .reel-follow-btn .reel-side-profile-badge { width: 13px; height: 13px; right: -5px; bottom: -4px; }
+.reel-ui-layer .reel-follow-btn .reel-side-profile-badge svg { width: 7px; height: 7px; }
+
+/* ---------- Descripción: visible, dos líneas, sobre el degradado ---------- */
+.reel-item .reel-info { display: block; position: absolute; left: 16px; right: 16px; bottom: calc(228px + env(safe-area-inset-bottom, 0px)); z-index: 11; pointer-events: none; }
+.reel-item .reel-info .user { display: none; }
+.reel-item .reel-info .desc { color: #fff; font-size: 14px; line-height: 1.4; text-shadow: 0 1px 4px rgba(0, 0, 0, .65); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.reel-item .reel-info .desc:empty { display: none; }
+
+/* ---------- Línea de tiempo: zona de arrastre amplia (28 px) que NO bloquea el scroll vertical ---------- */
+.reel-ui-layer .reel-timeline-container { left: 16px; right: 16px; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+.reel-ui-layer .reel-timeline-track { height: 3px; touch-action: pan-y; }
+.reel-ui-layer .reel-timeline-track::before { content: ""; position: absolute; left: 0; right: 0; top: -13px; bottom: -13px; }
+
+/* ---------- Hoja de comentarios (se abre desde Reels): scroll sin «encadenar» con el reel de detrás ---------- */
+.cd-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+body:has(.comments-drawer.open) .reels-scroll { overflow-y: hidden; }   /* mientras comentas, el reel de fondo no se mueve */
