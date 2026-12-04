@@ -65,14 +65,14 @@ function silentlyCloseNavView(closeFn) {
    así que la pila de navegación nunca se desincroniza.
    ===================================================== */
 function enableSwipeToDismiss(sheetEl, handleEl) {
-  if (!sheetEl || !handleEl) return;
+  if (!sheetEl) return;
   let startY = 0, lastY = 0, dragging = false, startTime = 0, prevAnim = '';
   const DISMISS_PX = 90;        // arrastre mínimo para considerar "cerrar"
   const DISMISS_VELOCITY = 0.55; // px/ms — permite cerrar con un "flick" corto y rápido
 
-  const onDown = (e) => {
+  const begin = (y) => {
     dragging = true;
-    startY = lastY = e.clientY;
+    startY = lastY = y;
     startTime = Date.now();
     // Algunas hojas abren con @keyframes (animation: sheetIn ... forwards), que en la
     // cascada CSS pisa un transform inline mientras siga "activa". La neutralizamos
@@ -81,15 +81,14 @@ function enableSwipeToDismiss(sheetEl, handleEl) {
     sheetEl.style.animation = 'none';
     sheetEl.style.transition = 'none';
     sheetEl.style.transform = 'translateY(0px)';
-    try{handleEl.setPointerCapture(e.pointerId);}catch(err){}
   };
-  const onMove = (e) => {
+  const move = (y) => {
     if (!dragging) return;
-    lastY = e.clientY;
+    lastY = y;
     const delta = Math.max(0, lastY - startY); // solo se arrastra hacia abajo
     sheetEl.style.transform = `translateY(${delta}px)`;
   };
-  const onUp = () => {
+  const finish = () => {
     if (!dragging) return;
     dragging = false;
     const delta = Math.max(0, lastY - startY);
@@ -108,11 +107,46 @@ function enableSwipeToDismiss(sheetEl, handleEl) {
     }
   };
 
-  handleEl.style.touchAction = 'none';
-  handleEl.addEventListener('pointerdown', onDown);
-  handleEl.addEventListener('pointermove', onMove);
-  handleEl.addEventListener('pointerup', onUp);
-  handleEl.addEventListener('pointercancel', onUp);
+  // 1) Desde la manija / cabecera (puntero)
+  if (handleEl) {
+    handleEl.style.touchAction = 'none';
+    handleEl.addEventListener('pointerdown', (e) => { begin(e.clientY); try { handleEl.setPointerCapture(e.pointerId); } catch (err) {} });
+    handleEl.addEventListener('pointermove', (e) => move(e.clientY));
+    handleEl.addEventListener('pointerup', finish);
+    handleEl.addEventListener('pointercancel', finish);
+  }
+
+  // 2) v49 · Desde CUALQUIER punto de la hoja, como en Instagram: obligar a ir a buscar la manija con la otra mano era el problema.
+  //    Reglas para no pelearse con el contenido: no se arma sobre campos de texto; si el dedo cae sobre una lista que YA está
+  //    desplazada, manda la lista (se desplaza); si la lista está arriba del todo, tirar hacia abajo arrastra la hoja.
+  const SKIP = 'input, textarea, select, [contenteditable="true"], [data-no-sheet-drag]';
+  const scrolled = (el) => {
+    for (let n = el; n && n !== sheetEl; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 1 && ['auto', 'scroll'].indexOf(getComputedStyle(n).overflowY) > -1 && n.scrollTop > 0) return true;
+    }
+    return false;
+  };
+  let t = null;
+  sheetEl.addEventListener('touchstart', (e) => {
+    t = null;
+    if (e.touches.length !== 1 || dragging) return;
+    if (handleEl && handleEl.contains(e.target)) return;
+    if (e.target.closest(SKIP) || scrolled(e.target)) return;
+    t = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
+  }, { passive: true });
+  sheetEl.addEventListener('touchmove', (e) => {
+    if (!t) return;
+    const y = e.touches[0].clientY, dy = y - t.y, dx = e.touches[0].clientX - t.x;
+    if (!t.on) {
+      if (dy > 8 && dy > Math.abs(dx) * 1.2) { t.on = true; begin(t.y); }
+      else { if (dy < -8 || Math.abs(dx) > 14) t = null; return; }   // hacia arriba o de lado: es scroll o un gesto del contenido
+    }
+    if (e.cancelable) e.preventDefault();   // la lista no «rebota» ni arrastra lo de detrás mientras la hoja baja
+    move(y);
+  }, { passive: false });
+  const end = () => { if (t && t.on) finish(); t = null; };
+  sheetEl.addEventListener('touchend', end, { passive: true });
+  sheetEl.addEventListener('touchcancel', end, { passive: true });
 }
 
 const storyUsers = [];

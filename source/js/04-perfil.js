@@ -122,6 +122,7 @@ function getCurrentMainView() {
 
 // Muestra exactamente la vista principal indicada, ocultando las demás
 function showMainView(view) {
+  document.documentElement.dataset.svView = view;   // v49: el CSS adapta la barra de pestañas en Reels (más fina y translúcida)
   feedContainer.style.display = 'none';
   cbcx.style.display = 'none';
   reelsView.style.display = 'none';

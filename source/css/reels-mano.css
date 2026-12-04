@@ -1,82 +1,131 @@
 /* =====================================================
-   v48 · Reels a UNA mano (izquierda o derecha, sin ajustes)
-   Problema: las acciones vivían en una columna pegada al borde derecho (solo alcanzable con la mano derecha, y las de arriba
-   quedaban lejos incluso para ella), la descripción estaba oculta y el número del like era ilegible.
-   Solución — «zona del pulgar» simétrica:
-   · UN dock horizontal abajo, en el tercio inferior (por encima de la barra de pestañas), centrado.
-   · Lo PRINCIPAL en el centro y a la misma distancia de ambas esquinas: comentar · LIKE (el más grande, justo en el eje) · compartir.
-   · Lo SECUNDARIO (guardar y repostear) a los extremos, con menos peso: se usan menos y alcanzarlos con estiramiento es aceptable.
-   · «Seguir»/«Eliminar» y la descripción justo encima del dock, sobre un degradado que asegura la lectura.
-   · Doble toque en cualquier punto = like (ya existía) y el scroll vertical nace desde cualquier punto (también desde los botones).
-   · Los números solo salen si hay algo que contar (clase .reel-has, 08-compartir-compositor.js).
+   v49 · REELS INMERSIVOS a UNA mano (izquierda o derecha, sin ajustes)
+   Reparto del espacio — medido, no a ojo (390×844):            v48      v49
+     · controles + barra inferior ocupaban                       248 px   ≈ 184 px   (29 % → 22 % de la pantalla)
+     · barra superior (píldora con avatar, tabs y botón)          46 px    36 px      y SIN fondo: solo texto y dos círculos
+     · degradado oscuro encima del vídeo                         400 px    250 px     (el reel se ve, no se tapa)
+   Cómo se logra:
+   · Arriba: «Amigos · General» como texto con subrayado (sin píldora) + dos círculos pequeños (sonido y crear).
+     El avatar y el usuario bajan junto a lo que describen.
+   · Abajo, de arriba a abajo: [avatar · usuario · Seguir] y UNA línea de descripción (tocarla la despliega) →
+     dock simétrico (guardar · comentar · LIKE · compartir · repostear) → línea de progreso → barra de pestañas fina.
+   · El dock mantiene la ergonomía de la v48 (like en el eje, simétrico, tercio inferior) pero más pequeño: círculos de 38–42 px
+     con una zona táctil de 44–48 px (pseudo-elemento invisible), que es lo que cuenta para el pulgar.
+   · La barra de pestañas, solo en Reels, pasa a ser fina y translúcida (html[data-sv-view="reels"], puesto por showMainView).
+   · El sonido tiene su botón arriba (08-compartir-compositor.js): activo por defecto, se recuerda y avisa si el navegador lo bloquea.
    Se carga después de redesign.css/pulso.css y antes de lite.css.
    ===================================================== */
+:root { --rl-sb: env(safe-area-inset-bottom, 0px); --rl-st: env(safe-area-inset-top, 0px); }
 .reel-item { content-visibility: auto; contain-intrinsic-size: 100vw 100dvh; }   /* lo que no se ve no se pinta: scroll más fluido con muchos reels */
-.reel-ui-layer::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: min(48%, 400px); background: linear-gradient(to top, rgba(0, 0, 0, .66), rgba(0, 0, 0, .3) 55%, transparent); pointer-events: none; }
 
-/* ---------- El dock ---------- */
+/* ---------- Degradados cortos: solo lo justo para que el texto se lea ---------- */
+.reel-ui-layer::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: min(30%, 250px); background: linear-gradient(to top, rgba(0, 0, 0, .56), rgba(0, 0, 0, .22) 58%, transparent); pointer-events: none; }
+.reel-ui-layer::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(84px + var(--rl-st)); background: linear-gradient(rgba(0, 0, 0, .34), transparent); pointer-events: none; }
+
+/* ---------- Barra superior: texto + dos círculos, sin píldora ---------- */
+.reel-top-bar-container { top: calc(8px + var(--rl-st)); left: 14px; right: 14px; z-index: 12; }
+.reel-ui-layer .reel-top-bar { height: 40px; width: 100%; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; display: flex; align-items: center; justify-content: space-between; }
+.reel-ui-layer .reel-top-bar-center { position: static; display: flex; align-items: center; gap: 18px; }
+.reel-ui-layer .reel-top-bar-center span { position: relative; padding: 8px 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: rgba(255, 255, 255, .64); text-shadow: 0 1px 6px rgba(0, 0, 0, .5); cursor: pointer; }
+.reel-ui-layer .reel-top-bar-center span.sel { color: #fff; }
+.reel-ui-layer .reel-top-bar-center span.sel::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; border-radius: 2px; background: #fff; }
+.reel-top-actions { display: flex; align-items: center; gap: 8px; }
+.reel-ui-layer .reel-top-actions .reel-circle-btn { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff;
+  background: rgba(22, 22, 28, .5); border: 1px solid rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+.reel-ui-layer .reel-top-actions .reel-circle-btn::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }   /* zona táctil de 44 px */
+.reel-ui-layer .reel-top-actions .reel-circle-btn svg { width: 18px; height: 18px; fill: #fff; stroke: none; }
+.reel-ui-layer .reel-sound-btn svg { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.reel-sound-btn .snd-off, #reelsView[data-sound="off"] .reel-sound-btn .snd-on, #reelsView.sound-blocked .reel-sound-btn .snd-on { display: none; }
+#reelsView[data-sound="off"] .reel-sound-btn .snd-off, #reelsView.sound-blocked .reel-sound-btn .snd-off { display: block; }
+/* si el navegador bloquea el sonido: el botón late y dice qué hacer */
+#reelsView.sound-blocked .reel-sound-btn { animation: rl-attn 1.5s ease-in-out infinite; }
+#reelsView.sound-blocked .reel-sound-btn::after { content: "Toca para activar el sonido"; position: absolute; top: calc(100% + 8px); right: 0; white-space: nowrap; padding: 6px 11px; border-radius: 12px; background: rgba(0, 0, 0, .74); color: #fff; font-size: 12px; font-weight: 700; pointer-events: none; }
+@keyframes rl-attn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+/* ---------- Bloque de contexto: usuario · Seguir y UNA línea de descripción ---------- */
+.reel-ui-layer .reel-meta { position: absolute; left: 14px; right: 14px; bottom: calc(128px + var(--rl-sb)); z-index: 11; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+.reel-meta-row { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.reel-ui-layer .reel-top-bar-left { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; pointer-events: auto; }
+.reel-ui-layer .reel-top-bar-left::before { content: ""; position: absolute; inset: -6px -8px; }   /* zona táctil */
+.reel-ui-layer .reel-circle-ft { width: 32px; height: 32px; border: 1.5px solid rgba(255, 255, 255, .92); box-sizing: border-box; }
+.reel-ui-layer .reel-top-username { max-width: 46vw; color: #fff; font-size: 14px; font-weight: 750; text-shadow: 0 1px 5px rgba(0, 0, 0, .6); }
+.reel-ui-layer .reel-follow-btn, .reel-ui-layer .reel-delete-btn {
+  position: relative; flex: none; width: auto; height: 28px; margin: 0; padding: 0 12px; border-radius: 14px; gap: 6px; pointer-events: auto; touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center; background: rgba(22, 22, 28, .5); border: 1px solid rgba(255, 255, 255, .28);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.reel-ui-layer .reel-follow-btn::before, .reel-ui-layer .reel-delete-btn::before { content: ""; position: absolute; inset: -8px -4px; }
+.reel-ui-layer .reel-follow-btn .reel-side-profile-wrapper { display: none; }   /* sin icono: solo el texto, que es más corto */
+.reel-ui-layer .reel-follow-btn::after, .reel-ui-layer .reel-delete-btn::after { content: "Seguir"; color: #fff; font-size: 12.5px; font-weight: 750; }
+.reel-ui-layer .reel-follow-btn.following { background: transparent; border-color: rgba(255, 255, 255, .22); }
+.reel-ui-layer .reel-follow-btn.following::after { content: "Siguiendo"; color: rgba(255, 255, 255, .78); }
+.reel-ui-layer .reel-delete-btn::after { content: "Eliminar"; }
+.reel-ui-layer .reel-delete-btn svg { width: 15px; height: 15px; }
+.reel-item .reel-info { display: block; position: static; pointer-events: none; }
+.reel-item .reel-info .user { display: none; }
+.reel-item .reel-info .desc { max-width: 100%; color: #fff; font-size: 13.5px; line-height: 1.4; text-shadow: 0 1px 4px rgba(0, 0, 0, .65); cursor: pointer; pointer-events: auto;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.reel-item.reel-desc-open .reel-info .desc { -webkit-line-clamp: 6; }
+.reel-item .reel-info .desc:empty { display: none; }
+
+/* ---------- El dock: más pequeño, misma ergonomía (like en el eje, simétrico, en la zona del pulgar) ---------- */
 .reel-ui-layer .reel-right-column {
-  position: absolute; left: 16px; right: 16px; width: auto; bottom: calc(112px + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; pointer-events: none;
+  position: absolute; left: 14px; right: 14px; width: auto; bottom: calc(70px + var(--rl-sb));
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; pointer-events: none;
 }
 .reel-ui-layer .reel-right-column > *, .reel-ui-layer .reel-black-capsule > * { pointer-events: auto; touch-action: manipulation; }
 .reel-ui-layer .reel-black-capsule { display: contents; }
 .reel-ui-layer .reel-black-capsule > .reel-action-item:last-child { display: none; }   /* el disco de audio era decorativo */
-
-.reel-ui-layer .reel-action-item, .reel-ui-layer .reel-floating-action {
-  flex: none; margin: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
-  background: rgba(22, 22, 28, .58); border: 1px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+.reel-ui-layer .reel-right-column .reel-action-item, .reel-ui-layer .reel-floating-action {
+  position: relative; flex: none; margin: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px;
+  background: rgba(22, 22, 28, .52); border: 1px solid rgba(255, 255, 255, .15); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
   transition: transform .12s ease, background .2s ease;
 }
-.reel-ui-layer .reel-action-item:active, .reel-ui-layer .reel-floating-action:active { transform: scale(.9); }
-/* principales: comentar y compartir 54 px; el like, más grande y en el centro exacto */
-.reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 54px; height: 54px; border-radius: 27px; }
-.reel-ui-layer .reel-floating-action { width: 92px; min-width: 92px; height: 60px; padding: 0; border-radius: 30px; background: rgba(22, 22, 28, .68); border-color: rgba(255, 255, 255, .22); }
-/* secundarios: guardar y repostear, más pequeños, a los extremos */
-.reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 46px; height: 46px; border-radius: 23px; }
+.reel-ui-layer .reel-right-column .reel-action-item::before, .reel-ui-layer .reel-floating-action::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; }   /* zona táctil: +3 px reales por lado (el borde de 1 px se descuenta) → 46–52 px */
+.reel-ui-layer .reel-right-column .reel-action-item:active, .reel-ui-layer .reel-floating-action:active { transform: scale(.9); }
+.reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 42px; height: 42px; border-radius: 21px; }
+.reel-ui-layer .reel-floating-action { width: 76px; min-width: 76px; height: 46px; padding: 0; border-radius: 23px; background: rgba(22, 22, 28, .62); border-color: rgba(255, 255, 255, .2); }
+.reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 38px; height: 38px; border-radius: 19px; }
 .reel-ui-layer .reel-save-btn { order: 1; } .reel-ui-layer .comment-btn { order: 2; } .reel-ui-layer .reel-floating-action { order: 3; }
 .reel-ui-layer .share-pin-btn { order: 4; } .reel-ui-layer .reel-repost-btn { order: 5; }
-.reel-ui-layer .reel-action-item svg { width: 24px; height: 24px; }
-.reel-ui-layer .reel-save-btn svg, .reel-ui-layer .reel-repost-btn svg { width: 21px; height: 21px; }
-/* el corazón: rosa de marca (el rojo oscuro de antes no se leía) */
-.reel-ui-layer .reel-floating-action svg { width: 28px; height: 28px; stroke: #ff3d71; stroke-width: 2.3; fill: none; }
+.reel-ui-layer .reel-right-column .reel-action-item svg { width: 21px; height: 21px; }
+.reel-ui-layer .reel-save-btn svg, .reel-ui-layer .reel-repost-btn svg { width: 19px; height: 19px; }
+.reel-ui-layer .reel-floating-action svg { width: 25px; height: 25px; stroke: #ff3d71; stroke-width: 2.3; fill: none; }
 .reel-ui-layer .reel-floating-action.liked svg, .reel-ui-layer .reel-floating-action.active svg { fill: #ff3d71; }
-/* números: solo si hay algo que contar. El del like va dentro de su píldora; los demás son una INSIGNIA que no cambia el ancho del dock
-   (si el dock se ensanchara con los números, guardar y repostear se saldrían de la pantalla y dejaría de ser simétrico) */
-.reel-ui-layer .reel-floating-action-text { display: none; margin: 0; color: #fff; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* números: solo si hay algo que contar. El del like va dentro de su píldora; los demás son una INSIGNIA que no cambia el ancho del dock */
+.reel-ui-layer .reel-floating-action-text { display: none; margin: 0; color: #fff; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .reel-ui-layer .reel-floating-action.reel-has .like-count { display: inline; }
-.reel-ui-layer .comment-btn, .reel-ui-layer .reel-repost-btn { position: relative; }
-.reel-ui-layer .reel-action-item .reel-action-text { display: none; position: absolute; top: -5px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; margin: 0; border-radius: 10px; background: #fff; color: #17171c; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; }
-.reel-ui-layer .reel-action-item.reel-has .reel-action-text { display: block; }
-@media (max-width: 359px) {   /* pantallas estrechas: el dock se compacta pero sigue cabiendo entero */
-  .reel-ui-layer .reel-right-column { gap: 6px; left: 10px; right: 10px; }
-  .reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 48px; height: 48px; }
-  .reel-ui-layer .reel-floating-action { width: 80px; min-width: 80px; height: 54px; }
-  .reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 40px; height: 40px; }
+.reel-ui-layer .reel-right-column .reel-action-item .reel-action-text { display: none; position: absolute; top: -6px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; margin: 0; border-radius: 9px; background: #fff; color: #17171c; font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.reel-ui-layer .reel-right-column .reel-action-item.reel-has .reel-action-text { display: block; }
+@media (max-width: 359px) {   /* pantallas estrechas: el dock se compacta pero sigue cabiendo entero y con las zonas táctiles sin solaparse (hueco de 6 px = 3 + 3) */
+  .reel-ui-layer .reel-right-column { left: 8px; right: 8px; }
+  .reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 40px; height: 40px; }
+  .reel-ui-layer .reel-floating-action { width: 70px; min-width: 70px; height: 44px; }
+  .reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 36px; height: 36px; }
+  .reel-ui-layer .reel-top-bar-center { gap: 12px; }
 }
 
-/* ---------- «Seguir» / «Eliminar»: píldora justo encima del dock, a la izquierda ---------- */
-.reel-ui-layer .reel-follow-btn, .reel-ui-layer .reel-delete-btn {
-  position: absolute; left: 0; bottom: calc(100% + 14px); width: auto; height: 38px; padding: 0 16px 0 12px; border-radius: 19px; gap: 8px; order: 0;
+/* ---------- Línea de progreso: una fina línea pegada a la barra de pestañas (sin contador: el vídeo manda) ----------
+   Va por encima del dock y no se solapa con él (la zona de arrastre de ±9 px termina antes de la zona táctil de los botones). */
+.reel-item .reel-timeline-container { left: 14px; right: 14px; bottom: calc(54px + var(--rl-sb)); height: 3px; z-index: 10; pointer-events: none; }
+.reel-item .reel-timeline-time { display: none; }
+.reel-item .reel-timeline-track { height: 3px; pointer-events: auto; touch-action: pan-y; }   /* arrastre horizontal = buscar; vertical = scroll del reel */
+.reel-item .reel-timeline-track::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; bottom: -9px; }   /* zona de arrastre de 21 px; el dock queda por encima (no se solapan) */
+
+/* ---------- Barra de pestañas: fina y translúcida SOLO en Reels (el vídeo es el protagonista) ---------- */
+html[data-sv-view="reels"] .navbar {
+  height: 44px; width: min(calc(100% - 72px), 330px); bottom: calc(8px + var(--rl-sb)); padding: 0 6px; border-radius: 22px;
+  background: rgba(14, 14, 20, .5); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, .12); box-shadow: none;
 }
-.reel-ui-layer .reel-follow-btn::after, .reel-ui-layer .reel-delete-btn::after { content: "Seguir"; color: #fff; font-size: 13.5px; font-weight: 700; }
-.reel-ui-layer .reel-follow-btn.following::after { content: "Siguiendo"; }
-.reel-ui-layer .reel-delete-btn::after { content: "Eliminar"; }
-.reel-ui-layer .reel-follow-btn .reel-side-profile-wrapper { width: 22px; height: 22px; }
-.reel-ui-layer .reel-follow-btn .reel-side-profile-wrapper > svg, .reel-ui-layer .reel-delete-btn svg { width: 20px; height: 20px; }
-.reel-ui-layer .reel-follow-btn .reel-side-profile-badge { width: 13px; height: 13px; right: -5px; bottom: -4px; }
-.reel-ui-layer .reel-follow-btn .reel-side-profile-badge svg { width: 7px; height: 7px; }
-
-/* ---------- Descripción: visible, dos líneas, sobre el degradado ---------- */
-.reel-item .reel-info { display: block; position: absolute; left: 16px; right: 16px; bottom: calc(228px + env(safe-area-inset-bottom, 0px)); z-index: 11; pointer-events: none; }
-.reel-item .reel-info .user { display: none; }
-.reel-item .reel-info .desc { color: #fff; font-size: 14px; line-height: 1.4; text-shadow: 0 1px 4px rgba(0, 0, 0, .65); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.reel-item .reel-info .desc:empty { display: none; }
-
-/* ---------- Línea de tiempo: zona de arrastre amplia (28 px) que NO bloquea el scroll vertical ---------- */
-.reel-ui-layer .reel-timeline-container { left: 16px; right: 16px; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
-.reel-ui-layer .reel-timeline-track { height: 3px; touch-action: pan-y; }
-.reel-ui-layer .reel-timeline-track::before { content: ""; position: absolute; left: 0; right: 0; top: -13px; bottom: -13px; }
+html[data-sv-view="reels"] .navbar .nav-icon { height: 34px; min-width: 40px; padding: 0 8px; border-radius: 17px; color: rgba(255, 255, 255, .8); }
+html[data-sv-view="reels"] .navbar .nav-icon svg { width: 20px; height: 20px; }
+html[data-sv-view="reels"] .navbar .nav-icon.active { background: rgba(255, 255, 255, .95); color: #14141c; }
+html[data-sv-view="reels"] .navbar .nav-icon.active em { display: none; }   /* sin etiqueta: el icono basta y ahorra ancho */
+html[data-sv-view="reels"] .navbar .nav-create { flex: 0 0 34px; width: 34px; height: 34px; margin: 0; border-radius: 11px; background: transparent; color: #fff; border: 1.6px solid rgba(255, 255, 255, .85); box-shadow: none; }
+html[data-sv-view="reels"] .navbar .nav-create svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.4; }
+/* modo ligero (sin desenfoque): lite.css pone la barra con fondo sólido CLARO; en Reels debe ser oscura y algo más opaca para que los iconos se lean */
+html.lite[data-sv-view="reels"] .navbar { background-color: rgba(14, 14, 20, .82); }
 
 /* ---------- Hoja de comentarios (se abre desde Reels): scroll sin «encadenar» con el reel de detrás ---------- */
 .cd-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }

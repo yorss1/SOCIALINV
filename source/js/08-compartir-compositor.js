@@ -176,39 +176,36 @@ function buildReelItemHTML({reelId, mediaKind, mediaUrl, username, avatarUrl, ca
     ? `<video class="reel-media-bg" src="${mediaUrl}" muted loop playsinline></video>`
     : `<img class="reel-media-bg" src="${mediaUrl}" alt="">`;
   const mediaFg = isVideo
-    ? `<video class="reel-media-fg" src="${mediaUrl}" muted loop playsinline></video>`
+    ? `<video class="reel-media-fg" src="${mediaUrl}" loop playsinline preload="auto"></video>`
     : `<img class="reel-media-fg" src="${mediaUrl}" alt="">`;
   return `
   <div class="reel-item" data-reel-id="${reelId}" data-media-kind="${mediaKind}">
     ${mediaBg}
     <div class="reel-media-fg-container">${mediaFg}</div>
-    <div class="reel-info">
-      <div class="user" data-username="${username}">${escapeHtml(username)}</div>
-      <div class="desc">${escapeHtml(caption||'')}</div>
-    </div>
     <div class="reel-ui-layer">
       <div class="reel-top-bar-container">
         <div class="reel-top-bar">
-          <div class="reel-top-bar-left" data-username="${username}">
-            <img class="reel-circle-ft" src="${avatarUrl}">
-            <span class="reel-top-username">@${escapeHtml(username)}</span>
-          </div>
           <div class="reel-top-bar-center">
             <span class="reel-tab-amigos">Amigos</span>
-            <div class="reel-tab-divider"></div>
             <span class="reel-tab-general">General</span>
           </div>
-          <div class="reel-circle-btn" data-act="openComposer" data-arg="reel">
-            <svg viewBox="0 0 24 24"><path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+          <div class="reel-top-actions">
+            ${isVideo ? `<div class="reel-circle-btn reel-sound-btn" role="button" tabindex="0" aria-label="Activar o silenciar el sonido">
+              <svg class="snd-on" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              <svg class="snd-off" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+            </div>` : ''}
+            <div class="reel-circle-btn" data-act="openComposer" data-arg="reel" aria-label="Crear reel">
+              <svg viewBox="0 0 24 24"><path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+            </div>
           </div>
         </div>
       </div>
-      <div class="reel-right-column">
-        <div class="reel-action like-btn reel-floating-action">
-          <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-          <span class="reel-floating-action-text like-count">${likeCount}</span>
-        </div>
-        <div class="reel-black-capsule">
+      <div class="reel-meta">
+        <div class="reel-meta-row">
+          <div class="reel-top-bar-left" data-username="${username}">
+            <img class="reel-circle-ft" src="${avatarUrl}" alt="">
+            <span class="reel-top-username">${escapeHtml(username)}</span>
+          </div>
           ${username === myUsername ? `
           <div class="reel-action-item reel-delete-btn" role="button" tabindex="0" aria-label="Eliminar reel">
             <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
@@ -219,6 +216,18 @@ function buildReelItemHTML({reelId, mediaKind, mediaUrl, username, avatarUrl, ca
               <div class="reel-side-profile-badge"><svg viewBox="0 0 24 24">${followingState.has(username)?'<path d="M9 12l2 2 4-4" stroke="#000" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>'}</svg></div>
             </div>
           </div>`}
+        </div>
+    <div class="reel-info">
+      <div class="user" data-username="${username}">${escapeHtml(username)}</div>
+      <div class="desc">${escapeHtml(caption||'')}</div>
+    </div>
+      </div>
+      <div class="reel-right-column">
+        <div class="reel-action like-btn reel-floating-action">
+          <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          <span class="reel-floating-action-text like-count">${likeCount}</span>
+        </div>
+        <div class="reel-black-capsule">
           <div class="reel-action comment-btn reel-action-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
             <span class="reel-action-text comment-count">${commentCount}</span>
@@ -291,6 +300,55 @@ function popReelIcon(el){
   spawnFloatingFx('reel-icon-ring', rect.left+rect.width/2, rect.top+rect.height/2, 520);
 }
 
+/* =====================================================
+   v49 · SONIDO de los reels
+   Causa del «no hay audio»: el reel se construía con `muted` en AMBOS vídeos (el de fondo desenfocado y el de frente) y no existía
+   ninguna lógica ni botón para activar el sonido: el archivo subido conservaba su audio, pero nunca se reproducía.
+   Ahora:
+   · El vídeo de FONDO (copia desenfocada) es siempre mudo; solo suena el de FRENTE, y solo el del reel en pantalla.
+   · El sonido es una preferencia global (activado por defecto, se recuerda) con un botón en la barra superior.
+   · Los navegadores pueden negar el autoplay con sonido (sobre todo iOS): entonces se reproduce en silencio, el botón avisa
+     («sound-blocked») y el PRIMER toque del usuario lo activa, sin que tenga que buscar nada.
+   · Se pausa al salir de Reels y al minimizar la app (si no, seguiría sonando por detrás).
+   ===================================================== */
+let reelSoundOn = true;
+try { reelSoundOn = localStorage.getItem('sv_reel_sound') !== '0'; } catch (e) { /* sin almacenamiento: sonido activado */ }
+function reelSoundUI() { reelsView.dataset.sound = reelSoundOn ? 'on' : 'off'; }
+reelSoundUI();
+function reelPlayMedia(reel) {
+  const fg = reel.querySelector('.reel-media-fg'), bg = reel.querySelector('.reel-media-bg');
+  if (!fg || fg.tagName !== 'VIDEO') return;
+  if (bg && bg.tagName === 'VIDEO') { bg.muted = true; bg.play().catch(() => {}); }
+  fg.muted = !reelSoundOn;
+  const pr = fg.play();
+  if (pr && pr.catch) pr.catch((err) => {
+    if (!fg.muted && err && err.name === 'NotAllowedError') { fg.muted = true; reelsView.classList.add('sound-blocked'); fg.play().catch(() => {}); }
+  });
+}
+document.addEventListener('pointerup', () => {   // cualquier toque es un gesto del usuario: ahora sí se puede soltar el sonido bloqueado
+  if (!reelsView.classList.contains('sound-blocked')) return;
+  reelsView.classList.remove('sound-blocked');
+  const cur = reelsView.querySelector('.reel-item.reel-playing .reel-media-fg');
+  if (cur && cur.tagName === 'VIDEO' && reelSoundOn) cur.muted = false;
+}, true);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.reel-sound-btn'); if (!b) return;
+  e.stopPropagation();
+  reelSoundOn = !reelSoundOn;
+  try { localStorage.setItem('sv_reel_sound', reelSoundOn ? '1' : '0'); } catch (err) { /* opcional */ }
+  reelsView.classList.remove('sound-blocked'); reelSoundUI();
+  document.querySelectorAll('.reel-media-fg').forEach((v) => { if (v.tagName === 'VIDEO') v.muted = !reelSoundOn; });
+}, true);
+document.addEventListener('click', (e) => {   // descripción: una línea; tocarla la despliega
+  const d = e.target.closest && e.target.closest('.reel-info .desc'); if (d) d.closest('.reel-item').classList.toggle('reel-desc-open');
+});
+document.addEventListener('visibilitychange', () => {
+  document.querySelectorAll('.reel-item.reel-playing').forEach((r) => {
+    if (document.hidden) r.querySelectorAll('video').forEach((v) => v.pause());
+    else if (!r.classList.contains('reel-paused-manually')) reelPlayMedia(r);
+  });
+});
+
 // Solo un reel reproduce a la vez: en cuanto uno entra a la mitad del viewport,
 // arranca su video (fg+bg) y pausa cualquier otro — evita tener decenas de videos
 // corriendo a la vez en segundo plano mientras se hace scroll por el feed.
@@ -305,7 +363,7 @@ function ensureReelPlaybackObserver(){
       const isVideo=reel.dataset.mediaKind==='video';
       if(entry.isIntersecting && entry.intersectionRatio>=0.6){
         reel.classList.add('reel-playing');
-        if(isVideo && fg){ fg.play().catch(()=>{}); if(bg) bg.play().catch(()=>{}); }
+        if(isVideo && fg){ reelPlayMedia(reel); }
       }else{
         reel.classList.remove('reel-playing');
         if(isVideo && fg){ fg.pause(); if(bg) bg.pause(); }
@@ -325,7 +383,7 @@ function initReelInteractions(reel) {
       const fg = reel.querySelector('.reel-media-fg');
       if (!fg || reel.dataset.mediaKind !== 'video') return;
       const bg = reel.querySelector('.reel-media-bg');
-      if (fg.paused) { fg.play().catch(()=>{}); if (bg) bg.play().catch(()=>{}); reel.classList.remove('reel-paused-manually'); }
+      if (fg.paused) { reelPlayMedia(reel); reel.classList.remove('reel-paused-manually'); }
       else { fg.pause(); if (bg) bg.pause(); reel.classList.add('reel-paused-manually'); }
   }, () => {
       showHeartAnimation(reel);
@@ -333,14 +391,14 @@ function initReelInteractions(reel) {
       const wasLiked = btn.classList.contains('active') || btn.classList.contains('liked');
       handleAddLike(btn, '.like-count');
       if (!wasLiked) showLikeBurst(btn);
-  }, '.reel-right-column, .reel-top-bar-container, .reel-timeline-container');
+  }, '.reel-right-column, .reel-top-bar-container, .reel-timeline-container, .reel-meta-row, .reel-info .desc');
 
   // Mantener presionado el lado DERECHO reproduce a 2x mientras se sostiene
   (function setup2xHold(){
     const HOLD_MS = 350;
     let holdTimer=null, active=false;
     reel.addEventListener('touchstart', (e) => {
-      if (e.target.closest('.reel-right-column, .reel-top-bar-container, .reel-timeline-container')) return;
+      if (e.target.closest('.reel-right-column, .reel-top-bar-container, .reel-timeline-container, .reel-meta-row, .reel-info .desc')) return;
       if (reel.dataset.mediaKind !== 'video') return;
       const touchX = e.touches[0].clientX;
       if (touchX < window.innerWidth * 0.5) return; // el 2x es solo del lado derecho
