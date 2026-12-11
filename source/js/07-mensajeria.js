@@ -530,6 +530,9 @@ function renderChatMessages(){
       const bars=Array.from({length:20},(_,j)=>{const h=Math.max(4,Math.round(6+Math.abs(Math.sin(j*.9+seed)*11)+Math.abs(Math.cos(j*1.3+seed)*5)));return`<div class="audio-bar" style="height:${h}px"></div>`;}).join('');
       b=`<div class="chat-bubble is-audio"><div class="audio-player" data-audio-url="${m.url||''}"><div class="audio-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/></svg></div><div class="audio-waveform">${bars}</div><div class="audio-dur">${m.duration||'0:03'}</div></div></div>`;
     }
+    else if(m.kind==='sticker'){b=`<div class="chat-bubble is-sticker"><img class="chat-sticker-img" data-sticker="${escapeHtml(m.url||'')}" src="${escapeHtml(m.url||'')}" alt="Sticker" loading="lazy"></div>`;}
+    else if(m.kind==='gif'&&m.gif){const gw=Math.min(220,m.gif.w||200),gh=Math.round(gw*(m.gif.h||200)/(m.gif.w||200));b=`<div class="chat-bubble is-gif"><img class="chat-gif-img" src="${escapeHtml(m.gif.u)}" alt="GIF" loading="lazy" style="width:${gw}px;height:${gh}px"><span class="chat-gif-tag">GIF</span></div>`;}
+    else if(m.kind==='video'&&m.expired){b=`<div class="chat-bubble" style="opacity:.6;font-style:italic;font-size:13px">Vídeo caducado (los vídeos del chat se borran a los 30 días)</div>`;}
     else if(m.kind==='image'){b=`<div class="chat-bubble is-media"><img class="chat-media-img" data-src="${m.url}" alt="" loading="lazy"></div>`;}
     else if(m.kind==='video'){b=`<div class="chat-bubble is-media"><div class="chat-media-wrap"><video class="chat-media-video" src="${m.url}" muted playsinline></video><div class="chat-media-play"><svg viewBox="0 0 24 24" width="36" height="36"><polygon points="5 3 19 12 5 21 5 3" fill="#fff"/></svg></div></div></div>`;}
     else if(m.kind==='call'||m.kind==='videocall'){
@@ -983,8 +986,12 @@ chatFileInput.addEventListener('change',async e=>{
 });
 chatVideoInput.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;window.svPin(f).then(b=>openVideoTrim(URL.createObjectURL(b),false)).catch(()=>showAppToast('No se pudo leer el vídeo. Elígelo de nuevo'));chatVideoInput.value='';});
 chatAudioInput.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;window.svPin(f).then(b=>openVideoTrim(URL.createObjectURL(b),true)).catch(()=>showAppToast('No se pudo leer el audio. Elígelo de nuevo'));chatAudioInput.value='';});
-function sendMediaMsg(kind,url){if(!activeChatUsername)return;(conversations[activeChatUsername]||(conversations[activeChatUsername]=[])).push({from:myUsername,kind,url,time:nowTime(),fullTime:nowFull(),status:'sent'});renderChatMessages();renderChatList();persistConversation(activeChatUsername);}
+function sendMediaMsg(kind,url,dur){if(!activeChatUsername)return;(conversations[activeChatUsername]||(conversations[activeChatUsername]=[])).push({from:myUsername,kind,url,dur:dur||0,time:nowTime(),fullTime:nowFull(),status:'sent'});renderChatMessages();renderChatList();persistConversation(activeChatUsername);}
 
+/* v60: stickers y GIF (los crea/elige lib 29-stickers.js) */
+function svSendRich(extra){if(!activeChatUsername)return;(conversations[activeChatUsername]||(conversations[activeChatUsername]=[])).push(Object.assign({from:myUsername,time:nowTime(),fullTime:nowFull(),status:'sent'},extra));renderChatMessages();renderChatList();persistConversation(activeChatUsername);const box=document.getElementById('chatMessages');if(box)box.scrollTop=box.scrollHeight;}
+window.svSendRich=svSendRich;
+const CHAT_VIDEO_MAX_S=120;
 /* ---- Live video (with camera access attempt) ---- */
 /* chatLiveBtn removed — video accessible via ⋯ menu */
 
@@ -1000,11 +1007,15 @@ function openVideoTrim(url,audioOnly){
   if(!vtAlreadyOpen) pushNavView(closeVT);
 }
 function closeVT(){videoTrimOverlay.classList.remove('open');vtVideo.pause();vtVideo.src='';}
-function updateVtLbl(){const dur=vtVideo.duration||0;const len=(vtER-vtSR)*dur;vtTimeLabel.textContent=`Duración: ${len.toFixed(1)}s${vtAudioOnly?' · Solo audio':''}`;}
+function updateVtLbl(){const dur=vtVideo.duration||0;const len=(vtER-vtSR)*dur;const over=!vtAudioOnly&&dur>CHAT_VIDEO_MAX_S+1;vtTimeLabel.textContent=over?`Dura ${dur.toFixed(0)} s · máximo 2 minutos`:`Duración: ${len.toFixed(1)}s${vtAudioOnly?' · Solo audio':''}`;vtTimeLabel.style.color=over?'#ff6b6b':'';}
 vtTabClip.addEventListener('click',()=>{vtAudioOnly=false;vtTabClip.classList.add('active');vtTabAudio.classList.remove('active');updateVtLbl();});
 vtTabAudio.addEventListener('click',()=>{vtAudioOnly=true;vtTabAudio.classList.add('active');vtTabClip.classList.remove('active');updateVtLbl();});
 vtCancel.addEventListener('click',closeTopNavView);
-vtSend.addEventListener('click',()=>{const url=vtVideo.src;closeTopNavView();sendMediaMsg(vtAudioOnly?'audio':'video',url);});
+vtSend.addEventListener('click',()=>{
+  const url=vtVideo.src,dur=vtVideo.duration||0;
+  if(!vtAudioOnly&&dur>CHAT_VIDEO_MAX_S+1){showAppToast('Los vídeos del chat duran máximo 2 minutos. Este dura '+Math.floor(dur/60)+':'+String(Math.round(dur%60)).padStart(2,'0')+'. Recórtalo y vuelve a elegirlo.');return;}
+  closeTopNavView();sendMediaMsg(vtAudioOnly?'audio':'video',url,dur);
+});
 function makeDrag(handle,cb){
   let d=false;
   handle.addEventListener('touchstart',e=>{d=true;e.preventDefault();},{passive:false});

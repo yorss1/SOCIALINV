@@ -92,7 +92,7 @@
       img.src = url;
     });
   }
-  const LIMITS_MB = { avatars: 2, covers: 4, 'post-media': 50, stories: 50, 'chat-media': 50 };   // mismos límites que los buckets (migracion6 y migracion20)
+  const LIMITS_MB = { avatars: 2, covers: 4, 'post-media': 50, stories: 50, 'chat-media': 50, stickers: 1 };   // mismos límites que los buckets (migracion6 y migracion20)
   /* Subidas GRANDES (vídeos de más de 20 MB): por trozos, reanudables y con control de admisión (ver lib/upload-big.js y migracion21.sql) */
   let bigConfigured = false;
   function ensureBig() {
@@ -122,7 +122,7 @@
     }
     const uid = (await sb.auth.getUser()).data.user.id;
     let f = file;
-    try { if (!(bucket === 'chat-media' || /^video|^audio/.test(file.type))) f = await compressImage(file, bucket === 'avatars' ? { max: 512 } : {}); } catch (e) { f = file; }
+    try { if (!(bucket === 'chat-media' || bucket === 'stickers' || /^video|^audio/.test(file.type))) f = await compressImage(file, bucket === 'avatars' ? { max: 512 } : {}); } catch (e) { f = file; }
     let mime = String(f.type || '').split(';')[0].toLowerCase();   // «audio/webm;codecs=opus» → «audio/webm»
     if (mime === 'video/quicktime' || mime === 'video/x-m4v') mime = 'video/mp4';   // .mov del iPhone: mismo contenedor; el bucket solo admite video/mp4 y webm
     const mb = f.size / 1048576, maxMb = LIMITS_MB[bucket] || 10;
@@ -200,11 +200,11 @@
       else x.send(file);
     });
   }
-  async function uploadR2(f, onProgress, signal) {
+  async function uploadR2(f, onProgress, signal, purpose) {
     if (r2Off || !enabled || !isVideoFile(f)) return null;
     const type = /webm/i.test(f.type) || /\.webm$/i.test(f.name || '') ? 'video/webm' : 'video/mp4';
     let s;
-    try { s = await fn('r2-sign', { action: 'sign', type, size: f.size }); }
+    try { s = await fn('r2-sign', { action: 'sign', type, size: f.size, purpose: purpose === 'chat' ? 'chat' : undefined }); }
     catch (e) { if (e.code === 'off') { r2Off = true; r2Info.off = 'Discos no configurados'; } r2Info.last = e.message; return null; }   // sin R2 / demasiado grande / lleno: se usa Supabase
     let lastErr;
     for (let n = 0; n < 3; n++) {
@@ -214,6 +214,39 @@
     if (lastErr) { if (/cancelado/.test(lastErr.message)) throw lastErr; r2Info.last = lastErr.message; if (lastErr.net || (lastErr.http && lastErr.http < 500 && lastErr.http !== 413 && lastErr.http !== 429)) { r2Off = true; r2Info.off = lastErr.message; } return null; }   // CORS/permisos de R2 mal: se usa Supabase y se recuerda en la sesión
     const c = await fn('r2-sign', { action: 'confirm', key: s.key });   // si el archivo no es de verdad un vídeo, el servidor lo borra y esto lanza el error
     return { url: c.publicUrl, type: 'video' };
+  }
+  /* v60 · VÍDEOS DE CHAT: máx. 2 min; se optimizan solos (más ligero que los reels) y van al bucket PRIVADO `chat` de un disco extra
+     (referencia «s<n>:<uid>/<uuid>.mp4»); si no hay discos o fallan, al bucket chat-media del Supabase principal como siempre. */
+  const CHAT_VIDEO_MAX_S = 120;
+  const CHAT_PLAN = { shortSide: 540, maxBps: 1.6e6, minBps: 450e3, minBytes: 1.5 * 1048576, minSaving: 0.08 };
+  async function uploadChatVideo(file, onProgress) {
+    let f = file, opt = null;
+    try {
+      await needLib('SvSeg', 'source/js/lib/mp4-seg.js'); await needLib('SvOpt', 'source/js/lib/vid-opt.js');
+      const r = await global.SvOpt.optimize(file, { plan: CHAT_PLAN, onProgress: (p) => onProgress && onProgress('opt', p) });
+      opt = r; if (r.optimized) f = r.file;
+    } catch (e) { f = file; }   // sin optimizar también se envía (el límite de 50 MB de Supabase se comprueba más abajo)
+    if (onProgress) onProgress('up', 0);
+    const viaR2 = await uploadR2(f, (p) => onProgress && onProgress('up', p), null, 'chat');
+    if (viaR2) return { path: viaR2.url, opt };
+    return { path: await upload('chat-media', f, onProgress ? (p) => onProgress('up', p) : undefined), opt };
+  }
+  const chatRef = (p) => /^s[0-9]{1,3}:/.test(String(p || ''));
+  const readCache = new Map(); let readQ = null;
+  function readChatRef(ref) {   // enlaces de lectura (1 h) de vídeos de chat en discos: se piden en lote y se guardan 50 min
+    const c = readCache.get(ref); if (c && c.exp > Date.now()) return Promise.resolve(c.url);
+    if (!readQ) {
+      readQ = { refs: new Set(), waiters: [] };
+      const q = readQ;
+      setTimeout(async () => {
+        readQ = null;
+        let urls = {}; try { urls = (await fn('r2-sign', { action: 'read', refs: [...q.refs] })).urls || {}; } catch (e) { urls = {}; }
+        for (const r of q.refs) if (urls[r]) readCache.set(r, { url: urls[r], exp: Date.now() + 50 * 60000 });
+        q.waiters.forEach((w) => w(urls));
+      }, 30);
+    }
+    readQ.refs.add(ref);
+    return new Promise((res) => readQ.waiters.push((urls) => res(urls[ref] || '')));
   }
   async function removeR2(urls) {
     const l = (urls || []).filter((u) => u && !isSupaUrl(u)); if (!l.length || r2Off) return;
@@ -514,7 +547,34 @@
     async convMembers(convId) { need(); return run(sb.from('conversation_members').select('user_id,last_read_at').eq('conversation_id', convId)); },
     async markConversationRead(convId) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('conversation_members').update({ last_read_at: new Date().toISOString() }).eq('conversation_id', convId).eq('user_id', u.id)); },
     async editMessage(id, body) { need(); return run(sb.from('messages').update({ body }).eq('id', id)); },
-    async deleteMessage(id) { need(); return run(sb.from('messages').update({ deleted_at: new Date().toISOString() }).eq('id', id)); },
+    async deleteMessage(id, mediaRef) { need(); const r = await run(sb.from('messages').update({ deleted_at: new Date().toISOString() }).eq('id', id)); if (chatRef(mediaRef)) removeR2([mediaRef]); return r; },
+    /* v60 · STICKERS propios (tabla stickers + bucket público `stickers`) y GIF de GIPHY (opcional: giphyKey en config.js) */
+    async myStickers() { need(); return run(sb.from('stickers').select('id,url,animated,created_at').order('created_at', { ascending: false }).limit(80)); },
+    async addSticker(file, animated) {
+      need(); const url = await upload('stickers', file), uid = (await sb.auth.getUser()).data.user.id;
+      return run(sb.from('stickers').insert({ owner_id: uid, url, animated: !!animated }).select('id,url,animated,created_at').single());
+    },
+    async saveSticker(url, animated) {   // guardar un sticker que te mandaron
+      need(); const uid = (await sb.auth.getUser()).data.user.id;
+      return run(sb.from('stickers').upsert({ owner_id: uid, url, animated: !!animated }, { onConflict: 'owner_id,url', ignoreDuplicates: true }).select('id,url,animated,created_at'));
+    },
+    async removeSticker(id, url) {
+      need(); await run(sb.from('stickers').delete().eq('id', id));
+      const m = /\/storage\/v1\/object\/public\/stickers\/(.+)$/.exec(String(url || ''));
+      const uid = (await sb.auth.getUser()).data.user.id;
+      if (m && m[1].startsWith(uid + '/')) { try { await sb.storage.from('stickers').remove([m[1]]); } catch (e) { /* queda huérfano, pesa muy poco */ } }
+    },
+    gifEnabled() { return !!(cfg && cfg.giphyKey); },
+    async gifSearch(q, offset) {
+      if (!(cfg && cfg.giphyKey)) throw new Error('El buscador de GIF no está activado');
+      const base = 'https://api.giphy.com/v1/gifs/' + (q ? 'search' : 'trending');
+      const u = base + '?api_key=' + encodeURIComponent(cfg.giphyKey) + '&limit=24&rating=pg-13&lang=es&offset=' + (offset || 0) + (q ? '&q=' + encodeURIComponent(q) : '');
+      const r = await fetch(u); if (!r.ok) throw new Error(r.status === 429 ? 'Demasiadas búsquedas de GIF, espera unos minutos' : 'No se pudo buscar GIF');
+      const j = await r.json(), ok = (x) => /^https:\/\/(media[0-9]*|i)\.giphy\.com\//.test(String(x || ''));
+      return (j.data || []).map((g) => { const im = g.images || {}, a = im.fixed_width || im.downsized || {}, p = im.fixed_width_small || a;
+        return { id: g.id, u: a.url, p: (p.url || a.url), w: Number(a.width) || 200, h: Number(a.height) || 200 }; }).filter((g) => ok(g.u) && ok(g.p));
+    },
+    uploadChatVideo, chatVideoMaxS: CHAT_VIDEO_MAX_S,
     async sendMessage(convId, body, kind, mediaUrl) {
       need(); const u = (await sb.auth.getUser()).data.user;
       return run(sb.from('messages').insert({ conversation_id: convId, sender_id: u.id, body: body || '', kind: kind || 'text', media_url: mediaUrl || null }).select().single());
@@ -526,7 +586,7 @@
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, (p) => cb(p.new, 'UPDATE')).subscribe();
       return () => sb.removeChannel(ch);
     },
-    async signedChatUrl(path) { need(); const { data, error } = await sb.storage.from('chat-media').createSignedUrl(path, 3600); return error ? null : data.signedUrl; },
+    async signedChatUrl(path) { need(); if (chatRef(path)) return readChatRef(path); const { data, error } = await sb.storage.from('chat-media').createSignedUrl(path, 3600); return error ? null : data.signedUrl; },
     subscribeMessages(convId, cb) {
       need();
       const ch = sb.channel('msgs-' + convId).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + convId }, (p) => cb(p.new)).subscribe();

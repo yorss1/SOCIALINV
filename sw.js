@@ -1,5 +1,5 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v59';
+const VERSION = 'socialinv-v60';
 /* Caché PERSISTENTE de imágenes remotas (fotos de perfil, pulsos, historias, portadas…). Tiene nombre propio y NO se borra al
    actualizar la app (VERSION sí cambia en cada entrega): así las imágenes ya vistas siguen disponibles sin conexión. */
 const IMG_CACHE = 'socialinv-img-v1';
@@ -10,7 +10,7 @@ const SHELL = [
   './source/fonts/Paloseco-Medium.ttf',
   './source/imgs/user-default.png', './source/imgs/user-default-dark.png',
   './source/imgs/icon-192.png', './source/imgs/icon-512.png',
-  './source/js/lib/colorthief-lite.js', './source/js/lib/svcolor.js', './source/css/design.css', './source/css/redesign.css', './source/css/neutral.css', './source/css/duke.css', './source/css/avatars.css', './source/css/app-feel.css', './source/css/system-bars.css', './source/js/lib/system-bars.js', './source/js/lib/app-feel.js', './source/js/lib/avatar-default.js', './source/js/lib/imgcache.js', './source/js/lib/duke.js',
+  './source/js/lib/colorthief-lite.js', './source/js/lib/svcolor.js', './source/css/stickers.css', './source/js/29-stickers.js', './source/css/design.css', './source/css/redesign.css', './source/css/neutral.css', './source/css/duke.css', './source/css/avatars.css', './source/css/app-feel.css', './source/css/system-bars.css', './source/js/lib/system-bars.js', './source/js/lib/app-feel.js', './source/js/lib/avatar-default.js', './source/js/lib/imgcache.js', './source/js/lib/duke.js',
   './source/js/01-navegacion.js', './source/js/02-datos-tema-ajustes.js', './source/js/03-persistencia-offline.js',
   './source/js/04-perfil.js', './source/js/05-buscador-historias.js', './source/js/06-opciones-comentarios.js',
   './source/js/07-mensajeria.js', './source/js/08-compartir-compositor.js', './source/js/09-home-feed-quickpeek.js',
