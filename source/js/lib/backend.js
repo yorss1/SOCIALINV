@@ -231,6 +231,22 @@
     if (viaR2) return { path: viaR2.url, opt };
     return { path: await upload('chat-media', f, onProgress ? (p) => onProgress('up', p) : undefined), opt };
   }
+  /* KLIPY (sustituto de Tenor, cuya API cerró el 30-jun-2026). OJO: el formato de `files` no está en la documentación pública que pude leer; se busca de forma
+     defensiva la primera URL .gif/.webp (preferido: tamaño mediano). Verifícalo con tu clave real. */
+  const KLIPY_HOST = /^https:\/\/([a-z0-9-]+\.)*klipy\.(com|co)\//i;
+  function klipyPick(files) {
+    const found = []; (function walk(o, d) { if (!o || d > 4) return; if (typeof o === 'string') { if (/^https:\/\/.+\.(gif|webp)(\?|$)/i.test(o)) found.push(o); return; } if (typeof o === 'object') for (const k of Object.keys(o)) walk(o[k], d + 1); })(files, 0);
+    return found.filter((u) => KLIPY_HOST.test(u));
+  }
+  async function klipySearch(q, offset) {
+    const page = Math.floor((offset || 0) / 24) + 1;
+    const u = 'https://api.klipy.com/api/v1/' + encodeURIComponent(cfg.klipyKey) + '/gifs/' + (q ? 'search' : 'trending') + '?per_page=24&page=' + page + '&rating=pg-13' + (q ? '&q=' + encodeURIComponent(q) : '');
+    const r = await fetch(u); if (!r.ok) throw new Error(r.status === 429 ? 'Demasiadas búsquedas de GIF, espera unos minutos' : 'No se pudo buscar GIF');
+    const j = await r.json(), list = (j && j.data && j.data.data) || [];
+    return list.map((g) => { const f = g.files || g.file || {}, urls = klipyPick(f); if (!urls.length) return null;
+      const gifs = urls.filter((x) => /\.gif(\?|$)/i.test(x)), a = (gifs[Math.min(1, gifs.length - 1)] || urls[0]), p = gifs[0] || urls[0];
+      return { id: String(g.id || g.slug || a), u: a, p, w: Number(g.width) || 200, h: Number(g.height) || 200 }; }).filter(Boolean);
+  }
   const chatRef = (p) => /^s[0-9]{1,3}:/.test(String(p || ''));
   const readCache = new Map(); let readQ = null;
   function readChatRef(ref) {   // enlaces de lectura (1 h) de vídeos de chat en discos: se piden en lote y se guardan 50 min
@@ -564,9 +580,12 @@
       const uid = (await sb.auth.getUser()).data.user.id;
       if (m && m[1].startsWith(uid + '/')) { try { await sb.storage.from('stickers').remove([m[1]]); } catch (e) { /* queda huérfano, pesa muy poco */ } }
     },
-    gifEnabled() { return !!(cfg && cfg.giphyKey); },
+    uploadStickerFile(file) { need(); return upload('stickers', file); },   // para GIF/imágenes que llegan desde el teclado
+    gifEnabled() { return !!(cfg && (cfg.klipyKey || cfg.giphyKey)); },
+    gifProvider() { return cfg && cfg.klipyKey ? 'klipy' : (cfg && cfg.giphyKey ? 'giphy' : ''); },
     async gifSearch(q, offset) {
-      if (!(cfg && cfg.giphyKey)) throw new Error('El buscador de GIF no está activado');
+      if (!(cfg && (cfg.klipyKey || cfg.giphyKey))) throw new Error('El buscador de GIF no está activado');
+      if (cfg.klipyKey) return klipySearch(q, offset);
       const base = 'https://api.giphy.com/v1/gifs/' + (q ? 'search' : 'trending');
       const u = base + '?api_key=' + encodeURIComponent(cfg.giphyKey) + '&limit=24&rating=pg-13&lang=es&offset=' + (offset || 0) + (q ? '&q=' + encodeURIComponent(q) : '');
       const r = await fetch(u); if (!r.ok) throw new Error(r.status === 429 ? 'Demasiadas búsquedas de GIF, espera unos minutos' : 'No se pudo buscar GIF');

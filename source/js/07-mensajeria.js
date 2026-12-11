@@ -991,6 +991,8 @@ function sendMediaMsg(kind,url,dur){if(!activeChatUsername)return;(conversations
 /* v60: stickers y GIF (los crea/elige lib 29-stickers.js) */
 function svSendRich(extra){if(!activeChatUsername)return;(conversations[activeChatUsername]||(conversations[activeChatUsername]=[])).push(Object.assign({from:myUsername,time:nowTime(),fullTime:nowFull(),status:'sent'},extra));renderChatMessages();renderChatList();persistConversation(activeChatUsername);const box=document.getElementById('chatMessages');if(box)box.scrollTop=box.scrollHeight;}
 window.svSendRich=svSendRich;
+/* Imagen que llega pegada / desde el teclado (Gboard, SwiftKey…): misma ruta que elegirla de la galería */
+window.svSendImageFile=async function(f){try{sendMediaMsg('image',await compressImageSmart(f,1600,0.82));}catch(err){sendMediaMsg('image',URL.createObjectURL(f));}};
 const CHAT_VIDEO_MAX_S=120;
 /* ---- Live video (with camera access attempt) ---- */
 /* chatLiveBtn removed — video accessible via ⋯ menu */
@@ -1135,6 +1137,8 @@ function compressImageFile(file, maxDim, quality){
    es inevitable, no un descuido.
    ===================================================== */
 let mediaWorker=null, mediaWorkerSupported=null;
+const workerPending=new Set();
+document.addEventListener('securitypolicyviolation',(ev)=>{ if(/^worker-src|^child-src|^script-src/.test(ev.violatedDirective||'')&&String(ev.blockedURI||'').startsWith('blob')){ mediaWorkerSupported=false; mediaWorker=null; workerPending.forEach(f=>f('worker-csp')); workerPending.clear(); } });
 function getMediaWorker(){
   if(mediaWorkerSupported===false) return null;
   if(mediaWorker) return mediaWorker;
@@ -1161,6 +1165,9 @@ function getMediaWorker(){
     const blobUrl=URL.createObjectURL(new Blob([workerSrc],{type:'application/javascript'}));
     mediaWorker=new Worker(blobUrl);
     mediaWorkerSupported=true;
+    /* v60b: la política de seguridad (worker-src 'self') bloquea Workers creados desde un blob: `new Worker` no falla al instante, falla DESPUÉS con un
+       evento `error` y la foto se quedaba esperando para siempre (no se enviaba). Ahora se detecta y se usa la ruta en el hilo principal. */
+    mediaWorker.addEventListener('error',()=>{mediaWorkerSupported=false;mediaWorker=null;});
   }catch(e){ mediaWorkerSupported=false; return null; }
   return mediaWorker;
 }
@@ -1170,13 +1177,21 @@ function compressImageOffThread(file,maxDim,quality){
     const worker=getMediaWorker();
     if(!worker || typeof createImageBitmap==='undefined'){ reject(new Error('offthread-unsupported')); return; }
     createImageBitmap(file).then(bitmap=>{
+      if(mediaWorkerSupported===false){ reject(new Error('worker-blocked')); return; }
       const id=++mediaWorkerReqId;
+      let done=false;
+      const fail=(why)=>{ if(done) return; done=true; clearTimeout(tm); workerPending.delete(fail); worker.removeEventListener('message',handler); worker.removeEventListener('error',onErr); reject(new Error(why)); };
+      const onErr=()=>fail('worker-error');
+      const tm=setTimeout(()=>fail('worker-timeout'),20000);
+      workerPending.add(fail);
       const handler=(e)=>{
-        if(e.data.id!==id) return;
-        worker.removeEventListener('message',handler);
+        if(e.data.id!==id||done) return;
+        done=true; clearTimeout(tm);
+        worker.removeEventListener('message',handler); worker.removeEventListener('error',onErr);
         if(e.data.error){ reject(new Error(e.data.error)); return; }
         resolve(URL.createObjectURL(e.data.blob));
       };
+      worker.addEventListener('error',onErr);
       worker.addEventListener('message',handler);
       worker.postMessage({bitmap,maxDim,quality,id},[bitmap]);
     }).catch(reject);

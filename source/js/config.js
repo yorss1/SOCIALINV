@@ -4,6 +4,7 @@
 window.SOCIALINV_CONFIG = {
   supabaseUrl: 'https://ugtnxgqxwjaylcsqifvt.supabase.co',      // p. ej. https://xxxxxxxx.supabase.co
   supabaseAnonKey: 'sb_publishable_1e_RxXFRykKWXhTnLJRlzA_KwfisWaO',   // Settings → API → anon public
+  klipyKey: '',   // OPCIONAL: clave de KLIPY (partner.klipy.com → API Keys). Es el sustituto de Tenor (cerró su API el 30-jun-2026). Tiene prioridad sobre GIPHY
   giphyKey: '',   // OPCIONAL: clave gratuita de GIPHY (developers.giphy.com) para el buscador de GIF del chat. Vacío = sin buscador (los stickers propios siguen funcionando)
   turnstileSiteKey: ''   // clave PÚBLICA de Cloudflare Turnstile (opcional; ver backend/README.md, paso 7)
 };

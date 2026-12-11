@@ -1795,7 +1795,7 @@ mark.chat-search-hit.current{background:#ff9f1c;color:#111;box-shadow:0 0 0 2px 
   overflow:hidden;
   transition:width .22s cubic-bezier(.4,0,.2,1),opacity .18s;
    
-  width:92px;opacity:1;
+  width:140px;opacity:1;   /* v60b: 3 botones (adjuntar, grabar, stickers); con 92px el tercero quedaba recortado */
 }
 .cib-left.collapsed{width:0;opacity:0;pointer-events:none}
 .cib-btn{

@@ -35,7 +35,7 @@
     tab = t;
     panel.querySelectorAll('.stk-tab').forEach((x) => x.classList.toggle('active', x.dataset.t === t));
     search.style.display = t === 'gif' && enabled && B.gifEnabled() ? '' : 'none';
-    credit.style.display = t === 'gif' && enabled && B.gifEnabled() ? '' : 'none';
+    credit.style.display = t === 'gif' && enabled && B.gifEnabled() ? '' : 'none'; credit.textContent = B && B.gifProvider && B.gifProvider() === 'klipy' ? 'Powered by KLIPY' : 'Powered by GIPHY';
     grid.classList.toggle('gif', t === 'gif');
     if (t === 'stk') renderStickers(); else runGif('');
   }
@@ -146,4 +146,27 @@
     try { await B.saveSticker(url, /\.gif($|\?)/i.test(url)); loaded = false; toast('Sticker guardado'); } catch (err) { toast('No se pudo guardar: ' + err.message); }
   });
   document.getElementById('chatTextarea')?.addEventListener('focus', close);
+
+  /* ---- GIF / imágenes desde el TECLADO (Gboard, SwiftKey, iOS) y pegar ----
+     Chrome en Android entrega la imagen del teclado como evento `paste` con archivo, pero solo si su función «media insertion» está activa
+     (hoy es un experimento de Google o el flag chrome://flags → «IME media insertion»); en iOS depende del teclado/versión. Aquí lo recibimos
+     si llega; no se puede forzar desde la web. */
+  const ta = document.getElementById('chatTextarea');
+  if (ta) {
+    try { ta.style.webkitUserModify = 'read-write'; } catch (e) { /* solo Chromium */ }
+    const take = async (files, ev) => {
+      const f = [...files].find((x) => /^image\//.test(x.type)); if (!f) return false;
+      if (ev) ev.preventDefault();
+      const animated = f.type === 'image/gif' || (f.type === 'image/webp' && await isAnimatedWebp(f));
+      if (!animated) { if (window.svSendImageFile) window.svSendImageFile(f); return true; }
+      if (f.size > 1048576) { toast('Ese GIF pesa ' + (f.size / 1048576).toFixed(1) + ' MB; el máximo es 1 MB'); return true; }
+      if (!enabled) { toast('Conecta tu cuenta para enviar GIF'); return true; }
+      try { toast('Enviando GIF…'); const url = await B.uploadStickerFile(f); if (window.svSendRich) window.svSendRich({ kind: 'sticker', url }); } catch (e) { toast('No se pudo enviar el GIF: ' + e.message); }
+      return true;
+    };
+    ta.addEventListener('paste', (e) => { const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) take(fs, e); });
+    ta.addEventListener('beforeinput', (e) => { const fs = e.dataTransfer && e.dataTransfer.files; if (fs && fs.length) take(fs, e); });
+    ta.addEventListener('drop', (e) => { const fs = e.dataTransfer && e.dataTransfer.files; if (fs && fs.length) take(fs, e); });
+    window.svTakeKeyboardFiles = take;
+  }
 })();
