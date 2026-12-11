@@ -1,0 +1,76 @@
+/* v62 · REDISEÑO DE CHATS E HISTORIAS (se carga después de styles.css/neutral.css y antes de lite.css).
+   1) Chat: arco superior del color del meta theme (--sv-bar, lo calcula lib/system-bars.js) + dock inferior con el mismo
+      tamaño, ancho y diseño que la cabecera + iconos reordenados: [adjuntar][sticker] mensaje [micrófono | enviar].
+   2) Historias: el medio se muestra con su proporción real (contain); lo que sobra se rellena con una copia desenfocada
+      (canvas .story-slide-bg), degradado negro arriba y abajo, y «Visto por» como texto sobre el campo de mensaje. */
+
+/* ================= 1 · CHAT ================= */
+.chat-window { --chat-arc: 26px; --chat-pill-h: 56px; }
+/* Arco: dos esquinas «recortadas» dibujadas con degradados radiales del color de la barra de estado (--sv-bar).
+   Solo usa background, así también se ve en el modo ligero (que anula sombras y filtros). */
+.chat-window > .chat-arc.chat-arc {
+  position: absolute; top: 0; left: 0; right: 0; height: var(--chat-arc); z-index: 40; pointer-events: none;
+  background:
+    radial-gradient(circle at 100% 100%, transparent calc(var(--chat-arc) - .5px), var(--sv-bar, #000) var(--chat-arc)) left top / var(--chat-arc) var(--chat-arc) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--chat-arc) - .5px), var(--sv-bar, #000) var(--chat-arc)) right top / var(--chat-arc) var(--chat-arc) no-repeat;
+}
+
+/* Cabecera y dock comparten el mismo diseño */
+.chat-window-header, .chat-input-bar {
+  box-sizing: border-box; background: #000; border-radius: calc(var(--chat-pill-h) / 2);
+  min-height: var(--chat-pill-h); padding: 10px; gap: 8px;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.chat-window-header { height: var(--chat-pill-h); padding-top: 0; padding-bottom: 0; }
+.chat-window.bg-custom .chat-window-header, .chat-window.bg-custom .chat-input-bar {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--chat-accent) 32%, #000), rgba(0, 0, 0, .55));
+}
+.chat-input-wrap { margin: 8px 12px 12px; }
+.chat-input-bar { align-items: center; transition: border-radius .25s, min-height .2s; }
+.chat-input-bar.is-expanded { border-radius: 24px; align-items: flex-end; padding-bottom: 10px; }
+.chat-input-bar.is-expanded .chat-textarea { margin-bottom: 4px; }
+
+/* Botones del dock: mismo tamaño (36 px) que los de la cabecera; los de la izquierda nunca se pliegan */
+.cib-left { width: auto; opacity: 1; overflow: visible; gap: 8px; transition: none; }
+.cib-left.collapsed { width: auto; opacity: 1; pointer-events: auto; }
+.cib-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cib-btn, .chat-send-btn { width: 36px; height: 36px; }
+.cib-btn svg { width: 18px; height: 18px; }
+.chat-send-btn svg { width: 16px; height: 16px; }
+/* Micrófono y enviar ocupan el mismo sitio: con texto sale «enviar», sin texto «micrófono» */
+.chat-send-btn.disabled { display: none; }
+.chat-input-bar.has-text .record-btn { display: none; }
+.chat-textarea { padding: 2px 4px; }
+
+html.lite .chat-window-header, html.lite .chat-input-bar { background: #000; }
+
+/* ================= 2 · HISTORIAS ================= */
+.story-fs-body { background: #000; }
+.story-slide { overflow: hidden; background: #000; }
+/* Fondo: copia desenfocada del propio medio */
+.story-slide-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  transform: scale(1.3); filter: blur(22px) brightness(.62) saturate(1.25); pointer-events: none;
+}
+.story-slide[data-empty="1"] .story-slide-bg { display: none; }
+/* Medio en primer plano: con su proporción real, sin recortar */
+.story-slide img, .story-slide video { position: relative; z-index: 1; object-fit: contain; }
+
+/* Degradado negro arriba y abajo (sobre el medio, bajo la interfaz) */
+.story-fs::before, .story-fs::after {
+  content: ''; position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none; transition: opacity .2s;
+}
+.story-fs::before { top: 0; height: calc(190px + env(safe-area-inset-top, 0px)); background: linear-gradient(to bottom, rgba(0, 0, 0, .72), rgba(0, 0, 0, .32) 55%, transparent); }
+.story-fs::after { bottom: 0; height: calc(280px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, rgba(0, 0, 0, .8), rgba(0, 0, 0, .38) 55%, transparent); }
+.story-fs.peeking::before, .story-fs.peeking::after { opacity: 0; }
+
+/* Pie: «Visto por» como texto encima del campo de mensaje, ya sin píldora ni degradado propio */
+.story-fs-footer { flex-wrap: wrap; align-items: center; background: none; padding-top: 12px; gap: 4px; }
+.story-fs-footer .svw-btn {
+  position: static; order: -1; flex: 0 0 100%; text-align: left; background: none; border-radius: 0;
+  padding: 0 0 4px 10px; font-size: 12.5px; font-weight: 500; color: rgba(255, 255, 255, .88);
+}
+.story-fs-footer input { flex: 1 1 0; border: 1.5px solid #fff; }
+
+/* El anillo de foco global (polish.css) no debe cuadrar ni enmarcar el campo de texto del dock */
+.chat-textarea:focus, .chat-textarea:focus-visible { outline: none; border-radius: 0; }

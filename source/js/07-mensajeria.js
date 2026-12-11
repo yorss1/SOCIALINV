@@ -231,7 +231,7 @@ function openChatWindow(username){
   }
   chatTextarea.value='';chatTextarea.style.height='';
   chatInputBar.classList.remove('is-expanded');
-  cibLeft.classList.remove('collapsed');
+  chatInputBar.classList.remove('has-text');
   chatSendBtn.classList.add('disabled');
   renderChatMessages();
   const chatWindowAlreadyOpen=chatWindow.classList.contains('open');
@@ -824,7 +824,7 @@ function autoResizeTextarea(){
 function updateChatSendState(){
   const has=chatTextarea.value.trim().length>0;
   chatSendBtn.classList.toggle('disabled',!has);
-  cibLeft.classList.toggle('collapsed',has);
+  chatInputBar.classList.toggle('has-text',has); // el dock no cambia de tamaño: solo el micrófono cede su sitio al botón enviar
 }
 chatTextarea.addEventListener('input',()=>{autoResizeTextarea();updateChatSendState();});
 chatTextarea.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}});

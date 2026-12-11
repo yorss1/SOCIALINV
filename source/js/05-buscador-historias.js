@@ -272,6 +272,22 @@ function unloadSlideMedia(slideEl){
   vid.classList.remove('active');
   slideEl.dataset.empty='1';
 }
+/* Fondo desenfocado: copia diminuta (36x64) del medio en un canvas; el CSS la estira y la difumina.
+   Es mucho más ligero que duplicar el <video>. Pintar un medio de otro origen en un canvas está permitido (solo leerlo no). */
+function paintSlideBg(slideEl,media){
+  const cv=slideEl&&slideEl.querySelector('.story-slide-bg'); if(!cv||!media)return;
+  const mw=media.videoWidth||media.naturalWidth, mh=media.videoHeight||media.naturalHeight; if(!mw||!mh)return;
+  try{
+    const cx=cv.getContext('2d'), W=cv.width, H=cv.height, k=Math.max(W/mw,H/mh), w=mw*k, h=mh*k;
+    cx.drawImage(media,(W-w)/2,(H-h)/2,w,h);
+  }catch(e){ /* medio aún sin decodificar: se repinta en el siguiente evento */ }
+}
+Object.values(storySlideEls).forEach(el=>{
+  if(!el)return;
+  const im=el.querySelector('.story-slide-img'), vd=el.querySelector('.story-slide-video');
+  im.addEventListener('load',()=>{ if(im.classList.contains('active'))paintSlideBg(el,im); });
+  ['loadeddata','seeked','timeupdate'].forEach(ev=>vd.addEventListener(ev,()=>{ if(vd.classList.contains('active'))paintSlideBg(el,vd); }));
+});
 function populateSlide(slideEl,user,storyIdx){
   if(!slideEl)return;
   const st=user&&user.stories?user.stories[storyIdx]:null;
@@ -289,6 +305,7 @@ function populateSlide(slideEl,user,storyIdx){
     if(vid.getAttribute('src')){ vid.pause(); vid.removeAttribute('src'); vid.load(); delete vid.dataset.loadedSrc; }
     vid.classList.remove('active');
     img.src=st.image; img.classList.add('active');
+    if(img.complete&&img.naturalWidth)paintSlideBg(slideEl,img);
   }
 }
 

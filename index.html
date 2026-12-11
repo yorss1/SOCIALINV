@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="source/css/reels-gestos.css">
     <link rel="stylesheet" href="source/css/lite.css">
     <link rel="stylesheet" href="source/css/stickers.css">
+    <link rel="stylesheet" href="source/css/arco-historias.css">
 </head>
 <body>
 <div id="appFrame">
@@ -89,13 +90,13 @@
     </div>
     <div class="story-fs-body" id="storyFsBody">
         <div class="story-slide" id="storySlidePrev" data-role="prev">
-          <img class="story-slide-img" alt=""><video class="story-slide-video" muted playsinline></video>
+          <canvas class="story-slide-bg" width="36" height="64" aria-hidden="true"></canvas><img class="story-slide-img" alt=""><video class="story-slide-video" muted playsinline></video>
         </div>
         <div class="story-slide" id="storySlideCurrent" data-role="current">
-          <img class="story-slide-img" alt=""><video class="story-slide-video" muted playsinline></video>
+          <canvas class="story-slide-bg" width="36" height="64" aria-hidden="true"></canvas><img class="story-slide-img" alt=""><video class="story-slide-video" muted playsinline></video>
         </div>
         <div class="story-slide" id="storySlideNext" data-role="next">
-          <img class="story-slide-img" alt=""><video class="story-slide-video" muted playsinline></video>
+          <canvas class="story-slide-bg" width="36" height="64" aria-hidden="true"></canvas><img class="story-slide-img" alt=""><video class="story-slide-video" muted playsinline></video>
         </div>
     </div>
     <div class="story-fs-footer">
@@ -337,6 +338,7 @@
 <div class="chat-window bg-default" id="chatWindow">
   <div class="chat-bg-layer" id="chatBgLayer"></div>
   <div class="chat-bg-overlay"></div>
+  <div class="chat-arc" aria-hidden="true"></div>
   <div class="chat-window-header" id="chatWindowHeader">
     <div class="cwh-back" id="chatWindowBackBtn">
       <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -393,14 +395,16 @@
         <div class="cib-btn" id="chatPhotoBtn" title="Adjuntar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
         </div>
-        <div class="cib-btn record-btn" id="chatRecordBtn" title="Grabar audio">
-          <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-        </div>
       </div>
       <textarea class="chat-textarea" id="chatTextarea" placeholder="Mensaje…" rows="1" maxlength="2000"></textarea>
       <div class="chat-textarea-mirror" id="chatTextareaMirror" aria-hidden="true"></div>
-      <div class="chat-send-btn disabled" id="chatSendBtn">
+      <div class="cib-right" id="cibRight">
+        <div class="cib-btn record-btn" id="chatRecordBtn" title="Grabar audio">
+          <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </div>
+        <div class="chat-send-btn disabled" id="chatSendBtn">
         <svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" fill="#000"/></svg>
+      </div>
       </div>
     </div>
   </div>
