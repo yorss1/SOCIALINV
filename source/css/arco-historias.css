@@ -74,3 +74,11 @@ html.lite .chat-window-header, html.lite .chat-input-bar { background: #000; }
 
 /* El anillo de foco global (polish.css) no debe cuadrar ni enmarcar el campo de texto del dock */
 .chat-textarea:focus, .chat-textarea:focus-visible { outline: none; border-radius: 0; }
+
+/* ================= 3 · Pulso abierto desde un enlace compartido (v63) ================= */
+.link-post-view { position: fixed; inset: 0; z-index: var(--z-view-search, 99800); display: none; flex-direction: column; background: var(--nu-bg, #fff); color: var(--nu-ink, #111); }
+.link-post-view.open { display: flex; }
+.lpv-bar { display: flex; align-items: center; gap: 12px; padding: 10px 12px; font-size: 16px; }
+.lpv-back { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.lpv-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lpv-body { flex: 1; overflow-y: auto; }

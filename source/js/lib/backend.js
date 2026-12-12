@@ -428,6 +428,11 @@
       if (before) q = q.lt('created_at', before);
       return run(q);
     },
+    async postById(id) {   // v63: abrir un enlace compartido (#post-<id>). La visibilidad la decide RLS: si no puedes verlo, devuelve null
+      need(); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) return null;
+      const rows = await run(sb.from('posts').select(POST_SELECT).eq('id', id).eq('kind', 'post').limit(1));
+      return rows && rows[0] ? rows[0] : null;
+    },
     async setVisibility(id, visibility) {   // v58: cambiar quién ve un pulso YA publicado (RLS: solo el autor; guard_posts no toca la visibilidad)
       need(); if (!['public', 'followers', 'private'].includes(visibility)) throw new Error('Privacidad no válida');
       return run(sb.from('posts').update({ visibility }).eq('id', id));
