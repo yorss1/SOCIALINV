@@ -122,6 +122,17 @@
     okb.disabled = false;
   });
 
+  /* ---- Carga rápida de GIF (v69) ----
+     El buscador ya descargó la miniatura (g.p). La burbuja nace con ESA imagen (instantánea, ya en caché) y la versión buena (g.u)
+     se descarga aparte y la sustituye al terminar. Además, al tocar un GIF se empieza a bajar g.u antes de enviar. */
+  const warm = [];
+  function warmGif(u) { const im = new Image(); im.decoding = 'async'; im.src = u; warm.push(im); if (warm.length > 6) warm.shift(); }
+  document.addEventListener('load', (e) => {
+    const im = e.target; if (!im || im.tagName !== 'IMG' || !im.classList.contains('chat-gif-img')) return;
+    const u = im.dataset.u; if (!u || im.dataset.full || im.src === u) return;
+    im.dataset.full = '1'; const hi = new Image(); hi.onload = () => { im.src = u; }; hi.src = u;
+  }, true);
+
   /* ---- GIF ---- */
   async function runGif(q) {
     const my = ++gifSeq; grid.innerHTML = '';
@@ -131,7 +142,7 @@
       if (!list.length) { note('Sin resultados'); return; }
       list.forEach((g) => {
         const c = document.createElement('button'); c.className = 'stk-cell'; c.innerHTML = '<img loading="lazy" alt="GIF">'; c.firstChild.src = g.p;
-        c.addEventListener('click', () => { if (window.svSendRich) window.svSendRich({ kind: 'gif', gif: { u: g.u, p: g.p, w: g.w, h: g.h } }); close(); });
+        c.addEventListener('click', () => { warmGif(g.u); if (window.svSendRich) window.svSendRich({ kind: 'gif', gif: { u: g.u, p: g.p, w: g.w, h: g.h } }); close(); });
         grid.appendChild(c);
       });
     } catch (e) { if (my === gifSeq) note(e.message); }

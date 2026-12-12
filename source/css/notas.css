@@ -64,8 +64,6 @@
   --nv-h: 330; --nvc: min(76vw, 40vh); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .nv.open { display: flex; }
 .nv-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, hsl(var(--nv-h) 70% 28%), #0b0508 70%); }
-.nv-bg img { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(46px) saturate(1.4) brightness(.55); transition: opacity .35s; }
-.nv-bg.plain img, .nv-bg img[src=""] { display: none; }
 .nv-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 28%, transparent 55%, rgba(0, 0, 0, .7)); pointer-events: none; }
 .nv > * { position: relative; }
 .nv > .nv-bg, .nv > .nv-shade { position: absolute; }
@@ -89,19 +87,54 @@
 .nv-chip { position: absolute; left: 62px; bottom: -22px; right: 8px; z-index: 2; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 6px 12px 6px 18px; border-radius: 0 18px 18px 0; background: rgba(20, 20, 24, .88); }
 .nv-chip b, .nv-chip small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nv-chip b { font-size: 14px; } .nv-chip small { font-size: 12.5px; color: rgba(255, 255, 255, .75); }
-.nv-dots { display: flex; justify-content: center; gap: 7px; min-height: 8px; margin-top: -22px; }
-.nv-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .35); transition: transform .2s, background .2s; }
-.nv-dots i.on { background: #fff; transform: scale(1.25); }
 .nv-apple.nv-apple { margin-top: 12px; }
 .nv-react { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: auto; padding: 10px 14px 6px; flex-wrap: wrap; }
 .nv-react button { width: 54px; height: 54px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); font-size: 26px; line-height: 1; cursor: pointer; color: #fff; padding: 0; transition: transform .15s; }
 .nv-react button:nth-child(2) { transform: translateY(-12px); } .nv-react button:nth-child(3) { transform: translateY(0); }
 .nv-react .more { font-size: 30px; font-weight: 300; }
-.nv-react button.pop, .nv-heart.pop { animation: nvpop .45s; }
+.nv-react button.pop { animation: nvpop .45s; }
 @keyframes nvpop { 40% { transform: scale(1.35); } }
 .nv-reply { display: flex; align-items: center; gap: 12px; padding: 8px 14px 14px; }
 .nv-reply input { flex: 1; min-width: 0; box-sizing: border-box; padding: 14px 20px; border: 0; border-radius: 28px; background: rgba(8, 8, 10, .85); color: #fff; font: inherit; font-size: 16px; outline: none; }
 .nv-reply input::placeholder { color: rgba(255, 255, 255, .7); }
 .nv-heart { width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 28px; line-height: 1; cursor: pointer; padding: 0; }
-html.lite .nv-bg img { filter: brightness(.45); }
 html.lite .nv-slide { transition: none; }
+
+/* ---- v69: fondo difuminado (canvas 20×20 estirado), fundido cruzado y transición tipo reels ---- */
+.nv-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform: scale(1.25); filter: brightness(.62) saturate(1.5); transition: opacity .7s ease; }
+.nv-bg canvas.on { opacity: 1; }
+.nv-slide.active .nv-card { animation: nvIn .55s cubic-bezier(.2, .9, .2, 1); }
+@keyframes nvIn { from { transform: scale(.93) translateY(14px); opacity: .5; } to { transform: none; opacity: 1; } }
+.nv-who.swap { animation: nvWho .45s cubic-bezier(.2, .9, .2, 1); }
+@keyframes nvWho { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.nv-chip, .nv-av { transition: transform .35s; }
+.nv-slide:not(.active) .nv-chip, .nv-slide:not(.active) .nv-av { transform: translateY(6px); }
+
+/* ---- Letra animada sobre la carátula (una línea a la vez, relleno tipo karaoke) ---- */
+.nv-ly { position: absolute; left: 16px; right: 16px; bottom: 40px; z-index: 2; display: none; flex-direction: column; gap: 4px; pointer-events: none; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); }
+.nv-card.ly-on .nv-ly { display: flex; }
+.nv-card.ly-on .nv-txt { display: none; }
+.ly { font-size: 15px; line-height: 1.25; font-weight: 700; color: rgba(255, 255, 255, .42); animation: lyIn .5s cubic-bezier(.2, .8, .2, 1) both; will-change: transform, opacity; }
+.ly.prev { font-size: 13px; opacity: .45; animation-name: lyPrev; }
+.ly.next2 { font-size: 13px; opacity: .55; }
+.ly.cur { font-size: 21px; color: #fff; animation-name: lyCur; }
+.ly.cur span { background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255, 255, 255, .4) var(--p, 0%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .65)); }
+@keyframes lyIn { from { opacity: 0; transform: translateY(14px); } }
+@keyframes lyPrev { from { opacity: 0; transform: translateY(26px); } }
+@keyframes lyCur { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+html.lite .ly, html.lite .nv-slide.active .nv-card, html.lite .nv-who.swap { animation: none; }
+html.lite .ly.cur span { filter: none; }
+@media (prefers-reduced-motion: reduce) { .ly, .nv-slide.active .nv-card, .nv-who.swap { animation: none; } .nv-bg canvas { transition: none; } }
+
+/* ---- Corazón / enviar con los SVG de las historias ---- */
+.nv-heart svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+.nv-heart.pop svg { animation: nvpop .45s; }
+.nv-heart.send svg { width: 26px; height: 26px; }
+
+/* ---- Sincronizar letra (editor) ---- */
+.ns-lines.sync { max-height: 30vh; }
+.ns-lines.sync button.cur { background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); font-weight: 700; }
+.ns-syncbar { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+.ns-syncbar button { padding: 8px 14px; border: 1px solid var(--nu-line, #ddd); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ns-syncbar button.ok { background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); border-color: transparent; }
+.ns-syncbar b { font-size: 13px; min-width: 96px; text-align: center; }
