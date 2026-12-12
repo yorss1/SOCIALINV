@@ -115,7 +115,7 @@
   }
   row.addEventListener('click', (e) => {
     const it = e.target.closest('.nt-item'); if (!it) return;
-    if (it.dataset.act === 'mine') openEditor(); else openViewer(others[+it.dataset.i]);
+    if (it.dataset.act === 'mine') openEditor(); else openViewer(others[+it.dataset.i], it);
   });
 
   /* ---------- Hoja inferior (editor y visor comparten contenedor) ---------- */
@@ -228,10 +228,20 @@
     const box = sheet.querySelector('#nsMusic'); box.hidden = false; box.innerHTML = '<p class="ns-msg">Preparando la letra…</p>';
     const lines = (await fetchLyrics(sg)).synced; if (draft.song !== sg) return;
     if (!lines.length) { box.innerHTML = '<p class="ns-msg">Esta canción no tiene letra sincronizable: la nota se verá sin letra animada</p>'; delete sg.off; paintDraft(); return; }
-    let off = sg.off !== undefined ? parseFloat(sg.off) : 0;
-    box.innerHTML = '<p class="ns-msg">Toca la línea que estás oyendo ahora. Ajusta con los botones si va adelantada o atrasada</p><div class="ns-lines sync"></div>' +
-      '<div class="ns-syncbar"><button type="button" data-d="-0.3" aria-label="Retrasar la letra">−0,3 s</button><b id="nsOff"></b><button type="button" data-d="0.3" aria-label="Adelantar la letra">+0,3 s</button></div>' +
+    let off = sg.off !== undefined ? parseFloat(sg.off) : 0, hint = 'Toca la línea que estás oyendo ahora. Ajusta con los botones si va adelantada o atrasada';
+    /* Sincronización automática (38-autosync.js): si no hay desfase guardado se intenta sola; si no es fiable se pide a mano */
+    const runAuto = async () => {
+      if (!window.svAutoSync) return;
+      const r = await window.svAutoSync.run(sg.preview, lines); if (draft.song !== sg) return null;
+      if (r.ok) { off = r.off; return 'Sincronizada automáticamente. Escucha y ajusta con los botones si hace falta'; }
+      return r.reason === 'cors' ? 'El navegador no puede analizar este audio de Apple. Toca la línea que estás oyendo' : 'No pude sincronizarla sola en esta canción. Toca la línea que estás oyendo';
+    };
+    if (sg.off === undefined && window.svAutoSync) { box.innerHTML = '<p class="ns-msg">Analizando la canción para sincronizar la letra…</p>'; const m = await runAuto(); if (m === null) return; hint = m; }
+    box.innerHTML = '<p class="ns-msg" id="nsHint"></p><div class="ns-lines sync"></div>' +
+      '<div class="ns-syncbar"><button type="button" data-d="-0.3" aria-label="Retrasar la letra">−0,3 s</button><b id="nsOff"></b><button type="button" data-d="0.3" aria-label="Adelantar la letra">+0,3 s</button><button type="button" id="nsAuto">Auto</button></div>' +
       '<div class="ns-syncbar"><button type="button" class="ok" id="nsSyncOk">Listo</button><button type="button" id="nsSyncNo">Sin letra animada</button></div>';
+    box.querySelector('#nsHint').textContent = hint;
+    box.querySelector('#nsAuto').addEventListener('click', async () => { const h = box.querySelector('#nsHint'); h.textContent = 'Analizando…'; const m = await runAuto(); if (m === null) return; h.textContent = m || 'Sin sincronizador automático'; showOff(); });
     const ls = box.querySelector('.ns-lines'), offEl = box.querySelector('#nsOff'), btns = lines.slice(0, 120).map((l, k) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = l.x; b.addEventListener('click', () => { off = Math.round((l.t - (audio.currentTime - 0.35)) * 10) / 10; showOff(); }); ls.appendChild(b); return b; });
     const showOff = () => { offEl.textContent = 'Desfase ' + off.toFixed(1) + ' s'; }; showOff();
@@ -267,16 +277,21 @@
 
   /* ---------- Visor a pantalla completa: carrusel de notas, la música suena sola, reacciones y respuesta ---------- */
   let nv = null, nvOpen = false, nvList = [], nvIdx = -1;
+  /* Animaciones con la API de animaciones del navegador: a diferencia de las CSS, el modo ligero (que fuerza duración 0 a todo) no las
+     anula. Son solo transform/opacity (baratas). Se respeta «reducir movimiento». */
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pop = (el, kf, o) => (reduceMotion || !el || !el.animate ? null : el.animate(kf, Object.assign({ fill: 'both' }, o)));
+  const EASE = 'cubic-bezier(.2,.9,.25,1)';
   const hue = (str) => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; };
   const REACTIONS = ['😮', '😂', '😢', '🔥'];
   function nvSlideHtml(n, i) {
     const a = n.author, sg = n.song, art = sg ? artUrl(sg, 600) : '';
     return '<div class="nv-slide" data-i="' + i + '"><div class="nv-card' + (art ? '' : ' plain') + '">' +
-      (art ? '<img class="nv-art" src="' + esc(art) + '" alt="">' : '') +
+      (art ? '<img class="nv-art" draggable="false" src="' + esc(art) + '" alt="">' : '') +
       (sg && (sg.preview || sg.id) ? '<button type="button" class="nv-pp ns-play" aria-label="Pausar o reproducir"></button>' : '') +
       (n.body ? '<div class="nv-txt' + (art ? '' : ' big') + '">' + esc(n.body) + '</div>' : '') +
       '<div class="nv-ly" aria-live="off"></div>' +
-      '<img class="nv-av" src="' + esc(a.avatar_url || 'source/imgs/user-default.png') + '" alt="">' +
+      '<img class="nv-av" draggable="false" src="' + esc(a.avatar_url || 'source/imgs/user-default.png') + '" alt="">' +
       (sg ? '<div class="nv-chip"><b>' + esc(sg.title) + '</b><small>' + esc(sg.artist) + '</small></div>' : '') +
       '</div></div>';
   }
@@ -292,6 +307,7 @@
     const L = ly.lines, mk = (k, c) => (L[k] ? '<div class="ly ' + c + '">' + esc(L[k].x) + '</div>' : '');
     ly.host.innerHTML = mk(i - 1, 'prev') + (i >= 0 ? '<div class="ly cur"><span>' + esc(L[i].x) + '</span></div>' : '') + mk(i + 1, 'next') + mk(i + 2, 'next2');
     ly.cur = ly.host.querySelector('.cur span'); ly.card.classList.toggle('ly-on', i >= 0);
+    ly.host.querySelectorAll('.ly').forEach((el, k) => pop(el, [{ opacity: 0, transform: 'translateY(' + (el.classList.contains('prev') ? 26 : 16) + 'px)' + (el.classList.contains('cur') ? ' scale(.96)' : '') }], { duration: 480, delay: k * 28, easing: EASE }));
   }
   function lyLoop() {
     if (!ly) return; if (audio.paused) { ly.raf = 0; return; }
@@ -306,62 +322,134 @@
   }
   audio.addEventListener('playing', () => { if (ly && !ly.raf) lyLoop(); });
 
-  /* Fondo: copia diminuta de la carátula en un canvas (20×20) que el CSS estira = desenfoque sin filtros pesados, también en modo ligero.
-     Dos canvas se alternan con fundido cruzado al cambiar de nota. */
-  let bgTok = 0;
-  function nvPaintBg(art) {
-    const cs = nv.querySelectorAll('.nv-bg canvas'), next = cs[0].classList.contains('on') ? cs[1] : cs[0], prev = next === cs[0] ? cs[1] : cs[0], tok = ++bgTok;
-    if (!art) { prev.classList.remove('on'); next.classList.remove('on'); return; }
-    const im = new Image();
-    im.onload = () => {
-      if (tok !== bgTok || !nv) return;
-      try { const t = document.createElement('canvas'); t.width = t.height = 64; t.getContext('2d').drawImage(im, 0, 0, 64, 64); next.getContext('2d').drawImage(t, 0, 0, 20, 20); } catch (e) { return; }
-      next.classList.add('on'); prev.classList.remove('on');
-    };
-    im.src = art;
+  /* ---------- Fondo difuminado ----------
+     Cada nota tiene un bitmap de 120×120 con su carátula desenfocada (blur moderado) y oscurecida, «horneado» UNA vez en un canvas
+     (ctx.filter, no un filtro CSS: el modo ligero los anula). Dos canvas del DOM (A y B) enseñan la nota actual y la siguiente y su
+     opacidad sigue el dedo: al deslizar, el fondo se funde con el de la siguiente nota en tiempo real. */
+  const BG = 120, BLUR = 5, bgCache = new Map();
+  function softDraw(x, im) {
+    const r = BLUR;
+    if ('filter' in x) { x.filter = 'blur(' + r + 'px) saturate(1.25)'; x.drawImage(im, -r * 2, -r * 2, BG + r * 4, BG + r * 4); x.filter = 'none'; }
+    else {                       // sin ctx.filter (Safari antiguo): copias desplazadas con alfa decreciente ≈ desenfoque de caja
+      x.drawImage(im, -r, -r, BG + 2 * r, BG + 2 * r);
+      [[-r, 0], [r, 0], [0, -r], [0, r], [-r * .7, -r * .7], [r * .7, r * .7], [-r * .7, r * .7], [r * .7, -r * .7]].forEach((o, k) => { x.globalAlpha = 1 / (k + 2); x.drawImage(im, o[0] - r, o[1] - r, BG + 2 * r, BG + 2 * r); });
+      x.globalAlpha = 1;
+    }
+    x.fillStyle = 'rgba(0,0,0,.36)'; x.fillRect(0, 0, BG, BG);
   }
-  function openViewer(n) {
+  function bakeBg(i) {
+    if (bgCache.has(i)) return bgCache.get(i);
+    const n = nvList[i]; if (!n) return null;
+    const c = document.createElement('canvas'); c.width = c.height = BG; c._v = 0; const x = c.getContext('2d'), h = hue((n.author && n.author.username) || 'x');
+    const g = x.createLinearGradient(0, 0, BG, BG); g.addColorStop(0, 'hsl(' + h + ',65%,34%)'); g.addColorStop(1, 'hsl(' + ((h + 50) % 360) + ',70%,14%)'); x.fillStyle = g; x.fillRect(0, 0, BG, BG);
+    bgCache.set(i, c);
+    const art = n.song ? artUrl(n.song, 600) : '';
+    if (art) { const im = new Image(); im.onload = () => { try { softDraw(x, im); c._v++; bgFollow(); } catch (e) { /* sin canvas */ } }; im.src = art; }
+    return c;
+  }
+  let bgPos = 0;
+  function bgFollow(pos) {
+    if (!nv || !nvOpen) return; if (pos !== undefined) bgPos = pos;
+    const A = nv.querySelector('.nv-bgA'), B = nv.querySelector('.nv-bgB'); if (!A) return;
+    const n = nvList.length, i0 = Math.max(0, Math.min(n - 1, Math.floor(bgPos))), i1 = Math.min(n - 1, i0 + 1), f = i1 === i0 ? 0 : Math.min(1, Math.max(0, bgPos - i0));
+    [[A, i0], [B, i1]].forEach(([cv, k]) => { const src = bakeBg(k); if (src && (cv._i !== k || cv._v !== src._v)) { cv.getContext('2d').drawImage(src, 0, 0); cv._i = k; cv._v = src._v; } });
+    bakeBg(Math.max(0, i0 - 1)); bakeBg(Math.min(n - 1, i1 + 1));
+    B.style.opacity = String(f);
+    // escala/opacidad de cada tarjeta según su distancia al centro (guiado por el dedo, no por transiciones CSS)
+    nv.querySelectorAll('.nv-slide').forEach((el, k) => { const d = Math.min(1, Math.abs(bgPos - k)); if (d >= 1 && el._far) return; el._far = d >= 1; el.style.transform = 'scale(' + (1 - 0.14 * d).toFixed(3) + ')'; el.style.opacity = (1 - 0.45 * d).toFixed(3); });
+  }
+
+  /* ---------- Gestos: deslizar en cualquier parte cambia de nota, hacia abajo cierra, doble toque da me gusta ---------- */
+  const liked = new Set();
+  function nvBurst(x, y) {
+    const b = document.createElement('div'); b.className = 'nv-burst'; b.style.left = x + 'px'; b.style.top = y + 'px'; b.innerHTML = SVG_HEART; nv.appendChild(b);
+    const a = pop(b, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.25)', offset: .35 }, { opacity: 1, transform: 'translate(-50%,-60%) scale(1)', offset: .7 }, { opacity: 0, transform: 'translate(-50%,-120%) scale(1)' }], { duration: 850, easing: 'ease-out' });
+    if (a) a.onfinish = () => b.remove(); else setTimeout(() => b.remove(), 50);
+  }
+  function nvLike(x, y) {
+    if (!nv || nvIdx < 0) return; nvBurst(x == null ? innerWidth / 2 : x, y == null ? innerHeight * 0.38 : y);
+    const n = nvList[nvIdx], key = n.author.username + '|' + n.created_at;
+    if (liked.has(key)) return; liked.add(key); nvSend('Reaccionó a tu nota «%ref%» con ❤️', '¡Me gusta enviado!');
+  }
+  let drag = false, closeAnim = null;
+  function bindGestures() {
+    let g = null, last = null, blockUntil = 0;
+    const track = () => nv.querySelector('#nvTrack'), slideW = () => { const t = track(); return t && t.firstElementChild ? t.firstElementChild.getBoundingClientRect().width + 16 : 1; };
+    const go = (d) => { const t = track(); if (t) t.scrollTo({ left: Math.max(0, Math.min(nvList.length - 1, nvIdx + d)) * slideW(), behavior: 'smooth' }); };
+    nv.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('input')) { g = null; return; }
+      g = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, mode: '', dy: 0, inTrack: !!e.target.closest('.nv-track'), onCtl: !!e.target.closest('button,a') };
+    });
+    nv.addEventListener('pointermove', (e) => {
+      if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.mode) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) g.mode = 'h'; else if (dy > 10 && Math.abs(dy) > Math.abs(dx)) g.mode = 'v'; else return; }
+      if (g.mode === 'v') { g.dy = Math.max(0, dy); nv.style.transform = 'translateY(' + g.dy + 'px) scale(' + (1 - g.dy / 1600).toFixed(3) + ')'; nv.style.opacity = String(Math.max(.35, 1 - g.dy / 700)); nv.style.borderRadius = Math.min(36, g.dy / 4) + 'px'; }
+    });
+    const reset = () => { nv.style.transform = ''; nv.style.opacity = ''; nv.style.borderRadius = ''; };
+    nv.addEventListener('pointerup', (e) => {
+      if (!g || e.pointerId !== g.id) return; const gg = g; g = null;
+      const dx = e.clientX - gg.x, dt = performance.now() - gg.t;
+      if (gg.mode) blockUntil = performance.now() + 350;          // tras un deslizamiento, el «click» que genera el navegador se ignora
+      if (gg.mode === 'v') {
+        if (gg.dy > 120 || gg.dy / dt > 0.6) { drag = true; closeTopNavView(); }
+        else { pop(nv, [{ transform: nv.style.transform, opacity: nv.style.opacity }, { transform: 'none', opacity: 1 }], { duration: 260, easing: EASE, fill: 'none' }); reset(); }
+      } else if (gg.mode === 'h') { if (!gg.inTrack && Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }
+      else if (!gg.onCtl) {                                       // toque en zona libre: ¿doble toque = me gusta?
+        const now = performance.now();
+        if (last && now - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 40) { last = null; nvLike(e.clientX, e.clientY); }
+        else last = { t: now, x: e.clientX, y: e.clientY };
+      }
+    });
+    nv.addEventListener('pointercancel', (e) => { if (g && e.pointerId === g.id) { if (g.mode === 'v') reset(); g = null; } });
+    nv.addEventListener('click', (e) => { if (performance.now() < blockUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+
+  function openViewer(n, originEl) {
     if (!n || !n.author) return; const start = others.indexOf(n); if (start < 0) return;
-    if (!nv) { nv = document.createElement('div'); nv.className = 'nv'; nv.setAttribute('role', 'dialog'); document.body.appendChild(nv); }
-    nvList = others.slice(); nvIdx = -1; bgTok++;
+    if (!nv) { nv = document.createElement('div'); nv.className = 'nv'; nv.setAttribute('role', 'dialog'); document.body.appendChild(nv); bindGestures(); }
+    if (closeAnim) { closeAnim.cancel(); closeAnim = null; clearTimeout(closeTimer); }
+    nv.style.transform = nv.style.opacity = nv.style.borderRadius = ''; nv.classList.remove('closing'); drag = false;
+    nvList = others.slice(); nvIdx = -1; bgCache.clear(); bgPos = start; liked.clear();
     nv.innerHTML =
-      '<div class="nv-bg"><canvas width="20" height="20"></canvas><canvas width="20" height="20"></canvas></div><div class="nv-shade"></div>' +
+      '<div class="nv-bg"><canvas class="nv-bgA" width="' + BG + '" height="' + BG + '"></canvas><canvas class="nv-bgB" width="' + BG + '" height="' + BG + '"></canvas></div><div class="nv-shade"></div>' +
       '<div class="nv-top"><button type="button" class="nv-x" aria-label="Cerrar">×</button><div class="nv-who" id="nvWho"></div></div>' +
       '<div class="nv-track" id="nvTrack">' + nvList.map(nvSlideHtml).join('') + '</div>' +
       '<a class="ns-apple nv-apple" id="nvApple" target="_blank" rel="noopener noreferrer" aria-label="Escuchar en Apple Music" hidden><img src="source/imgs/apple-music-badge.svg" alt="Escuchar en Apple Music" width="105" height="41" loading="lazy"></a>' +
       '<div class="nv-react" id="nvReact">' + REACTIONS.map((r) => '<button type="button" data-r="' + r + '" aria-label="Reaccionar ' + r + '">' + r + '</button>').join('') +
       '<button type="button" class="more" id="nvMore" aria-label="Escribir respuesta">+</button></div>' +
       '<div class="nv-reply"><input type="text" id="nvReply" maxlength="500" autocomplete="off"><button type="button" class="nv-heart" id="nvHeart" aria-label="Me gusta"></button></div>';
+    // Animación «punch»: el visor sale desde la nota que tocaste
+    const o = originEl && originEl.getBoundingClientRect ? originEl.getBoundingClientRect() : null;
+    nv.style.transformOrigin = o ? (o.left + o.width / 2) + 'px ' + (o.top + o.height / 2) + 'px' : '50% 60%';
     nv.classList.add('open'); audio.loop = true;
+    pop(nv, [{ transform: 'scale(.05)', opacity: 0, borderRadius: '60px' }, { transform: 'scale(1.035)', opacity: 1, borderRadius: '28px', offset: .72 }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 520, easing: EASE, fill: 'none' });
     if (!nvOpen) { nvOpen = true; pushNavView(closeViewer); }
     const track = nv.querySelector('#nvTrack'), slideW = () => (track.firstElementChild ? track.firstElementChild.getBoundingClientRect().width + 16 : 1);
     nv.querySelector('.nv-x').addEventListener('click', () => closeTopNavView());
-    track.addEventListener('click', (e) => {
-      const pp = e.target.closest('.nv-pp'); if (pp) { const n2 = nvList[+pp.closest('.nv-slide').dataset.i]; togglePreview(pp, n2.song); return; }
-      const sl = e.target.closest('.nv-slide'); if (sl && +sl.dataset.i !== nvIdx) track.scrollTo({ left: +sl.dataset.i * slideW(), behavior: 'smooth' });
-    });
-    let raf = 0; track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => nvActivate(Math.round(track.scrollLeft / slideW()))); });
+    track.addEventListener('click', (e) => { const pp = e.target.closest('.nv-pp'); if (pp) togglePreview(pp, nvList[+pp.closest('.nv-slide').dataset.i].song); });
+    let raf = 0; track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const pos = track.scrollLeft / slideW(); bgFollow(pos); nvActivate(Math.round(pos)); }); });
     nv.querySelector('#nvReact').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.id === 'nvMore') nv.querySelector('#nvReply').focus(); else { b.classList.add('pop'); nvSend('Reaccionó a tu nota «%ref%» con ' + b.dataset.r, '¡Reacción enviada!'); }
+      if (b.id === 'nvMore') nv.querySelector('#nvReply').focus(); else { pop(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 420, fill: 'none' }); nvSend('Reaccionó a tu nota «%ref%» con ' + b.dataset.r, '¡Reacción enviada!'); }
     });
     const inp = nv.querySelector('#nvReply'), heart = nv.querySelector('#nvHeart');
     heart.innerHTML = SVG_HEART;
     const reply = () => { const t = inp.value.trim(); if (t && nvSend('Respondió a tu nota «%ref%»: ' + t, 'Respuesta enviada')) { inp.value = ''; inp.dispatchEvent(new Event('input')); } };
     inp.addEventListener('input', () => { const has = !!inp.value.trim(); heart.innerHTML = has ? SVG_SEND : SVG_HEART; heart.classList.toggle('send', has); heart.setAttribute('aria-label', has ? 'Enviar respuesta' : 'Me gusta'); });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') reply(); });
-    heart.addEventListener('click', () => { if (inp.value.trim()) reply(); else { heart.classList.remove('pop'); void heart.offsetWidth; heart.classList.add('pop'); nvSend('Reaccionó a tu nota «%ref%» con ❤️', '¡Me gusta enviado!'); } });
-    track.scrollLeft = start * slideW(); nvActivate(start);
+    heart.addEventListener('click', () => { if (inp.value.trim()) reply(); else { pop(heart, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 420, fill: 'none' }); nvLike(); } });
+    track.scrollLeft = start * slideW(); bgFollow(start); nvActivate(start);
   }
-  /* Activa una nota del carrusel: fondo (fundido cruzado), nombre, insignia, música y letra */
+  /* Activa una nota del carrusel: nombre, insignia, música y letra */
   function nvActivate(i) {
     i = Math.max(0, Math.min(nvList.length - 1, i)); if (i === nvIdx || !nv) return; nvIdx = i;
     const n = nvList[i], a = n.author, sg = n.song, rel = window.SvSync && SvSync.rel ? SvSync.rel(n.created_at) : '';
     const slides = nv.querySelectorAll('.nv-slide'), card = slides[i].querySelector('.nv-card');
     slides.forEach((el, k) => el.classList.toggle('active', k === i));
-    const who = nv.querySelector('#nvWho'); who.textContent = (a.display_name || a.username) + (rel ? ' · ' + rel : ''); who.classList.remove('swap'); void who.offsetWidth; who.classList.add('swap');
+    const who = nv.querySelector('#nvWho'); who.textContent = (a.display_name || a.username) + (rel ? ' · ' + rel : '');
+    pop(who, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+    pop(card, [{ transform: 'scale(.94) translateY(12px)' }, { transform: 'none' }], { duration: 520, easing: EASE });
     nv.querySelector('#nvReply').placeholder = 'Responder a ' + (a.display_name || a.username);
-    nvPaintBg(sg ? artUrl(sg, 600) : '');
     nv.style.setProperty('--nv-h', String(hue(a.username || 'x')));
     const ap = nv.querySelector('#nvApple'), ok = sg && sg.view && VIEW_OK.test(sg.view); ap.hidden = !ok; if (ok) ap.href = sg.view;
     lyStop(); nv.querySelectorAll('.nv-card').forEach((c) => { c.classList.remove('ly-on'); const h = c.querySelector('.nv-ly'); if (h) h.innerHTML = ''; });
@@ -379,7 +467,20 @@
     if (typeof window.svRenderChatList === 'function') window.svRenderChatList();
     showAppToast(esc(okMsg) + ' · <b>@' + esc(a.username) + '</b>'); return true;
   }
-  function closeViewer() { lyStop(); stopAudio(); audio.loop = false; nvOpen = false; bgTok++; if (nv) { nv.classList.remove('open'); nv.innerHTML = ''; } }
+  let closeTimer = 0;
+  function closeViewer() {
+    lyStop(); stopAudio(); audio.loop = false; nvOpen = false; bgPos = 0; if (!nv) return;
+    const el = nv, finish = () => { clearTimeout(closeTimer); if (closeAnim) { closeAnim.cancel(); closeAnim = null; }   /* fill:'forwards' dejaría el visor encogido para siempre */ if (!nvOpen) { el.classList.remove('open', 'closing'); el.style.transform = el.style.opacity = el.style.borderRadius = ''; el.innerHTML = ''; } };
+    el.classList.add('closing');
+    if (reduceMotion || !el.animate) { finish(); return; }
+    if (drag) closeAnim = el.animate([{ transform: el.style.transform || 'none', opacity: el.style.opacity || 1 }, { transform: 'translateY(' + innerHeight + 'px) scale(.85)', opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+    else {   // vuelve a la nota de la que salió
+      const it = row.querySelector('.nt-item[data-i="' + nvIdx + '"]'), o = it ? it.getBoundingClientRect() : null;
+      if (o) el.style.transformOrigin = (o.left + o.width / 2) + 'px ' + (o.top + o.height / 2) + 'px';
+      closeAnim = el.animate([{ transform: 'none', opacity: 1, borderRadius: '0px' }, { transform: 'scale(.05)', opacity: 0, borderRadius: '60px' }], { duration: 300, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
+    }
+    closeAnim.onfinish = finish; closeTimer = setTimeout(finish, 450);
+  }
 
   /* ---------- Arranque: al abrir Mensajes y cada minuto mientras se ve ---------- */
   const open0 = window.openMessenger;

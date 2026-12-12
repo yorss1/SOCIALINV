@@ -5,6 +5,7 @@ window.SOCIALINV_CONFIG = {
   supabaseUrl: 'https://ugtnxgqxwjaylcsqifvt.supabase.co',      // p. ej. https://xxxxxxxx.supabase.co
   supabaseAnonKey: 'sb_publishable_1e_RxXFRykKWXhTnLJRlzA_KwfisWaO',   // Settings → API → anon public
   klipyKey: 'kGUbUjjFY3xAxbXmGtXY1VNLMdT1NVg5o7qVVX1KxxQA2TVHrZLLEG0qTHkph7di',   // OPCIONAL: clave de KLIPY (partner.klipy.com → API Keys). Es el sustituto de Tenor (cerró su API el 30-jun-2026). Tiene prioridad sobre GIPHY
+  audioProxy: '',  // OPCIONAL (v70): URL del Worker backend/cloudflare/audio-proxy.js. Solo hace falta si el navegador no puede leer el preview de iTunes para la sincronización automática de letras (ver docs/GUIA_NOTAS_ITUNES.md §7).
   giphyKey: '',   // OPCIONAL: clave gratuita de GIPHY (developers.giphy.com) para el buscador de GIF del chat. Vacío = sin buscador (los stickers propios siguen funcionando)
   turnstileSiteKey: ''   // clave PÚBLICA de Cloudflare Turnstile (opcional; ver backend/README.md, paso 7)
 };

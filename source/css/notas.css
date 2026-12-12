@@ -72,8 +72,7 @@
 .nv-who { flex: 1; min-width: 0; text-align: center; padding: 9px 14px; border-radius: 22px; background: rgba(255, 255, 255, .14); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 50px; }
 .nv-track { flex: 0 0 auto; display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 26px calc((100% - var(--nvc)) / 2) 44px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .nv-track::-webkit-scrollbar { display: none; }
-.nv-slide { flex: 0 0 var(--nvc); scroll-snap-align: center; transform: scale(.86); opacity: .55; transition: transform .3s, opacity .3s; cursor: pointer; }
-.nv-slide.active { transform: none; opacity: 1; }
+.nv-slide { flex: 0 0 var(--nvc); scroll-snap-align: center; will-change: transform, opacity; }
 .nv-card { position: relative; width: var(--nvc); height: var(--nvc); border-radius: 24px; background: #222; box-shadow: 0 14px 40px rgba(0, 0, 0, .5), 0 0 60px hsl(var(--nv-h) 80% 40% / .35); }
 .nv-card.plain { background: linear-gradient(145deg, hsl(var(--nv-h) 65% 38%), hsl(calc(var(--nv-h) + 50) 70% 18%)); }
 .nv-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 24px; }
@@ -92,43 +91,28 @@
 .nv-react button { width: 54px; height: 54px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); font-size: 26px; line-height: 1; cursor: pointer; color: #fff; padding: 0; transition: transform .15s; }
 .nv-react button:nth-child(2) { transform: translateY(-12px); } .nv-react button:nth-child(3) { transform: translateY(0); }
 .nv-react .more { font-size: 30px; font-weight: 300; }
-.nv-react button.pop { animation: nvpop .45s; }
-@keyframes nvpop { 40% { transform: scale(1.35); } }
 .nv-reply { display: flex; align-items: center; gap: 12px; padding: 8px 14px 14px; }
 .nv-reply input { flex: 1; min-width: 0; box-sizing: border-box; padding: 14px 20px; border: 0; border-radius: 28px; background: rgba(8, 8, 10, .85); color: #fff; font: inherit; font-size: 16px; outline: none; }
 .nv-reply input::placeholder { color: rgba(255, 255, 255, .7); }
 .nv-heart { width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 28px; line-height: 1; cursor: pointer; padding: 0; }
-html.lite .nv-slide { transition: none; }
 
 /* ---- v69: fondo difuminado (canvas 20×20 estirado), fundido cruzado y transición tipo reels ---- */
-.nv-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform: scale(1.25); filter: brightness(.62) saturate(1.5); transition: opacity .7s ease; }
-.nv-bg canvas.on { opacity: 1; }
-.nv-slide.active .nv-card { animation: nvIn .55s cubic-bezier(.2, .9, .2, 1); }
-@keyframes nvIn { from { transform: scale(.93) translateY(14px); opacity: .5; } to { transform: none; opacity: 1; } }
-.nv-who.swap { animation: nvWho .45s cubic-bezier(.2, .9, .2, 1); }
-@keyframes nvWho { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.nv-chip, .nv-av { transition: transform .35s; }
-.nv-slide:not(.active) .nv-chip, .nv-slide:not(.active) .nv-av { transform: translateY(6px); }
+.nv-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nv-bg .nv-bgB { opacity: 0; }
 
 /* ---- Letra animada sobre la carátula (una línea a la vez, relleno tipo karaoke) ---- */
 .nv-ly { position: absolute; left: 16px; right: 16px; bottom: 40px; z-index: 2; display: none; flex-direction: column; gap: 4px; pointer-events: none; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); }
 .nv-card.ly-on .nv-ly { display: flex; }
 .nv-card.ly-on .nv-txt { display: none; }
-.ly { font-size: 15px; line-height: 1.25; font-weight: 700; color: rgba(255, 255, 255, .42); animation: lyIn .5s cubic-bezier(.2, .8, .2, 1) both; will-change: transform, opacity; }
-.ly.prev { font-size: 13px; opacity: .45; animation-name: lyPrev; }
+.ly { font-size: 15px; line-height: 1.25; font-weight: 700; color: rgba(255, 255, 255, .42); }
+.ly.prev { font-size: 13px; opacity: .45; }
 .ly.next2 { font-size: 13px; opacity: .55; }
-.ly.cur { font-size: 21px; color: #fff; animation-name: lyCur; }
+.ly.cur { font-size: 21px; color: #fff; }
 .ly.cur span { background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255, 255, 255, .4) var(--p, 0%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .65)); }
-@keyframes lyIn { from { opacity: 0; transform: translateY(14px); } }
-@keyframes lyPrev { from { opacity: 0; transform: translateY(26px); } }
-@keyframes lyCur { from { opacity: 0; transform: translateY(18px) scale(.96); } }
-html.lite .ly, html.lite .nv-slide.active .nv-card, html.lite .nv-who.swap { animation: none; }
 html.lite .ly.cur span { filter: none; }
-@media (prefers-reduced-motion: reduce) { .ly, .nv-slide.active .nv-card, .nv-who.swap { animation: none; } .nv-bg canvas { transition: none; } }
 
 /* ---- Corazón / enviar con los SVG de las historias ---- */
 .nv-heart svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
-.nv-heart.pop svg { animation: nvpop .45s; }
 .nv-heart.send svg { width: 26px; height: 26px; }
 
 /* ---- Sincronizar letra (editor) ---- */
@@ -138,3 +122,13 @@ html.lite .ly.cur span { filter: none; }
 .ns-syncbar button { padding: 8px 14px; border: 1px solid var(--nu-line, #ddd); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .ns-syncbar button.ok { background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); border-color: transparent; }
 .ns-syncbar b { font-size: 13px; min-width: 96px; text-align: center; }
+
+/* ---- v70: gestos, punch y me gusta con doble toque ---- */
+.nv { touch-action: none; will-change: transform, opacity; }
+.nv-track { touch-action: pan-x; }
+.nv.closing { pointer-events: none; }
+.nv-burst { position: absolute; z-index: 9; width: 96px; height: 96px; pointer-events: none; }
+.nv-burst svg { width: 100%; height: 100%; fill: #ff3b5c; stroke: #ff3b5c; stroke-width: 1; filter: drop-shadow(0 6px 18px rgba(255, 59, 92, .55)); }
+.nv, .nv * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.nv input { -webkit-user-select: text; user-select: text; }
+.nv img { -webkit-user-drag: none; user-drag: none; }
