@@ -1,5 +1,5 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v66';
+const VERSION = 'socialinv-v68';
 /* Caché PERSISTENTE de imágenes remotas (fotos de perfil, pulsos, historias, portadas…). Tiene nombre propio y NO se borra al
    actualizar la app (VERSION sí cambia en cada entrega): así las imágenes ya vistas siguen disponibles sin conexión. */
 const IMG_CACHE = 'socialinv-img-v1';
@@ -55,10 +55,15 @@ self.addEventListener('fetch', (e) => {
       if (r.ok) { const c = r.clone(); caches.open(VERSION).then((x) => x.put(req, c)); }
       return r;
     })));
-  } else if (req.destination === 'image') {
+  } else if (req.destination === 'image' && cacheableRemote(req.url)) {
     e.respondWith(remoteImage(req, e));
   }
 });
+
+/* v67 · Solo se intercepta lo que la CSP deja pedir con fetch() (connect-src): los discos de Supabase. Las demás imágenes remotas
+   (carátulas de iTunes en *.mzstatic.com, GIF de GIPHY/KLIPY) están permitidas como <img> (img-src) pero NO como fetch():
+   si el worker las interceptaba, su fetch() era bloqueado por connect-src y la imagen no cargaba. Sin respondWith, las carga el navegador directamente. */
+const cacheableRemote = (url) => /(^|\.)supabase\.co$/.test(new URL(url).hostname);
 
 /* Las URLs firmadas de Storage llevan un token que cambia en cada petición: la clave de caché es la ruta sin el token */
 const imgKey = (url) => { const u = new URL(url); return /\/storage\/v1\/object\/sign\//.test(u.pathname) ? u.origin + u.pathname : url; };
