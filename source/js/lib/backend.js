@@ -428,6 +428,10 @@
       if (before) q = q.lt('created_at', before);
       return run(q);
     },
+    /* v64 · Notas (migracion30). La RLS hace que solo veas las de quien sigues; el trigger fija la caducidad (24 h) y valida la canción */
+    async notes() { need(); return run(sb.from('notes').select('*, author:profiles!notes_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)); },
+    async setNote({ body, song }) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('notes').upsert({ author_id: u.id, body: body || null, song: song || null }, { onConflict: 'author_id' })); },
+    async deleteNote() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('notes').delete().eq('author_id', u.id)); },
     async postById(id) {   // v63: abrir un enlace compartido (#post-<id>). La visibilidad la decide RLS: si no puedes verlo, devuelve null
       need(); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) return null;
       const rows = await run(sb.from('posts').select(POST_SELECT).eq('id', id).eq('kind', 'post').limit(1));

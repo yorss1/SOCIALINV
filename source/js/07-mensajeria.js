@@ -156,6 +156,7 @@ function nowFull(){
   h=h%12||12;
   return days[d.getDay()]+' '+d.getDate()+' '+mo[d.getMonth()]+' · '+h+':'+m.toString().padStart(2,'0')+' '+ampm;
 }
+window.nowFull=nowFull;   // v64: lo usan 05 (respuesta a historia) y 37 (respuesta a nota); antes solo existía dentro de este módulo
 // Formato mm:ss a partir de segundos totales — una sola fuente de verdad para
 // audios de chat, llamadas y el timeline de reels (antes repetido 5 veces suelto).
 function formatDuration(totalSeconds){

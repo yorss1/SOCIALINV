@@ -1,0 +1,60 @@
+/* v64 · Notas en la bandeja de mensajes */
+.notes-row { display: flex; gap: 14px; overflow-x: auto; padding: 14px 14px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.notes-row::-webkit-scrollbar { display: none; }
+.nt-item { flex: 0 0 74px; display: flex; flex-direction: column; align-items: center; gap: 0; background: none; border: 0; padding: 0; color: var(--nu-ink, #111); cursor: pointer; font: inherit; }
+.nt-item img { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; margin-top: -10px; border: 2px solid var(--nu-bg, #fff); background: var(--nu-sunk, #eee); }
+.nt-item small { margin-top: 5px; font-size: 11.5px; color: var(--nu-sub, #777); max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-bubble { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; max-width: 74px; min-height: 30px; padding: 6px 9px; border-radius: 16px; background: var(--nu-sunk, #f0f0f0); border: 1px solid var(--nu-line, #e3e3e3); font-size: 11.5px; line-height: 1.25; text-align: center; justify-content: center; }
+.nt-bubble::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: inherit; border: 1px solid var(--nu-line, #e3e3e3); }
+.nt-bubble span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.nt-bubble.empty { color: var(--nu-sub, #777); }
+.nt-bubble .nt-ico { flex: 0 0 auto; width: 12px; height: 12px; display: inline-flex; }
+.nt-ico svg, .ns-art-ph svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ns-overlay { position: fixed; inset: 0; z-index: var(--z-sheet-create-overlay, 99990); background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.ns-overlay.open { opacity: 1; pointer-events: auto; }
+.ns-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet-create, 99991); max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 8px 18px calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--nu-bg, #fff); color: var(--nu-ink, #111); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s; }
+.ns-sheet.open { transform: none; }
+.ns-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--nu-line, #ddd); margin: 4px auto 10px; }
+.ns-sheet h3 { margin: 0 0 6px; font-size: 17px; text-align: center; }
+.ns-preview { display: flex; justify-content: center; padding: 6px 0 12px; }
+.ns-preview .nt-bubble { max-width: 220px; font-size: 14px; padding: 9px 14px; }
+.ns-field { position: relative; }
+.ns-field textarea, .ns-music input, .ns-reply input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--nu-line, #ddd); background: var(--nu-sunk, #f3f3f3); color: inherit; font: inherit; font-size: 15px; outline: none; resize: none; }
+.ns-count { position: absolute; right: 12px; bottom: 8px; font-size: 11px; color: var(--nu-sub, #888); }
+.ns-btn { width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 14px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.ns-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ns-btn.primary { background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); }
+.ns-btn.ghost { background: var(--nu-sunk, #f0f0f0); color: inherit; }
+.ns-btn.danger { background: none; color: var(--nu-like, #ed4956); }
+.ns-btn.small { width: auto; margin: 0; padding: 10px 16px; }
+.ns-btn:disabled { opacity: .5; }
+.ns-hint, .ns-credit, .ns-msg { margin: 10px 0 0; font-size: 12px; color: var(--nu-sub, #888); text-align: center; }
+.ns-credit { font-size: 10.5px; }
+.ns-song { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px; border-radius: 14px; background: var(--nu-sunk, #f3f3f3); }
+.ns-song img, .ns-art-ph { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.ns-art-ph { display: flex; align-items: center; justify-content: center; background: var(--nu-line, #ddd); padding: 11px; box-sizing: border-box; }
+.ns-song-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ns-song-t b, .ns-song-t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-song-t b { font-size: 14px; } .ns-song-t small { font-size: 12px; color: var(--nu-sub, #888); }
+.ns-play { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.ns-play svg { width: 14px; height: 14px; fill: currentColor; }
+.ns-verse, .ns-pick { flex: 0 0 auto; border: 1px solid var(--nu-line, #ddd); background: none; color: inherit; border-radius: 12px; padding: 6px 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ns-x { flex: 0 0 auto; width: 28px; height: 28px; border: 0; background: none; color: var(--nu-sub, #888); font-size: 22px; line-height: 1; cursor: pointer; }
+.ns-music { margin-top: 10px; }
+.ns-results, .ns-lines { max-height: 38vh; overflow-y: auto; margin-top: 8px; }
+.ns-res { display: flex; align-items: center; gap: 8px; }
+.ns-res .ns-song { flex: 1; min-width: 0; margin-top: 6px; }
+.ns-lines button { display: block; width: 100%; text-align: left; padding: 9px 12px; margin-top: 6px; border: 0; border-radius: 12px; background: var(--nu-sunk, #f3f3f3); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.ns-who { display: flex; align-items: center; gap: 10px; padding: 4px 0 2px; }
+.ns-who img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.ns-who div { display: flex; flex-direction: column; } .ns-who small { color: var(--nu-sub, #888); font-size: 12px; }
+.ns-reply { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+
+/* Canción en el visor: carátula HD + botón al enlace oficial (trackViewUrl) */
+.ns-big { margin-top: 4px; }
+.ns-big-art { display: block; width: 168px; height: 168px; margin: 0 auto 12px; border-radius: 14px; object-fit: cover; background: var(--nu-sunk, #eee); box-shadow: 0 6px 22px rgba(0, 0, 0, .2); }
+.ns-big-row { display: flex; align-items: center; gap: 10px; }
+/* Insignia oficial de Apple Music: sin marco, filtros ni deformación; solo centrada con aire alrededor */
+.ns-apple { display: flex; justify-content: center; margin-top: 14px; padding: 4px 0; }
+.ns-apple img { height: 41px; width: auto; display: block; }
