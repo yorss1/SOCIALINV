@@ -1,0 +1,104 @@
+/* =====================================================
+   v50 · Estilos de los GESTOS de Reels (35-reels-gestos.js): anillo de «mantener pulsado», burbuja de seguir,
+   indicador al deslizar y tutorial de la primera vez. Prefijo `rg-` (no existía antes en el proyecto).
+   Sin imágenes: todo es CSS. En modo ligero (html.lite) no usan desenfoque.
+   ===================================================== */
+/* Anillo que se llena mientras mantienes pulsado a la izquierda */
+.rg-ring { position: fixed; z-index: 99730; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; opacity: 0; transform: scale(.7); transition: opacity .15s ease, transform .15s ease; }
+.rg-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rg-ring circle { fill: none; stroke-width: 4; }
+.rg-ring circle.bg { stroke: rgba(255, 255, 255, .25); }
+.rg-ring circle.fg { stroke: #fff; stroke-linecap: round; stroke-dasharray: 164; stroke-dashoffset: 164; filter: drop-shadow(0 0 4px rgba(0, 0, 0, .5)); }
+.rg-ring.rg-ring-on { opacity: 1; transform: scale(1); }
+.rg-ring.rg-ring-on circle.fg { animation: rg-fill var(--rg-fill, 450ms) linear forwards; }
+.rg-ring.rg-ring-done { animation: rg-pop .26s ease-out forwards; }
+.rg-ring.rg-ring-done circle.fg { stroke: #22c55e; stroke-dashoffset: 0; animation: none; }
+@keyframes rg-fill { to { stroke-dashoffset: 0; } }
+@keyframes rg-pop { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+
+/* Burbuja flotante: «Ahora sigues a @…» / «Dejaste de seguir a @…» */
+.rg-bubble { position: fixed; z-index: 99725; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 9px; padding: 7px 16px 7px 8px; border-radius: 26px;
+  background: rgba(18, 18, 24, .88); color: #fff; font-size: 14px; font-weight: 700; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .7);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); pointer-events: none; opacity: 0; transform: translate(-50%, -14px) scale(.9); transition: opacity .2s ease, transform .28s cubic-bezier(.34, 1.56, .64, 1); }
+.rg-bubble.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.rg-bubble img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #333; flex: none; }
+.rg-bubble i { display: none; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.rg-bubble[data-kind="on"] i { display: block; background: #22c55e; }
+.rg-bubble[data-kind="off"] i { display: block; background: #9aa0a6; }
+.rg-bubble span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Indicador al deslizar (no hay barra de progreso fija: solo aparece mientras buscas) */
+.reel-ui-layer .rg-scrub { position: absolute; left: 50%; top: 50%; z-index: 14; width: min(260px, calc(100% - 64px)); transform: translate(-50%, -50%) scale(.94); padding: 11px 14px; border-radius: 18px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  background: rgba(18, 18, 24, .62); color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
+.reel-item.rg-scrubbing .rg-scrub { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.rg-scrub-bar { height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .3); overflow: hidden; }
+.rg-scrub-bar i { display: block; height: 100%; width: 0; background: #fff; border-radius: 3px; }
+.rg-scrub-d { opacity: .72; }
+
+/* Tutorial de la primera vez */
+.rg-tuto { position: fixed; inset: 0; z-index: 99720; background: rgba(0, 0, 0, .74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; opacity: 0; transition: opacity .25s ease; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rg-tuto.on { opacity: 1; }
+.rg-tuto-skip { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 3; height: 38px; padding: 0 16px; border-radius: 19px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.rg-tuto-card { position: absolute; left: 20px; right: 20px; bottom: calc(40px + env(safe-area-inset-bottom, 0px)); max-width: 420px; margin: 0 auto; text-align: center; pointer-events: none; }
+.rg-tuto-card h3 { margin: 14px 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.rg-tuto-card p { margin: 0 auto 14px; max-width: 320px; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, .86); }
+.rg-tuto-st { display: block; min-height: 20px; font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .7); }
+.rg-tuto-st.ok { color: #4ade80; }
+.rg-tuto-st.hint { color: #fbbf24; }
+.rg-tuto-ok { pointer-events: auto; margin-top: 14px; height: 44px; padding: 0 26px; border: 0; border-radius: 22px; background: #fff; color: #14141c; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.rg-tuto-ok[hidden] { display: none; }
+.rg-tuto-dots { display: flex; justify-content: center; gap: 7px; }
+.rg-tuto-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); transition: background .2s, transform .2s; }
+.rg-tuto-dots i.cur { background: #fff; transform: scale(1.25); }
+.rg-tuto-dots i.done { background: #4ade80; }
+/* Animación de demostración: un dedo (círculo) que hace el gesto en bucle */
+.rg-demo { position: absolute; left: 0; right: 0; top: 0; bottom: 270px; pointer-events: none; }
+.rg-d-finger, .rg-d-finger2 { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(255, 255, 255, .85); box-shadow: 0 0 0 10px rgba(255, 255, 255, .18); opacity: 0; }
+.rg-d-bar { position: absolute; left: 50%; top: 62%; width: min(240px, 66%); height: 5px; margin-left: calc(min(240px, 66%) / -2); border-radius: 3px; background: rgba(255, 255, 255, .28); overflow: hidden; opacity: 0; }
+.rg-d-bar i { display: block; height: 100%; width: 0; background: #fff; transition: width .08s linear; }
+.rg-demo[data-step="0"] .rg-d-finger { left: 50%; top: 45%; opacity: 1; animation: rg-d-flick 1.4s ease-in infinite; }
+.rg-demo[data-step="0"] .rg-d-bar, .rg-demo[data-step="1"] .rg-d-bar { opacity: 1; }
+.rg-demo[data-step="1"] .rg-d-finger { left: 50%; top: 45%; opacity: 1; animation: rg-d-hdrag 2.8s ease-in-out infinite; }
+.rg-demo[data-step="2"] .rg-d-finger { left: 26%; top: 45%; opacity: 1; animation: rg-d-hold 2s ease-in-out infinite; }
+.rg-demo[data-step="3"] .rg-d-finger, .rg-demo[data-step="3"] .rg-d-finger2 { left: 50%; top: 42%; opacity: 1; }
+.rg-demo[data-step="3"] .rg-d-finger { animation: rg-d-pa 2.2s ease-in-out infinite; }
+.rg-demo[data-step="3"] .rg-d-finger2 { animation: rg-d-pb 2.2s ease-in-out infinite; }
+.rg-d-check { position: absolute; left: 50%; top: 42%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; display: grid; place-items: center; background: #22c55e; color: #fff; font-size: 44px; line-height: 1; opacity: 0; transform: scale(.4); transition: opacity .2s ease, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.rg-demo.ok .rg-d-check { opacity: 1; transform: scale(1); }
+.rg-demo.ok .rg-d-finger, .rg-demo.ok .rg-d-finger2, .rg-demo.ok .rg-d-bar { opacity: 0 !important; }
+@keyframes rg-d-swipe { 0% { transform: translateX(-90px); } 50% { transform: translateX(90px); } 100% { transform: translateX(-90px); } }
+@keyframes rg-d-hold { 0%, 12% { transform: scale(1); box-shadow: 0 0 0 10px rgba(255, 255, 255, .18); } 70%, 100% { transform: scale(.88); box-shadow: 0 0 0 26px rgba(255, 255, 255, .05); } }
+@keyframes rg-d-pa { 0%, 100% { transform: translate(-14px, 14px); } 55% { transform: translate(-80px, 80px); } }
+@keyframes rg-d-pb { 0%, 100% { transform: translate(14px, -14px); } 55% { transform: translate(80px, -80px); } }
+@media (prefers-reduced-motion: reduce) { .rg-tuto *, .rg-bubble, .rg-ring { animation: none !important; transition: none !important; } }
+html.lite .rg-bubble, html.lite .rg-tuto, html.lite .reel-ui-layer .rg-scrub { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.lite .rg-bubble { background: rgba(18, 18, 24, .96); }
+html.lite .rg-tuto { background: rgba(0, 0, 0, .86); }
+
+/* v51 · afinado de gestos: etiqueta bajo el anillo, diferencia de segundos al buscar y vista previa del pellizco */
+.rg-ring .rg-ring-t { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); white-space: nowrap; padding: 5px 11px; border-radius: 12px; background: rgba(0, 0, 0, .74); color: #fff; font-size: 12.5px; font-weight: 700; }
+.rg-ring .rg-ring-t:empty { display: none; }
+.reel-ui-layer .rg-scrub { grid-template-columns: auto 1fr auto; row-gap: 6px; }
+.rg-scrub-dl { grid-column: 1 / -1; font-style: normal; text-align: center; font-size: 15px; font-weight: 800; letter-spacing: .01em; }
+.rg-scrub-dl:empty { display: none; }
+#reelsView .reel-media-fg-container { transform: scale(var(--rg-pz, 1)); transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+#reelsView.rg-pinching .reel-media-fg-container { transition: none; }
+
+/* v51: gesto «mantener un instante y arrastrar» + pista de armado */
+@keyframes rg-d-flick { 0%, 20% { transform: translateX(60px); opacity: 1; } 70% { transform: translateX(-100px); opacity: 1; } 100% { transform: translateX(-100px); opacity: 0; } }
+@keyframes rg-d-hdrag { 0%, 28% { transform: translateX(-70px) scale(.88); box-shadow: 0 0 0 22px rgba(255, 255, 255, .06); } 36% { transform: translateX(-70px) scale(1); } 85%, 100% { transform: translateX(80px) scale(1); } }
+.rg-arm { position: fixed; z-index: 99731; transform: translate(-50%, -50%) scale(.8); display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 16px; background: rgba(0, 0, 0, .72); color: #fff; font-size: 12.5px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .12s ease, transform .15s ease; }
+.rg-arm i { font-style: normal; font-size: 11px; opacity: .85; }
+.rg-arm.rg-arm-on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+@media (prefers-reduced-motion: reduce) { .rg-arm { transition: none; } }
+
+/* v51: Informe de subida (lib/upload-report.js) */
+.sv-diag { position: fixed; inset: 0; z-index: 100200; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .62); }
+.sv-diag-card { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 18px; padding: 18px; background: var(--card, #fff); color: var(--text, #111); box-shadow: 0 18px 50px rgba(0, 0, 0, .4); }
+.sv-diag-card h3 { margin: 0 0 6px; font-size: 18px; }
+.sv-diag-msg { margin: 0 0 10px; font-weight: 700; color: #d6264a; word-break: break-word; }
+.sv-diag-log { margin: 0 0 12px; padding: 10px; max-height: 38dvh; overflow: auto; border-radius: 10px; background: rgba(127, 127, 127, .14); font: 11.5px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+.sv-diag-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sv-diag-b { flex: 1 1 auto; padding: 10px 12px; border: 0; border-radius: 12px; background: rgba(127, 127, 127, .22); color: inherit; font-weight: 700; font-size: 13.5px; }
+.sv-diag-ok { background: #3a86ff; color: #fff; }

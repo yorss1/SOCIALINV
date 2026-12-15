@@ -1,0 +1,180 @@
+/* v64 · Notas en la bandeja de mensajes */
+.notes-row { display: flex; align-items: flex-end; gap: 14px; overflow-x: auto; padding: 14px 14px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.notes-row::-webkit-scrollbar { display: none; }
+.nt-item { flex: 0 0 74px; display: flex; flex-direction: column; align-items: center; gap: 0; background: none; border: 0; padding: 0; color: var(--nu-ink, #111); cursor: pointer; font: inherit; }
+.nt-item img { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; margin-top: -10px; border: 2px solid var(--nu-bg, #fff); background: var(--nu-sunk, #eee); }
+.nt-item small { margin-top: 5px; font-size: 11.5px; color: var(--nu-sub, #777); max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-bubble { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; max-width: 74px; min-height: 30px; padding: 6px 9px; border-radius: 16px; background: var(--nu-sunk, #f0f0f0); border: 1px solid var(--nu-line, #e3e3e3); font-size: 11.5px; line-height: 1.25; text-align: center; justify-content: center; }
+.nt-bubble::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: inherit; border: 1px solid var(--nu-line, #e3e3e3); }
+.nt-bubble span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.nt-bubble.empty { color: var(--nu-sub, #777); }
+.nt-bubble .nt-ico { flex: 0 0 auto; width: 12px; height: 12px; display: inline-flex; }
+.nt-ico svg, .ns-art-ph svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ns-overlay { position: fixed; inset: 0; z-index: var(--z-sheet-create-overlay, 99990); background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.ns-overlay.open { opacity: 1; pointer-events: auto; }
+.ns-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet-create, 99991); max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 8px 18px calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--nu-bg, #fff); color: var(--nu-ink, #111); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s; }
+.ns-sheet.open { transform: none; }
+.ns-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--nu-line, #ddd); margin: 4px auto 10px; }
+.ns-sheet h3 { margin: 0 0 6px; font-size: 17px; text-align: center; }
+.ns-preview { display: flex; justify-content: center; padding: 6px 0 12px; }
+.ns-preview .nt-bubble { max-width: 220px; font-size: 14px; padding: 9px 14px; }
+.ns-field { position: relative; }
+.ns-field textarea, .ns-music input, .ns-reply input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--nu-line, #ddd); background: var(--nu-sunk, #f3f3f3); color: inherit; font: inherit; font-size: 15px; outline: none; resize: none; }
+.ns-count { position: absolute; right: 12px; bottom: 8px; font-size: 11px; color: var(--nu-sub, #888); }
+.ns-btn { width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 14px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.ns-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ns-btn.primary { background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); }
+.ns-btn.ghost { background: var(--nu-sunk, #f0f0f0); color: inherit; }
+.ns-btn.danger { background: none; color: var(--nu-like, #ed4956); }
+.ns-btn.small { width: auto; margin: 0; padding: 10px 16px; }
+.ns-btn:disabled { opacity: .5; }
+.ns-hint, .ns-credit, .ns-msg { margin: 10px 0 0; font-size: 12px; color: var(--nu-sub, #888); text-align: center; }
+.ns-credit { font-size: 10.5px; }
+.ns-song { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px; border-radius: 14px; background: var(--nu-sunk, #f3f3f3); }
+.ns-song img, .ns-art-ph { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.ns-art-ph { display: flex; align-items: center; justify-content: center; background: var(--nu-line, #ddd); padding: 11px; box-sizing: border-box; }
+.ns-song-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ns-song-t b, .ns-song-t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-song-t b { font-size: 14px; } .ns-song-t small { font-size: 12px; color: var(--nu-sub, #888); }
+.ns-play { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.ns-play svg { width: 14px; height: 14px; fill: currentColor; }
+.ns-verse, .ns-pick { flex: 0 0 auto; border: 1px solid var(--nu-line, #ddd); background: none; color: inherit; border-radius: 12px; padding: 6px 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ns-x { flex: 0 0 auto; width: 28px; height: 28px; border: 0; background: none; color: var(--nu-sub, #888); font-size: 22px; line-height: 1; cursor: pointer; }
+.ns-music { margin-top: 10px; }
+.ns-results, .ns-lines { max-height: 38vh; overflow-y: auto; margin-top: 8px; }
+.ns-res { display: flex; align-items: center; gap: 8px; }
+.ns-res .ns-song { flex: 1; min-width: 0; margin-top: 6px; }
+.ns-lines button { display: block; width: 100%; text-align: left; padding: 9px 12px; margin-top: 6px; border: 0; border-radius: 12px; background: var(--nu-sunk, #f3f3f3); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.ns-who { display: flex; align-items: center; gap: 10px; padding: 4px 0 2px; }
+.ns-who img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.ns-who div { display: flex; flex-direction: column; } .ns-who small { color: var(--nu-sub, #888); font-size: 12px; }
+.ns-reply { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+
+/* Canción en el visor: carátula HD + botón al enlace oficial (trackViewUrl) */
+.ns-big { margin-top: 4px; }
+.ns-big-art { display: block; width: 168px; height: 168px; margin: 0 auto 12px; border-radius: 14px; object-fit: cover; background: var(--nu-sunk, #eee); box-shadow: 0 6px 22px rgba(0, 0, 0, .2); }
+.ns-big-row { display: flex; align-items: center; gap: 10px; }
+/* Insignia oficial de Apple Music: sin marco, filtros ni deformación; solo centrada con aire alrededor */
+.ns-apple { display: flex; justify-content: center; margin-top: 14px; padding: 4px 0; }
+.ns-apple img { height: 41px; width: auto; display: block; }
+
+/* ================= Visor a pantalla completa (v68) ================= */
+.nv { position: fixed; inset: 0; z-index: 99995; display: none; flex-direction: column; color: #fff; background: #0b0508; overflow: hidden;
+  --nv-h: 330; --nvc: min(76vw, 40vh); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.nv.open { display: flex; }
+.nv-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, hsl(var(--nv-h) 70% 28%), #0b0508 70%); }
+.nv-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 28%, transparent 55%, rgba(0, 0, 0, .7)); pointer-events: none; }
+.nv > * { position: relative; }
+.nv > .nv-bg, .nv > .nv-shade { position: absolute; }
+.nv-top { display: flex; align-items: center; gap: 10px; padding: 14px 14px 6px; }
+.nv-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; padding: 0; }
+.nv-who { flex: 1; min-width: 0; text-align: center; padding: 9px 14px; border-radius: 22px; background: rgba(255, 255, 255, .14); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 50px; }
+.nv-track { flex: 0 0 auto; display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 26px calc((100% - var(--nvc)) / 2) 44px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.nv-track::-webkit-scrollbar { display: none; }
+.nv-slide { flex: 0 0 var(--nvc); scroll-snap-align: center; will-change: transform, opacity; }
+.nv-card { position: relative; width: var(--nvc); height: var(--nvc); border-radius: 24px; background: #222; box-shadow: 0 14px 40px rgba(0, 0, 0, .5), 0 0 60px hsl(var(--nv-h) 80% 40% / .35); }
+.nv-card.plain { background: linear-gradient(145deg, hsl(var(--nv-h) 65% 38%), hsl(calc(var(--nv-h) + 50) 70% 18%)); }
+.nv-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 24px; }
+.nv-card::after { content: ''; position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(to top, rgba(0, 0, 0, .72), transparent 55%); pointer-events: none; }
+.nv-card.plain::after { display: none; }
+.nv-pp.nv-pp { position: absolute; top: 12px; left: 12px; z-index: 2; width: 36px; height: 36px; background: transparent; }
+.nv-pp svg { width: 24px; height: 24px; fill: #fff; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .6)); }
+.nv-txt { position: absolute; left: 16px; right: 16px; bottom: 44px; z-index: 2; font-size: 21px; font-weight: 700; line-height: 1.2; text-shadow: 0 2px 10px rgba(0, 0, 0, .65); word-break: break-word; }
+.nv-txt.big { top: 0; bottom: 30px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 26px; }
+.nv-av { position: absolute; left: 12px; bottom: -28px; z-index: 3; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 3px solid #1b1014; background: #333; }
+.nv-chip { position: absolute; left: 62px; bottom: -22px; right: 8px; z-index: 2; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 6px 12px 6px 18px; border-radius: 0 18px 18px 0; background: rgba(20, 20, 24, .88); }
+.nv-chip b, .nv-chip small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-chip b { font-size: 14px; } .nv-chip small { font-size: 12.5px; color: rgba(255, 255, 255, .75); }
+.nv-apple.nv-apple { margin-top: 12px; }
+.nv-react { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: auto; padding: 10px 14px 6px; flex-wrap: wrap; }
+.nv-react button { width: 54px; height: 54px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); font-size: 26px; line-height: 1; cursor: pointer; color: #fff; padding: 0; transition: transform .15s; }
+.nv-react button:nth-child(2) { transform: translateY(-12px); } .nv-react button:nth-child(3) { transform: translateY(0); }
+.nv-react .more { font-size: 30px; font-weight: 300; }
+.nv-reply { display: flex; align-items: center; gap: 12px; padding: 8px 14px 14px; }
+.nv-reply input { flex: 1; min-width: 0; box-sizing: border-box; padding: 14px 20px; border: 0; border-radius: 28px; background: rgba(8, 8, 10, .85); color: #fff; font: inherit; font-size: 16px; outline: none; }
+.nv-reply input::placeholder { color: rgba(255, 255, 255, .7); }
+.nv-heart { width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 28px; line-height: 1; cursor: pointer; padding: 0; }
+
+/* ---- v69: fondo difuminado (canvas 20×20 estirado), fundido cruzado y transición tipo reels ---- */
+.nv-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nv-bg .nv-bgB { opacity: 0; }
+
+/* ---- Letra animada sobre la carátula (una línea a la vez, relleno tipo karaoke) ---- */
+.nv-ly { position: absolute; left: 16px; right: 16px; bottom: 34px; height: 132px; z-index: 2; display: none; overflow: hidden; pointer-events: none; text-shadow: 0 2px 10px rgba(0, 0, 0, .7);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%); }
+.nv-card.ly-on .nv-ly { display: block; }
+.nv-card.ly-on .nv-txt { display: none; }
+.ly-stage { position: absolute; inset: 0; }
+.ly { position: absolute; left: 0; right: 0; top: 0; opacity: 0; font-size: 19px; line-height: 1.22; font-weight: 800; letter-spacing: -.01em; color: #fff; transform-origin: left center; will-change: transform, opacity; }
+.ly .b { display: block; }
+.ly.cur .b { color: rgba(255, 255, 255, .42); }
+.ly .t { display: none; position: absolute; left: 0; top: 0; right: 0; color: #fff; -webkit-clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); }
+.ly.cur .t { display: block; }
+/* ---- Corazón / enviar con los SVG de las historias ---- */
+.nv-heart svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+.nv-heart.send svg { width: 26px; height: 26px; }
+
+/* ---- Sincronizar letra (editor) ---- */
+.ns-lines.sync { max-height: 30vh; }
+.ns-lines.sync button.cur { background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); font-weight: 700; }
+.ns-syncbar { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+.ns-syncbar button { padding: 8px 14px; border: 1px solid var(--nu-line, #ddd); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ns-syncbar button.ok { background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); border-color: transparent; }
+.ns-syncbar b { font-size: 13px; min-width: 96px; text-align: center; }
+
+/* ---- v70: gestos, punch y me gusta con doble toque ---- */
+.nv { touch-action: none; will-change: transform, opacity; }
+.nv-track { touch-action: pan-x; }
+.nv.closing { pointer-events: none; }
+.nv-burst { position: absolute; z-index: 9; width: 96px; height: 96px; pointer-events: none; }
+.nv-burst svg { width: 100%; height: 100%; fill: #ff3b5c; stroke: #ff3b5c; stroke-width: 1; filter: drop-shadow(0 6px 18px rgba(255, 59, 92, .55)); }
+.nv, .nv * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.nv input { -webkit-user-select: text; user-select: text; }
+.nv img { -webkit-user-drag: none; user-drag: none; }
+.nv-lyhint { position: absolute; left: 58px; right: 12px; top: 20px; z-index: 2; font-size: 11.5px; line-height: 1.2; color: rgba(255, 255, 255, .6); text-shadow: 0 1px 6px rgba(0, 0, 0, .7); pointer-events: none; }
+.nv-lyhint[hidden] { display: none; }
+.nv-heart.on:not(.send) svg { fill: #ff3b5c; stroke: #ff3b5c; }
+
+/* ---- Estado de la sincronización automática (editor) ---- */
+.ns-sync-state { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: var(--nu-sunk, #f3f3f3); font-size: 13px; color: var(--nu-sub, #777); }
+.ns-sync-state.ok { color: #1a8f4c; }
+.ns-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--nu-ink, #111); text-decoration: underline; cursor: pointer; }
+.ns-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--nu-line, #ccc); border-top-color: var(--nu-ink, #111); animation: nsspin .8s linear infinite; }
+@keyframes nsspin { to { transform: rotate(360deg); } }
+
+/* ================= v74 · Sticker o GIF en las notas ================= */
+/* Burbuja de la fila */
+.nt-bubble.has-media { flex-direction: column; gap: 3px; padding: 6px 7px; }
+.nt-bubble.has-media .nt-ico { display: none; }
+.nt-med { display: block; width: 46px; height: 46px; object-fit: contain; border-radius: 8px; pointer-events: none; }
+.nt-bubble.media-only { padding: 5px; }
+.nt-bubble.media-only .nt-med { width: 56px; height: 56px; }
+.ns-preview .nt-bubble.has-media { max-width: 220px; }
+.ns-preview .nt-med { width: 84px; height: 84px; }
+/* Editor: fila de botones, tarjeta del sticker elegido y selector */
+.ns-btnrow { display: flex; gap: 8px; }
+.ns-btnrow .ns-btn { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; font-size: 14px; }
+.ns-btnrow .ns-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-song img.med { object-fit: contain; background: var(--nu-sunk); }
+.ns-ptabs { display: flex; gap: 6px; }
+.ns-ptab { padding: 7px 14px; border: 0; border-radius: 999px; background: var(--nu-sunk); color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ns-ptab.on { background: var(--nu-ink); color: var(--nu-on-ink); }
+#nsGifQ { margin-top: 8px; }
+.ns-mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 34vh; overflow-y: auto; margin-top: 8px; align-content: start; -webkit-overflow-scrolling: touch; }
+.ns-mgrid.gif { grid-template-columns: repeat(2, 1fr); }
+.ns-mcell { aspect-ratio: 1; border: 0; border-radius: 12px; background: var(--nu-sunk); padding: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; color: inherit; font: inherit; cursor: pointer; }
+.ns-mcell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.ns-mgrid.gif .ns-mcell { aspect-ratio: auto; min-height: 90px; padding: 0; }
+.ns-mgrid.gif .ns-mcell img { object-fit: cover; border-radius: 12px; }
+.ns-mcell.add { font-size: 30px; font-weight: 300; }
+.ns-msg.wide { grid-column: 1 / -1; }
+/* Visor: el sticker/GIF OCUPA EL LUGAR DE LA CARÁTULA (si la nota tiene canción, la carátula no se dibuja; la música, el botón de pausa y el chip siguen igual) */
+.nv-card.has-media { background: hsl(var(--nv-h) 26% 20%); }
+.nv-card.has-media::after { display: none; }
+.nv-media { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 22px; box-sizing: border-box; pointer-events: none; }
+.nv-media img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.nv-media.gif { padding: 0; }
+.nv-media.gif img { width: 100%; height: 100%; object-fit: cover; border-radius: 24px; }
+.nv-card.has-media .nv-txt { width: fit-content; max-width: calc(100% - 32px); left: 16px; right: auto; padding: 6px 14px; border-radius: 16px; background: rgba(0, 0, 0, .55); text-shadow: none; font-size: 18px; }
+.nv-card.has-media.ly-on .nv-media { opacity: .22; }

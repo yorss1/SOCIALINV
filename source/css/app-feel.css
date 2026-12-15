@@ -1,0 +1,19 @@
+/* Solo en la app INSTALADA (la clase sv-standalone la pone lib/app-feel.js). Se usa :where() para que estas reglas no
+   tengan especificidad y no pisen a las de componentes que ya definen su propio touch-action (p. ej. el recortador). */
+:where(html.sv-standalone, html.sv-standalone *) {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  touch-action: pan-x pan-y;                 /* se puede desplazar; no hay pellizco ni doble toque para ampliar */
+}
+/* styles.css reactiva la selección en comentarios, biografías, burbujas y nombres: instalada, se vuelve a cerrar */
+html.sv-standalone .comments-drawer, html.sv-standalone .comments-drawer *,
+html.sv-standalone .post-caption, html.sv-standalone .pf-bio-text, html.sv-standalone .pf-info-value, html.sv-standalone .pf-stats-name,
+html.sv-standalone .reel-info .desc, html.sv-standalone .chat-bubble, html.sv-standalone .fl-name, html.sv-standalone .fl-username {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* Escribir sí: campos de texto y el cuadro editable del compositor */
+html.sv-standalone input, html.sv-standalone textarea, html.sv-standalone [contenteditable=""], html.sv-standalone [contenteditable="true"],
+html.sv-standalone [contenteditable=""] *, html.sv-standalone [contenteditable="true"] * {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
+html.sv-standalone, html.sv-standalone body { overscroll-behavior: none; }
+html.sv-standalone img, html.sv-standalone video, html.sv-standalone svg { -webkit-user-drag: none; user-drag: none; }

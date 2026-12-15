@@ -1,0 +1,62 @@
+/* DUKE · estados vacíos premium (arte en source/js/lib/duke.js).
+   El gato es siempre negro; solo el disco de fondo y los detalles cambian entre modo claro y oscuro. */
+:root {
+  /* Textos y botones de los estados vacíos (claro) */
+  --duke-ink: #111118; --duke-sub: #7a7a88; --duke-btn: #111118; --duke-btn-fg: #ffffff; --duke-btn2: #efeff3; --duke-btn2-fg: #111118;
+  --duke-spark: #ffffff; --duke-disc: #e8e8ee;
+}
+:root[data-sv-mode="dark"] {
+  --duke-ink: #f4f4f8; --duke-sub: #a2a2b2; --duke-btn: #f4f4f8; --duke-btn-fg: #111118; --duke-btn2: rgba(255, 255, 255, .12); --duke-btn2-fg: #f4f4f8;
+}
+/* Tema Interactivo (color): el disco de fondo es un pastel plano distinto por pose, también en modo oscuro (efecto «sticker») */
+.duke-art.duke-loaf { --duke-disc: #e4dcff; }
+.duke-art.duke-sleep { --duke-disc: #d6eaff; }
+.duke-art.duke-box { --duke-disc: #ffe2d2; }
+.duke-art.duke-peek { --duke-disc: #d4f4e2; }
+.duke-art.duke-curious { --duke-disc: #fff0bf; }
+.duke-art.duke-face { --duke-disc: #e4dcff; }
+/* Tema Sólido: solo blanco y negro, y respeta claro/oscuro (como el resto de la app) */
+html[data-sv-type="solid"][data-sv-mode="light"] .duke-art { --duke-disc: #efefef; --duke-spark: #ffffff; }
+html[data-sv-type="solid"][data-sv-mode="dark"] .duke-art { --duke-disc: #3a3a3a; --duke-spark: #777777; --duke-z: #ffffff; }
+html[data-sv-type="solid"] .duke-btn-solid, html[data-sv-type="solid"][data-sv-mode="light"] .duke-cta { background: #000; color: #fff; }
+html[data-sv-type="solid"][data-sv-mode="dark"] .duke-cta { background: #fff; color: #000; }
+.duke-art { display: block; flex: none; overflow: visible; }
+
+.duke-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0; padding: 36px 24px 44px; grid-column: 1 / -1; width: 100%; box-sizing: border-box; animation: dukeIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+.duke-empty.compact { padding: 22px 18px 26px; }
+.duke-empty .duke-art { margin-bottom: 14px; animation: dukeFloat 5s ease-in-out infinite; }
+.duke-title { margin: 0; max-width: 280px; font-size: 17px; line-height: 1.3; font-weight: 800; letter-spacing: -.01em; color: var(--duke-ink); }
+.duke-sub { margin: 7px 0 0; max-width: 270px; font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--duke-sub); }
+.duke-empty.compact .duke-title { font-size: 15px; }
+.duke-empty.compact .duke-sub { font-size: 13px; }
+.duke-cta { margin-top: 18px; min-height: 44px; padding: 0 26px; border: 0; border-radius: 22px; font-weight: 700; font-size: 14.5px; line-height: 1; font-family: inherit; cursor: pointer; background: var(--duke-btn); color: var(--duke-btn-fg); transition: transform .15s ease, opacity .15s ease; -webkit-tap-highlight-color: transparent; }
+.duke-cta:active { transform: scale(.95); opacity: .9; }
+@keyframes dukeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes dukeFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .duke-empty, .duke-empty .duke-art { animation: none; } }
+
+/* Un solo hueco lleva a Duke: los viejos bloques de texto sueltos se reutilizan con su contenedor */
+.pf-empty-msg:has(.duke-empty), .feed-empty-state:has(.duke-empty) { padding: 0; }
+
+/* Contextos concretos */
+.feed-empty-state .fee-mascot { width: auto; height: auto; margin-bottom: 6px; }
+.feed-empty-state .fee-mascot svg.duke-art { width: 172px; height: 172px; animation: dukeFloat 5s ease-in-out infinite; }
+.composer-dropzone-mascot .duke-art { width: 142px; height: 142px; max-height: none; }
+.composer-dropzone-text b { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; }
+.composer-dropzone-text span { display: block; margin-top: 6px; font-size: .82rem; font-weight: 500; opacity: .6; line-height: 1.35; }
+.composer.composer-story .composer-dropzone-text b { color: #f2f2f6; }
+.reel-empty .duke-title { color: #fff; } .reel-empty .duke-sub { color: rgba(255, 255, 255, .66); }
+.reel-empty .duke-cta { background: #fff; color: #000; height: auto; }
+.settings-media-grid .duke-empty, .cm-view .duke-empty { padding-top: 28px; }
+.svw-card .duke-empty { padding: 12px 16px 20px; }
+.qp-photos-empty, .search-empty, .ml-empty, .home-empty-seg { padding: 0; }
+.home-empty-seg .duke-empty { padding-top: 24px; }
+.ml-empty .duke-empty { padding-top: 40px; }
+
+/* Feed vacío: título y botones legibles también en modo oscuro (antes: texto negro fijo) */
+.feed-empty-state .fee-title { color: var(--duke-ink); }
+.feed-empty-state .fee-sub { color: var(--duke-sub); }
+.fee-btn-friends { background: var(--duke-btn); color: var(--duke-btn-fg); }
+.fee-btn-reels { background: var(--duke-btn2); color: var(--duke-btn2-fg); }
+
+/* El compositor es siempre crema (no sigue el modo oscuro): su Duke conserva el pastel; el del tema Sólido se ajusta arriba */

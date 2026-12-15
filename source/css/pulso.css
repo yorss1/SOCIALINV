@@ -1,0 +1,119 @@
+/* =====================================================
+   v47 · Identidad visual del pulso — rehecha contra la referencia (medida, no de memoria)
+   Qué es la referencia y qué se copia:
+   · El medio ES la tarjeta: sin marco, sin bordes, esquinas grandes (28 px), separadas por un hueco pequeño
+     sobre el fondo de la pantalla. Aire, nada de bloques oscuros.
+   · TODOS los controles son BLANCOS y sólidos con icono oscuro (se leen sobre cualquier foto): círculos de 40 px.
+   · Arriba a la izquierda UNA píldora de cristal oscuro con avatar dentro + usuario + lugar.
+   · Abajo a la izquierda comentar y compartir (círculos); abajo a la derecha el «latido»: píldora blanca con corazón rosa.
+   · Sin números en los botones: solo aparecen cuando hay algo que contar (clase .pl-has, 17-neutral.js).
+   · Sin degradados encima de la foto ni textos pesados debajo: la descripción es una línea discreta.
+   Lo propio de SOCIALINV: el corazón rosa de marca y su «pum-pum» al activarse, y los pulsos de solo texto con un
+   tinte pastel distinto por autor. Se carga después de neutral.css y antes de lite.css.
+   ===================================================== */
+:root {
+  --pl-radius: 28px; --pl-white: #fff; --pl-ink: #17171c; --pl-heart: #ff3d71;
+  --pl-chip: rgba(18, 18, 24, .42); --pl-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  /* Controles: modo claro = blancos sólidos con icono oscuro (como la referencia) */
+  --pl-ctl-bg: #fff; --pl-ctl-ink: #17171c; --pl-ctl-blur: none; --pl-ctl-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+}
+/* Modo oscuro: los blancos sólidos «brillaban» pegados sobre una interfaz oscura; pasan a cristal oscuro con icono claro */
+html[data-sv-mode="dark"] {
+  --pl-ctl-bg: rgba(26, 26, 32, .6); --pl-ctl-ink: #fff; --pl-ctl-blur: blur(14px) saturate(1.4); --pl-ctl-shadow: 0 0 0 1px rgba(255, 255, 255, .12);
+  --pl-chip: rgba(10, 10, 14, .5);
+}
+
+/* ---------- La tarjeta: el medio, sin marco ---------- */
+.post.pl-card, .post.pl-text { width: calc(100% - 28px); margin: 0 14px 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.post.pl-card .nu-media { position: relative; border-radius: var(--pl-radius); overflow: hidden; background: var(--nu-sunk, #eee); }
+.post.pl-card .nu-media .post-grid { aspect-ratio: 6 / 7; border-radius: 0; gap: 0; }
+.post.pl-card .nu-count { display: none; }
+
+/* ---------- Cabecera: píldora (avatar + usuario + lugar) y círculos blancos ---------- */
+.post.pl-card > .nu-media > .post-header { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 0; margin: 0; pointer-events: none; }
+.pl-chip { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 66%; height: 42px; padding: 4px 16px 4px 4px; border-radius: 21px; pointer-events: auto;
+  background: var(--pl-chip); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+.pl-chip .post-avatar { flex: none; width: 34px; height: 34px; border: 0; box-shadow: none; }
+.pl-chip .post-userinfo { min-width: 0; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; max-width: none; }
+/* (especificidad alta a propósito: neutral.css pinta .post.has-media .post-username con el color del tema y en los temas claros quedaba oscuro sobre el cristal oscuro) */
+.post.pl-card .pl-chip .post-username { color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post.pl-card .pl-chip .post-meta { color: rgba(255, 255, 255, .8); font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.post.pl-card, .post.pl-text) .post-header .post-action.save,
+:is(.post.pl-card, .post.pl-text) .post-header .post-options {
+  flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; margin: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--pl-ctl-bg); color: var(--pl-ctl-ink); -webkit-backdrop-filter: var(--pl-ctl-blur); backdrop-filter: var(--pl-ctl-blur); box-shadow: var(--pl-ctl-shadow); pointer-events: auto;
+}
+:is(.post.pl-card, .post.pl-text) .post-header .post-action.save { margin-left: auto; }
+:is(.post.pl-card, .post.pl-text) .post-header .post-action.save svg { width: 18px; height: 18px; stroke: var(--pl-ctl-ink); fill: none; stroke-width: 1.9; }
+:is(.post.pl-card, .post.pl-text) .post-header .post-action.save.active svg { fill: var(--pl-ctl-ink); }
+:is(.post.pl-card, .post.pl-text) .post-header .post-options svg { width: 18px; height: 18px; fill: var(--pl-ctl-ink); }
+
+/* ---------- Acciones: comentar y compartir a la izquierda; el «latido» a la derecha ---------- */
+.post.pl-card > .nu-media > .post-actions { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 0; margin: 0; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action {
+  height: 40px; min-width: 40px; padding: 0; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--pl-ctl-bg); color: var(--pl-ctl-ink); -webkit-backdrop-filter: var(--pl-ctl-blur); backdrop-filter: var(--pl-ctl-blur); box-shadow: var(--pl-ctl-shadow);
+}
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action svg { width: 19px; height: 19px; stroke: var(--pl-ctl-ink); fill: none; stroke-width: 1.8; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action span { display: none; color: var(--pl-ctl-ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.pl-has { padding: 0 14px; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.pl-has span.like-count,
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.pl-has span.comment-count { display: inline; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.comment { order: 1; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.share { order: 2; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like { order: 3; margin-left: auto; min-width: 64px; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like svg { stroke: var(--pl-heart); }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like.active svg,
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like.liked svg { fill: var(--pl-heart); stroke: var(--pl-heart); animation: pl-beat .62s ease-out; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action:active { transform: scale(.92); }
+@keyframes pl-beat { 0%, 100% { transform: scale(1); } 16% { transform: scale(1.28); } 30% { transform: scale(1); } 44% { transform: scale(1.18); } 60% { transform: scale(1); } }
+/* Puntos del carrusel: en el hueco libre del centro, a la altura de los botones */
+.post.pl-card .nu-dots { position: absolute; left: 0; right: 0; bottom: 28px; z-index: 4; padding: 0; pointer-events: none; }
+.post.pl-card .nu-dots i { background: rgba(255, 255, 255, .55); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.post.pl-card .nu-dots i.on { background: #fff; }
+
+/* ---------- Pie: una descripción discreta y la hora; nada más ---------- */
+.post.pl-card .post-caption, .post.pl-text .post-caption { padding: 9px 8px 0; font-size: 13.5px; line-height: 1.4; color: var(--nu-ink);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.post.pl-card .post-caption b { margin-right: 5px; font-weight: 700; }
+.post.pl-card .nu-comments-link, .post.pl-text .nu-comments-link { display: none; }   /* el botón de comentar ya está en la foto */
+:is(.post.pl-card, .post.pl-text) .post-time { display: block; padding: 4px 8px 0; font-size: 11.5px; color: var(--nu-sub); opacity: .9; }
+
+/* ---------- Solo texto: tarjeta con el tono del autor (paleta curada en 17-neutral.js: sin amarillos-verdosos que ensucian) ---------- */
+.post.pl-text { padding: 14px; border-radius: var(--pl-radius); background: hsl(var(--pl-h, 260) 88% 94%); color: #17171c; }
+.post.pl-text .post-header { position: static; display: flex; align-items: center; gap: 8px; padding: 0 0 12px; margin: 0; }
+.post.pl-text .pl-chip { background: rgba(0, 0, 0, .06); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.post.pl-text .pl-chip .post-username { color: #17171c; }
+.post.pl-text .pl-chip .post-meta { color: rgba(23, 23, 28, .62); }
+.post.pl-text .post-text-thread { padding: 4px 2px 16px; color: #17171c; font-size: 20px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.post.pl-text .post-actions { display: flex; align-items: center; gap: 8px; padding: 0; margin: 0; }
+.post.pl-text .post-time { padding: 10px 2px 0; color: rgba(23, 23, 28, .6); }
+html[data-sv-mode="dark"] .post.pl-text { background: linear-gradient(160deg, hsl(var(--pl-h, 260) 46% 24%), hsl(var(--pl-h, 260) 52% 14%)); color: #fff; }
+html[data-sv-mode="dark"] .post.pl-text .pl-chip { background: rgba(255, 255, 255, .13); }
+html[data-sv-mode="dark"] .post.pl-text .pl-chip .post-username, html[data-sv-mode="dark"] .post.pl-text .post-text-thread { color: #fff; }
+html[data-sv-mode="dark"] .post.pl-text .pl-chip .post-meta, html[data-sv-mode="dark"] .post.pl-text .post-time { color: rgba(255, 255, 255, .7); }
+
+/* Feed de comunidades: sin sangrado lateral */
+.cm-posts .post.pl-card, .cm-posts .post.pl-text { margin-left: 0; margin-right: 0; width: 100%; }
+
+/* ---------- Perfil: cuadrícula de 2 columnas escalonadas con esquinas grandes (v48, como la referencia) ----------
+   Filas de 1 px y cada tesela ocupa su alto en filas: así cada una cae en la columna más corta (orden cronológico de
+   izquierda a derecha, sin columnas CSS que lo desordenan). El alto va en px a propósito: las teselas son fondos «cover». */
+.pf-posts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1px; grid-auto-flow: dense; gap: 0 10px; padding: 14px !important; }
+.pf-post-item { grid-column: auto !important; grid-row: span 230; margin: 0 0 10px; border-radius: 26px; }
+.pf-post-item:nth-child(4n + 1) { grid-row: span 262; }
+.pf-post-item:nth-child(4n + 2) { grid-row: span 214; }
+.pf-post-item:nth-child(4n + 3) { grid-row: span 238; }
+.pf-post-item:nth-child(4n) { grid-row: span 270; }
+/* Teselas de solo texto: tinte pastel (como los pulsos de texto del feed), nunca negro puro: en el tema oscuro desaparecía contra el fondo */
+.pf-post-item.is-text { --h: 18; padding: 18px; align-items: flex-start; background: color-mix(in srgb, hsl(var(--h) 80% 55%) 18%, var(--nu-bg, #fff)); color: var(--nu-ink, #111); }
+.pf-post-item.is-text:nth-child(4n + 2) { --h: 150; }
+.pf-post-item.is-text:nth-child(4n + 3) { --h: 215; }
+.pf-post-item.is-text:nth-child(4n) { --h: 295; }
+.pf-post-item.is-text .pf-post-text-preview { font-size: 14.5px; line-height: 1.4; font-weight: 700; -webkit-line-clamp: 9; }
+
+/* ---------- Navegación por gestos (34-swipe-nav.js): la pantalla entra desde el lado del que se desliza ---------- */
+@keyframes sw-in-r { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: none; } }
+@keyframes sw-in-l { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
+.sw-in-from-right { animation: sw-in-r .26s cubic-bezier(.22, 1, .36, 1) both; }
+.sw-in-from-left { animation: sw-in-l .26s cubic-bezier(.22, 1, .36, 1) both; }

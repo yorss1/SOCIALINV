@@ -1,0 +1,132 @@
+/* =====================================================
+   v50 · REELS — propuesta de diseño «más ordenada y con más espacio» (sustituye al diseño de la v49)
+   Qué cambió respecto a la v49:
+   · DOCK (barra de pestañas): vuelve a medir LO MISMO que en Inicio, Descubrir y Mensajes (60 px de alto, mismo ancho, mismo margen,
+     mismos iconos y etiqueta del activo). Antes en Reels era una versión fina de 44 px que rompía la proporción entre pantallas.
+     Solo cambia el COLOR (cristal oscuro, porque va sobre vídeo); nunca el tamaño.
+   · FONDO: la copia desenfocada del vídeo ya no se oscurece con `brightness`; ahora lleva una malla negra plana al 30 %
+     (.reel-item::before) y el vídeo de frente queda encima.
+   · DEGRADADO superior negro (más alto que antes) para que las pestañas se lean sobre cualquier vídeo.
+   · ARRIBA solo van las pestañas «Amigos | General». El usuario y su foto bajan junto a la descripción (lo que describen).
+     Ya no hay botón «+» arriba (el dock ya tiene el suyo) ni botón de sonido fijo (aparece al pausar, ver .reel-hud).
+   · No hay botón «Seguir» ni barra de progreso visibles: se sigue con un gesto y se busca deslizando (35-reels-gestos.js).
+   · Pantalla completa (.reel-fs): sin botones, como Instagram.
+   Reparto vertical (390×844, de abajo a arriba): dock 60 + 10 · hueco 16 · fila de acciones 46 · hueco 14 · usuario + descripción.
+   Se carga después de redesign.css/pulso.css y antes de lite.css.
+   ===================================================== */
+:root { --rl-sb: env(safe-area-inset-bottom, 0px); --rl-st: env(safe-area-inset-top, 0px); }
+.reel-item { content-visibility: auto; contain-intrinsic-size: 100vw 100dvh; touch-action: pan-y; }   /* pan-y: el navegador no hace zoom con el pellizco (es el gesto de pantalla completa) y los gestos horizontales son nuestros */
+.reels-scroll { touch-action: pan-y; }
+
+/* ---------- Fondo: copia desenfocada + malla negra al 30 % ---------- */
+.reel-media-bg { filter: blur(30px) saturate(1.15); transform: scale(1.12); z-index: 0; }
+.reel-item::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(0, 0, 0, .3); pointer-events: none; }   /* la «malla» */
+
+/* ---------- Degradados: arriba negro (pestañas), abajo corto (texto sobre el dock) ---------- */
+.reel-ui-layer::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: min(36%, 300px); background: linear-gradient(to top, rgba(0, 0, 0, .62), rgba(0, 0, 0, .26) 55%, transparent); pointer-events: none; transition: opacity .25s ease; }
+.reel-ui-layer::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(190px + var(--rl-st)); background: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .74) 26%, rgba(0, 0, 0, .3) 62%, transparent); pointer-events: none; transition: opacity .25s ease; }
+
+/* ---------- Arriba: SOLO las pestañas «Amigos | General» ---------- */
+.reel-top-bar-container { top: calc(12px + var(--rl-st)); left: 16px; right: 16px; z-index: 12; justify-content: space-between; align-items: center; gap: 10px; transition: opacity .25s ease; }
+.reel-ui-layer .reel-top-bar { height: 40px; width: auto; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; display: flex; align-items: center; }
+.reel-ui-layer .reel-top-bar-center { position: static; display: flex; align-items: center; gap: 12px; }
+.reel-ui-layer .reel-top-bar-center span { position: relative; padding: 8px 2px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: rgba(255, 255, 255, .62); text-shadow: 0 1px 6px rgba(0, 0, 0, .5); cursor: pointer; }
+.reel-ui-layer .reel-top-bar-center span.sel { color: #fff; }
+.reel-ui-layer .reel-top-bar-center .reel-tab-sep { display: block; width: 1.5px; height: 15px; border-radius: 2px; background: rgba(255, 255, 255, .55); }
+
+/* ---------- Usuario + descripción (abajo a la izquierda, sobre la fila de acciones) ---------- */
+.reel-ui-layer .reel-meta { position: absolute; left: 16px; right: 16px; bottom: calc(146px + var(--rl-sb)); z-index: 11; display: flex; flex-direction: column; gap: 6px; pointer-events: none; transition: opacity .25s ease; }
+.reel-meta-row { display: flex; align-items: center; gap: 10px; min-height: 38px; min-width: 0; pointer-events: none; }   /* v57: foto + usuario (+ borrar) ARRIBA a la derecha, en la fila de «Amigos | General» */
+.reel-ui-layer .reel-top-bar-left { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; pointer-events: auto; }
+.reel-ui-layer .reel-top-bar-left::before { content: ""; position: absolute; inset: -6px -8px; }   /* zona táctil */
+.reel-av { position: relative; flex: none; width: 38px; height: 38px; }
+.reel-ui-layer .reel-circle-ft { width: 38px; height: 38px; border: 2px solid rgba(255, 255, 255, .95); box-sizing: border-box; }
+/* marca de «ya la sigues»: una palomita verde sobre la foto (no hay botón, pero sí debe verse el estado) */
+.reel-av-check { position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; background: #22c55e; border: 2px solid #000; box-sizing: border-box; display: none; place-items: center; }
+.reel-av-check svg { width: 11px; height: 11px; }
+.reel-item[data-following="1"] .reel-av-check { display: grid; }
+.reel-ui-layer .reel-top-username { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 15px; font-weight: 750; text-shadow: 0 1px 5px rgba(0, 0, 0, .6); }
+.reel-ui-layer .reel-delete-btn { position: relative; flex: none; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; pointer-events: auto; touch-action: manipulation;
+  display: grid; place-items: center; background: rgba(22, 22, 28, .5); border: 1px solid rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.reel-ui-layer .reel-delete-btn::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.reel-ui-layer .reel-delete-btn svg { width: 17px; height: 17px; }
+.reel-item .reel-info { display: block; position: static; pointer-events: none; }
+.reel-item .reel-info .user { display: none; }
+.reel-item .reel-info .desc { max-width: 100%; color: #fff; font-size: 14px; line-height: 1.4; text-shadow: 0 1px 4px rgba(0, 0, 0, .65); cursor: pointer; pointer-events: auto;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.reel-item.reel-desc-open .reel-info .desc { -webkit-line-clamp: 6; }
+.reel-item .reel-info .desc:empty { display: none; }
+
+/* ---------- Fila de acciones: guardar · comentar · LIKE · compartir · repostear (like en el eje, simétrico, zona del pulgar) ---------- */
+.reel-ui-layer .reel-right-column {
+  position: absolute; left: 14px; right: 14px; width: auto; bottom: calc(86px + var(--rl-sb));
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; pointer-events: none; transition: opacity .25s ease;
+}
+.reel-ui-layer .reel-right-column > *, .reel-ui-layer .reel-black-capsule > * { pointer-events: auto; touch-action: manipulation; }
+.reel-ui-layer .reel-black-capsule { display: contents; }
+.reel-ui-layer .reel-black-capsule > .reel-action-item:last-child { display: none; }   /* el disco de audio era decorativo */
+.reel-ui-layer .reel-right-column .reel-action-item, .reel-ui-layer .reel-floating-action {
+  position: relative; flex: none; margin: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px;
+  background: rgba(22, 22, 28, .52); border: 1px solid rgba(255, 255, 255, .15); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  transition: transform .12s ease, background .2s ease;
+}
+.reel-ui-layer .reel-right-column .reel-action-item::before, .reel-ui-layer .reel-floating-action::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; }   /* zona táctil: +3 px reales por lado → 46–52 px */
+.reel-ui-layer .reel-right-column .reel-action-item:active, .reel-ui-layer .reel-floating-action:active { transform: scale(.9); }
+.reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 44px; height: 44px; border-radius: 22px; }
+.reel-ui-layer .reel-floating-action { width: 80px; min-width: 80px; height: 48px; padding: 0; border-radius: 24px; background: rgba(22, 22, 28, .62); border-color: rgba(255, 255, 255, .2); }
+.reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 40px; height: 40px; border-radius: 20px; }
+.reel-ui-layer .reel-save-btn { order: 1; } .reel-ui-layer .comment-btn { order: 2; } .reel-ui-layer .reel-floating-action { order: 3; }
+.reel-ui-layer .share-pin-btn { order: 4; } .reel-ui-layer .reel-repost-btn { order: 5; }
+.reel-ui-layer .reel-right-column .reel-action-item svg { width: 22px; height: 22px; }
+.reel-ui-layer .reel-save-btn svg, .reel-ui-layer .reel-repost-btn svg { width: 20px; height: 20px; }
+.reel-ui-layer .reel-floating-action svg { width: 26px; height: 26px; stroke: #ff3d71; stroke-width: 2.3; fill: none; }
+.reel-ui-layer .reel-floating-action.liked svg, .reel-ui-layer .reel-floating-action.active svg { fill: #ff3d71; }
+/* números: solo si hay algo que contar. El del like va dentro de su píldora; los demás son una INSIGNIA que no cambia el ancho de la fila */
+.reel-ui-layer .reel-floating-action-text { display: none; margin: 0; color: #fff; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.reel-ui-layer .reel-floating-action.reel-has .like-count { display: inline; }
+.reel-ui-layer .reel-right-column .reel-action-item .reel-action-text { display: none; position: absolute; top: -6px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; margin: 0; border-radius: 9px; background: #fff; color: #17171c; font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.reel-ui-layer .reel-right-column .reel-action-item.reel-has .reel-action-text { display: block; }
+@media (max-width: 359px) {   /* pantallas estrechas: la fila se compacta pero sigue cabiendo entera y con las zonas táctiles sin solaparse */
+  .reel-ui-layer .reel-right-column { left: 8px; right: 8px; gap: 6px; }
+  .reel-ui-layer .comment-btn, .reel-ui-layer .share-pin-btn { width: 40px; height: 40px; }
+  .reel-ui-layer .reel-floating-action { width: 70px; min-width: 70px; height: 44px; }
+  .reel-ui-layer .reel-save-btn, .reel-ui-layer .reel-repost-btn { width: 36px; height: 36px; }
+  .reel-ui-layer .reel-top-bar-center { gap: 8px; }
+}
+
+/* ---------- HUD de pausa: el botón de sonido aparece al PAUSAR y se esconde solo (para capturas limpias) ---------- */
+.reel-ui-layer .reel-hud { position: absolute; inset: 0; z-index: 13; display: grid; place-content: center; justify-items: center; gap: 10px; pointer-events: none; }
+.reel-ui-layer .reel-hud .reel-circle-btn { position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; pointer-events: none;
+  background: rgba(22, 22, 28, .58); border: 1px solid rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  opacity: 0; visibility: hidden; transform: scale(.82); transition: opacity .22s ease, transform .22s ease, visibility 0s linear .22s; }
+.reel-ui-layer .reel-hud .reel-circle-btn::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.reel-ui-layer .reel-hud .reel-circle-btn svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.reel-item.reel-hud-on .reel-hud .reel-circle-btn, #reelsView.sound-blocked .reel-item.reel-playing .reel-hud .reel-circle-btn { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
+.reel-sound-btn .snd-off, #reelsView[data-sound="off"] .reel-sound-btn .snd-on, #reelsView.sound-blocked .reel-sound-btn .snd-on { display: none; }
+#reelsView[data-sound="off"] .reel-sound-btn .snd-off, #reelsView.sound-blocked .reel-sound-btn .snd-off { display: block; }
+/* si el navegador bloquea el sonido: el botón late y dice qué hacer (se queda hasta el primer toque, que ya lo activa) */
+.reel-hud-hint { display: none; padding: 6px 12px; border-radius: 12px; background: rgba(0, 0, 0, .74); color: #fff; font-size: 12.5px; font-weight: 700; pointer-events: none; }
+#reelsView.sound-blocked .reel-item.reel-playing .reel-hud-hint { display: block; }
+#reelsView.sound-blocked .reel-item.reel-playing .reel-sound-btn { animation: rl-attn 1.5s ease-in-out infinite; }
+@keyframes rl-attn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* ---------- Pantalla completa: sin botones (pellizco hacia afuera; hacia adentro vuelve) ---------- */
+#reelsView.reel-fs .reel-top-bar-container, #reelsView.reel-fs .reel-meta, #reelsView.reel-fs .reel-right-column { opacity: 0; pointer-events: none; }
+#reelsView.reel-fs .reel-top-bar-container *, #reelsView.reel-fs .reel-meta *, #reelsView.reel-fs .reel-right-column * { pointer-events: none !important; }
+#reelsView.reel-fs .reel-ui-layer::before, #reelsView.reel-fs .reel-ui-layer::after { opacity: 0; }
+html.rg-fs .navbar { opacity: 0; pointer-events: none; transform: translate(-50%, 140%); }
+.navbar { transition: opacity .25s ease, transform .3s ease; }
+
+/* ---------- Barra de pestañas (dock): MISMO TAMAÑO que en Inicio, Descubrir y Mensajes; en Reels solo cambia el color (cristal oscuro sobre el vídeo) ---------- */
+html[data-sv-view="reels"] .navbar {
+  background: rgba(14, 14, 20, .62); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  border-color: rgba(255, 255, 255, .14); box-shadow: 0 10px 28px -14px rgba(0, 0, 0, .6);
+}
+html[data-sv-view="reels"] .navbar .nav-icon { color: rgba(255, 255, 255, .82); }
+html[data-sv-view="reels"] .navbar .nav-icon.active { background: rgba(255, 255, 255, .95); color: #14141c; }
+html[data-sv-view="reels"] .navbar .nav-create { color: #fff; border-color: rgba(255, 255, 255, .85); }
+html.lite[data-sv-view="reels"] .navbar { background-color: rgba(14, 14, 20, .86); }   /* modo ligero (sin desenfoque): oscuro y algo más opaco para que los iconos se lean */
+
+/* ---------- Hoja de comentarios (se abre desde Reels): scroll sin «encadenar» con el reel de detrás ---------- */
+.cd-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+body:has(.comments-drawer.open) .reels-scroll { overflow-y: hidden; }   /* mientras comentas, el reel de fondo no se mueve */

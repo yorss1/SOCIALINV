@@ -1,0 +1,13 @@
+/* Modo ligero (html.lite): sin desenfoques, sombras ni animaciones. Se carga la última para ganar a las demás. */
+html.lite *, html.lite *::before, html.lite *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important;
+  box-shadow: none !important; text-shadow: none !important;
+  animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important;
+  scroll-behavior: auto !important;
+}
+html.lite .stories-bar, html.lite .navbar { background-color: var(--bg, #fff); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; }
+}
+/* Pantallas que se pintan solo cuando se ven (ahorra memoria en el feed) */
+.post { content-visibility: auto; contain-intrinsic-size: 1px 520px; }
