@@ -659,6 +659,22 @@
       need(); const ch = sb.channel('calls-' + myId).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_signals', filter: 'to_id=eq.' + myId }, (p) => cb(p.new)).subscribe();
       return () => sb.removeChannel(ch);
     },
+    /* ---- v79 · SALAS de videollamada para varias personas (migracion39.sql). Todo cambio pasa por funciones del servidor ---- */
+    async createRoom(title, video, max) { need(); return run(sb.rpc('create_room', { p_title: title || null, p_video: video !== false, p_max: max || 4 })); },
+    async peekRoom(token) { need(); return run(sb.rpc('peek_room', { p_token: token })); },
+    async joinRoom(token) { need(); return run(sb.rpc('join_room', { p_token: token })); },
+    async roomState(id) { need(); return run(sb.rpc('room_state', { p_room: id })); },
+    async leaveRoom(id) { need(); return run(sb.rpc('leave_room', { p_room: id })); },
+    async roomAdmin(id, action, userId) { need(); return run(sb.rpc('room_admin', { p_room: id, p_action: action, p_user: userId || null })); },
+    async roomSignal(roomId, toId, kind, payload) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('room_signals').insert({ room_id: roomId, from_id: u.id, to_id: toId, kind, payload: payload || null })); },
+    async roomSignalsSince(roomId, afterId) { need(); const u = (await sb.auth.getUser()).data.user; const since = new Date(Date.now() - 60000).toISOString(); return run(sb.from('room_signals').select('*').eq('room_id', roomId).eq('to_id', u.id).gt('id', afterId || 0).gt('created_at', since).order('id', { ascending: true }).limit(200)); },
+    subscribeRoom(roomId, myId, onSignal, onMembers) {
+      need(); const ch = sb.channel('room-' + roomId)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_signals', filter: 'to_id=eq.' + myId }, (p) => { if (p.new && p.new.room_id === roomId) onSignal(p.new); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'call_room_members', filter: 'room_id=eq.' + roomId }, () => onMembers())
+        .subscribe();
+      return () => sb.removeChannel(ch);
+    },
     subscribeNotifications(cb) {
       need();
       const ch = sb.channel('notifs').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (p) => cb(p.new)).subscribe();

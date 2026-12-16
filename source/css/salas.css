@@ -1,0 +1,79 @@
+/* ================= v79 · Salas de videollamada (diseño oficial: superficie de medios oscura, botones planos, hojas con tokens; sin degradados) ================= */
+.rm-entry svg, #chatRoomBtn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#chatRoomBtn svg { width: 22px; height: 22px; }
+.messenger-header .rm-entry { margin-right: 6px; }
+.rm-root svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Hoja (crear, invitar, unirse, opciones): papel y tinta según el tema */
+.rm-sheet { position: fixed; inset: 0; z-index: 99998; display: flex; align-items: flex-end; justify-content: center; }
+.rm-sheet[hidden] { display: none; }
+.rm-sheet-back { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.rm-sheet-card { position: relative; width: min(100%, 480px); max-height: 82%; overflow-y: auto; padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--nu-bg); color: var(--nu-ink); box-sizing: border-box; }
+.rm-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--nu-line); margin: 0 auto 12px; }
+.rm-sheet h4 { margin: 0 0 10px; font-size: 18px; font-weight: 800; text-align: center; }
+.rm-sheet h5 { margin: 16px 0 8px; font-size: 14px; font-weight: 700; color: var(--nu-sub); }
+.rm-hint { margin: 0 0 14px; text-align: center; font-size: 14px; color: var(--nu-sub); }
+.rm-sheet input[type="text"], .rm-sheet select { width: 100%; box-sizing: border-box; height: 46px; border-radius: 14px; border: 1px solid var(--nu-line); background: var(--nu-sunk); color: var(--nu-ink); padding: 0 14px; font: inherit; font-size: 15px; }
+.rm-seg { display: flex; gap: 6px; margin: 12px 0; }
+.rm-seg button { flex: 1; height: 42px; border: 0; border-radius: 21px; background: var(--nu-sunk); color: var(--nu-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.rm-seg button.on { background: var(--nu-ink); color: var(--nu-on-ink); }
+.rm-lbl { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+.rm-lbl select { width: 88px; }
+.rm-primary { width: 100%; height: 48px; border: 0; border-radius: 24px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.rm-primary:disabled { opacity: .55; }
+.rm-row { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; margin-top: 8px; border: 0; border-radius: 23px; background: var(--nu-sunk); color: var(--nu-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.rm-row.danger, .rm-opt.danger { color: var(--nu-like); }
+.rm-row svg, .rm-opt svg { width: 20px; height: 20px; }
+.rm-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0; }
+.rm-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border: 0; border-radius: 16px; background: var(--nu-sunk); color: var(--nu-ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: center; }
+.rm-link { margin: 4px 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--nu-sunk); font-size: 13px; word-break: break-all; color: var(--nu-sub); user-select: all; }
+.rm-reactstrip { display: flex; justify-content: space-between; margin-top: 10px; }
+.rm-reactstrip[hidden] { display: none; }
+.rm-reactstrip button { border: 0; background: var(--nu-sunk); border-radius: 18px; font-size: 28px; padding: 8px 12px; cursor: pointer; line-height: 1; }
+.rm-dms { display: flex; flex-direction: column; gap: 8px; max-height: 32vh; overflow-y: auto; }
+.rm-dm { display: flex; align-items: center; gap: 10px; }
+.rm-dm img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+.rm-dm span { flex: 1; font-weight: 600; font-size: 14.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-dm button { border: 0; border-radius: 16px; padding: 8px 16px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.rm-dm button:disabled { background: var(--nu-sunk); color: var(--nu-sub); }
+.rm-empty { margin: 0; font-size: 13.5px; color: var(--nu-sub); }
+.rm-join { text-align: center; }
+.rm-join-av { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; margin: 4px auto 10px; display: block; }
+/* Sala: superficie de medios siempre oscura (como historias y llamadas) */
+.rm-room { position: fixed; inset: 0; z-index: 99997; display: none; flex-direction: column; background: #000; color: #fff; padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.rm-room.open { display: flex; }
+.rm-top { display: flex; justify-content: center; padding: 4px 0 10px; transition: opacity .25s; }
+.rm-title { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.rm-title b { font-size: 17px; font-weight: 800; }
+.rm-title small { font-size: 12.5px; color: rgba(255, 255, 255, .72); }
+.rm-grid { flex: 1; min-height: 0; display: grid; gap: 8px; grid-template-columns: 1fr; grid-auto-rows: 1fr; }
+.rm-grid.n2 { grid-template-rows: 1fr 1fr; }
+.rm-grid.n3, .rm-grid.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.rm-grid.n5, .rm-grid.n6 { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); }
+.rm-grid.n3 .rm-tile:first-child { grid-column: 1 / -1; }
+.rm-tile { position: relative; overflow: hidden; border-radius: 18px; background: #1a1a1a; min-height: 0; }
+.rm-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #1a1a1a; }
+.rm-tile.camoff video { opacity: 0; }
+.rm-av { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
+.rm-tile.camoff .rm-av { display: flex; }
+.rm-av img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.rm-tile.weak::after { content: 'Conectando…'; position: absolute; top: 8px; left: 8px; padding: 4px 10px; border-radius: 12px; background: rgba(0, 0, 0, .6); font-size: 12px; font-weight: 600; }
+.rm-name { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 52px); padding: 4px 10px; border-radius: 12px; background: rgba(0, 0, 0, .55); font-size: 12.5px; font-weight: 700; }
+.rm-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-mic svg { width: 14px; height: 14px; vertical-align: -2px; stroke: #fff; }
+.rm-mic[hidden], .rm-host[hidden], .rm-kick[hidden] { display: none; }
+.rm-host { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 8px; background: #fff; color: #000; }
+.rm-kick { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.rm-kick svg { width: 18px; height: 18px; fill: #fff; }
+.rm-tile.mine video { transform: none; }
+.rm-btns { display: flex; justify-content: space-between; gap: 4px; max-width: 440px; width: 100%; margin: 12px auto 0; transition: opacity .25s, transform .25s; }
+.rm-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; border: 0; background: transparent; color: #fff; font: inherit; padding: 0; cursor: pointer; }
+.rm-btn svg { box-sizing: content-box; width: 22px; height: 22px; padding: 16px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+.rm-btn span { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .85); line-height: 1; }
+.rm-btn.off svg { background: #fff; stroke: #000; }
+.rm-btn[hidden] { display: none; }
+.rm-leave svg { background: var(--nu-like); stroke: #fff; }
+.rm-room.idle .rm-btns, .rm-room.idle .rm-top { opacity: 0; pointer-events: none; transform: translateY(6px); }
+.rm-room.alone .rm-grid { grid-auto-rows: 1fr; }
+.rm-reacts { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.rm-react { position: absolute; bottom: calc(120px + env(safe-area-inset-bottom, 0px)); font-size: 42px; line-height: 1; will-change: transform, opacity; }
+.rm-leave svg path { transform: rotate(135deg); transform-origin: 12px 12px; }

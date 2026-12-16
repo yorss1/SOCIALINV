@@ -1357,6 +1357,7 @@ document.getElementById('cspVideoOpt').addEventListener('click',()=>{closeTopNav
 document.getElementById('cspClearChat').addEventListener('click',()=>{if(activeChatUsername)conversations[activeChatUsername]=[];renderChatMessages();closeTopNavView();});
 
 /* ---- Calls ---- (v72: antes una simulación; ahora son llamadas reales por WebRTC en 39-llamadas.js) */
+window.svActiveChat=()=>activeChatUsername;   // v79: lo usan las salas para invitar a la persona del chat abierto
 function startCall(video){
   if(!activeChatUsername)return;
   if(window.svCalls)svCalls.start(activeChatUsername,video);
