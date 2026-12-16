@@ -1,0 +1,84 @@
+/* ================= v78 · Llamadas y videollamadas (diseño oficial: superficie de medios oscura + botones planos; sin degradados) =================
+   Superficie siempre oscura (como el visor de historias): botones blancos/negros, velos rgba planos y --nu-like para colgar. */
+.call-overlay { padding: calc(56px + env(safe-area-inset-top, 0px)) 18px calc(28px + env(safe-area-inset-bottom, 0px)); background: #000; color: #fff; overflow: hidden; touch-action: manipulation; }
+.call-overlay.video-call::before { background: rgba(0, 0, 0, .22); }
+.call-overlay > .call-video-bg { opacity: 1; background: #000; object-fit: cover; transition: opacity .25s; }
+.call-overlay.peer-scr > .call-video-bg { object-fit: contain; }
+.call-overlay.peer-camoff > .call-video-bg { opacity: 0; }
+.call-overlay.video-call.connected.peer-camoff .call-avatar-img, .call-overlay.video-call.incoming .call-avatar-img, .call-overlay.video-call:not(.connected) .call-avatar-img { display: block; }
+.call-avatar-img { width: 112px; height: 112px; border: 0; }
+.call-overlay-name { font-size: 26px; font-weight: 800; }
+.call-overlay-status { font-size: 15px; color: rgba(255, 255, 255, .72); min-height: 20px; }
+.call-top { gap: 8px; padding-top: 10px; transition: opacity .25s; }
+.call-overlay.video-call.connected .call-top { align-self: flex-start; align-items: flex-start; text-align: left; padding: 0 4px; }
+.call-overlay.video-call.connected .call-overlay-name { font-size: 18px; }
+.call-timer-display { font-size: 18px; letter-spacing: 0; opacity: .9; }
+.call-overlay:not(.video-call) .call-timer-display { font-size: 22px; }
+/* Avisos de la otra persona y calidad de la conexión */
+.call-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 0; }
+.call-overlay.video-call.connected .call-chips { justify-content: flex-start; }
+.call-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 14px; background: rgba(0, 0, 0, .55); font-size: 12.5px; font-weight: 600; color: #fff; }
+.call-chip svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.call-q { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.call-q i { width: 3px; border-radius: 1px; background: rgba(255, 255, 255, .3); }
+.call-q i:nth-child(1) { height: 4px; } .call-q i:nth-child(2) { height: 8px; } .call-q i:nth-child(3) { height: 12px; }
+.call-q.q1 i:nth-child(1), .call-q.q2 i:nth-child(-n+2), .call-q.q3 i { background: #fff; }
+.call-q.q1 i:nth-child(1) { background: var(--nu-like); }
+/* Tu cámara (PiP): se arrastra a cualquier esquina y al tocarla se intercambia con la otra persona */
+.call-self-preview { top: auto; right: auto; left: auto; width: 96px; height: 136px; border-radius: 16px; border: 2px solid rgba(255, 255, 255, .85); box-shadow: none; z-index: 3; touch-action: none; transition: left .22s cubic-bezier(.2, .9, .25, 1), top .22s cubic-bezier(.2, .9, .25, 1), width .2s, height .2s; }
+.call-self-preview.pip-tr { right: 14px; top: calc(64px + env(safe-area-inset-top, 0px)); }
+.call-self-preview.pip-tl { left: 14px; top: calc(64px + env(safe-area-inset-top, 0px)); }
+.call-self-preview.pip-br { right: 14px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+.call-self-preview.pip-bl { left: 14px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+.call-self-preview.dragging { transition: none; }
+.call-overlay:not(.video-call) .call-self-preview { display: none; }
+.call-self-video.off { opacity: .15; }
+/* Botones: planos y con rótulo. Activado/silenciado = blanco con icono negro (tinta sobre fondo oscuro) */
+.call-btns { width: 100%; max-width: 440px; justify-content: space-between; gap: 6px; transition: opacity .25s, transform .25s; }
+.call-btn { flex-direction: column; gap: 6px; width: 62px; height: auto; border-radius: 0; background: transparent !important; color: #fff; font: inherit; padding: 0; }
+.call-btn svg { box-sizing: content-box; width: 22px; height: 22px; padding: 17px; border-radius: 50%; background: rgba(255, 255, 255, .16); stroke: #fff; transition: background .15s, stroke .15s; }
+.call-btn span { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .85); line-height: 1; }
+.call-btn.muted svg, .call-btn.on svg { background: #fff; stroke: #000; }
+.call-btn.muted svg *, .call-btn.on svg * { stroke: #000; }
+.call-btn.end-call svg { background: var(--nu-like); transform: none; }
+.call-btn.end-call svg path { transform: rotate(135deg); transform-origin: 12px 12px; }
+.call-btn.end-call svg * { stroke: #fff; }
+.call-overlay.video-call .call-btn { width: 62px; height: auto; }
+.call-overlay.idle .call-btns, .call-overlay.idle .call-top { opacity: 0; pointer-events: none; transform: translateY(8px); }
+.call-overlay.idle .call-self-preview { opacity: .9; }
+/* Llamada entrante */
+.call-inc { gap: 56px; align-items: flex-start; }
+.call-inc .call-btn svg { padding: 20px; }
+.call-btn.accept svg { background: #fff; stroke: #000; }
+.call-btn.accept svg * { stroke: #000; }
+.call-btn.end-call small, .call-btn.accept small, .call-inc-col small { font-size: 12.5px; color: rgba(255, 255, 255, .85); }
+.call-quick { position: absolute; left: 0; right: 0; bottom: calc(190px + env(safe-area-inset-bottom, 0px)); display: none; flex-direction: column; align-items: center; gap: 8px; padding: 0 18px; }
+.call-overlay.incoming .call-quick { display: flex; }
+.call-quick > button { border: 0; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 20px; cursor: pointer; }
+.call-quick-list { display: none; flex-direction: column; gap: 8px; width: min(100%, 360px); }
+.call-quick.open .call-quick-list { display: flex; }
+.call-quick-list button { border: 0; background: #fff; color: #000; font: inherit; font-size: 14.5px; font-weight: 600; padding: 12px 16px; border-radius: 16px; cursor: pointer; text-align: left; }
+/* Hoja «Más» */
+.call-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: none; flex-direction: column; gap: 14px; padding: 14px 16px calc(22px + env(safe-area-inset-bottom, 0px)); background: #000; border-radius: 24px 24px 0 0; max-height: 70%; overflow-y: auto; }
+.call-sheet-back { position: absolute; inset: 0; z-index: 5; display: none; background: rgba(0, 0, 0, .35); }
+.call-overlay.sheet-open .call-sheet { display: flex; }
+.call-overlay.sheet-open .call-sheet-back { display: block; }
+.call-sheet h4 { margin: 0; text-align: center; font-size: 15px; font-weight: 700; }
+.call-sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .35); margin: 0 auto; }
+.call-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
+.call-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; border: 0; background: transparent; color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; padding: 0; cursor: pointer; text-align: center; }
+.call-opt svg { box-sizing: content-box; width: 22px; height: 22px; padding: 16px; border-radius: 50%; background: rgba(255, 255, 255, .16); stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.call-opt.on svg { background: #fff; stroke: #000; }
+.call-opt[hidden], .call-overlay:not(.video-call) .vid-only { display: none; }
+.call-pane[hidden] { display: none; }
+.call-filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.call-filters::-webkit-scrollbar { display: none; }
+.call-filters button, .call-reactstrip button { flex: 0 0 auto; border: 0; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; padding: 10px 16px; border-radius: 20px; cursor: pointer; }
+.call-filters button.on { background: #fff; color: #000; }
+.call-reactstrip { display: flex; justify-content: space-between; gap: 6px; }
+.call-reactstrip button { font-size: 28px; padding: 8px 12px; line-height: 1; }
+.call-back { align-self: flex-start; border: 0; background: transparent; color: rgba(255, 255, 255, .85); font: inherit; font-size: 14px; cursor: pointer; padding: 0; }
+/* Reacciones que suben */
+.call-reacts { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.call-react-float { position: absolute; bottom: calc(140px + env(safe-area-inset-bottom, 0px)); font-size: 44px; line-height: 1; will-change: transform, opacity; }
+html.lite .call-overlay.idle .call-btns { transition: none; }
