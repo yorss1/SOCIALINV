@@ -112,7 +112,7 @@
       '<button type="button" class="call-opt" id="callScreenBtn">' + ICON.screen + 'Compartir pantalla</button>' +
       '<button type="button" class="call-opt on" id="callNoiseBtn">' + ICON.noise + 'Reducir ruido</button>' +
       '<button type="button" class="call-opt vid-only" id="callSaverBtn">' + ICON.saver + 'Ahorro de datos</button></div></div>' +
-      '<div class="call-pane" data-pane="fx" hidden><button type="button" class="call-back">‹ Volver</button><h4>Efectos de tu cámara</h4><div class="call-filters" id="callFilters"></div></div>' +
+      '<div class="call-pane" data-pane="fx" hidden><button type="button" class="call-back">‹ Volver</button><h4>Efectos de tu cámara</h4><div class="call-filters" id="callFilters"></div><h5 class="call-sub">Caras y personajes</h5><div id="callAR"></div></div>' +
       '<div class="call-pane" data-pane="react" hidden><button type="button" class="call-back">‹ Volver</button><h4>Reacciones</h4><div class="call-reactstrip" id="callReactStrip"></div></div>';
     ov.appendChild(ui.sheet);
     ui.fx = $('callFxBtn'); ui.flip = $('callFlipBtn'); ui.screen = $('callScreenBtn'); ui.noise = $('callNoiseBtn'); ui.saver = $('callSaverBtn'); ui.reactBtn = $('callReactBtn');
@@ -151,7 +151,10 @@
     ov.addEventListener('pointerdown', () => { ui.wasIdle = ov.classList.contains('idle'); touch(); }, true);
     ui.remoteV.addEventListener('click', () => { if (!ui.wasIdle && call && call.state === 'connected' && call.video && !ov.classList.contains('sheet-open')) { ov.classList.add('idle'); clearTimeout(idleT); } });   // un toque con los controles visibles los esconde; con ellos ocultos, los muestra
   }
-  function pane(n) { ui.sheet.querySelectorAll('.call-pane').forEach((p) => { p.hidden = p.dataset.pane !== n; }); if (n === 'fx') paintFilters(); }
+  function pane(n) {
+    ui.sheet.querySelectorAll('.call-pane').forEach((p) => { p.hidden = p.dataset.pane !== n; });
+    if (n === 'fx') { paintFilters(); if (window.svAR) svAR.mountPicker($('callAR'), { dark: true, current: () => (call && call.fx ? call.fx.id : ''), onPick: setFx, track: () => (call ? call.rawTrack : null) }); }
+  }
   function sheet(open) { ov.classList.toggle('sheet-open', open); ui.more.setAttribute('aria-expanded', open ? 'true' : 'false'); ui.more.classList.toggle('on', open); if (open) { pane('menu'); ov.classList.remove('idle'); clearTimeout(idleT); } else touch(); }
   function touch() { ov.classList.remove('idle'); clearTimeout(idleT); if (call && call.state === 'connected' && call.video && !ov.classList.contains('sheet-open')) idleT = setTimeout(() => ov.classList.add('idle'), 5000); }
   function showUi() {
@@ -168,7 +171,7 @@
     ui.mute.classList.toggle('muted', !!c.muted); setIcon(ui.mute, c.muted ? ICON.micOff : ICON.mic, c.muted ? 'Activar' : 'Micrófono');
     ui.cam.classList.toggle('muted', !camOn); setIcon(ui.cam, camOn ? ICON.cam : ICON.camOff, camOn ? 'Cámara' : (hasVideoTrack(c) ? 'Activar' : 'Cámara'));
     ui.self.classList.toggle('off', !!c.camOff); ui.noise.classList.toggle('on', c.ns !== false); ui.saver.classList.toggle('on', !!c.saver); ui.screen.classList.toggle('on', !!c.scr);
-    ui.fx.classList.toggle('on', !!c.filter && c.filter !== 'none');
+    ui.fx.classList.toggle('on', (!!c.filter && c.filter !== 'none') || !!c.fx);
   }
   function paintFilters() { ui.sheet.querySelectorAll('#callFilters button').forEach((b) => b.classList.toggle('on', b.dataset.f === ((call && call.filter) || 'none'))); }
   function paintChips() {
@@ -228,34 +231,31 @@
     try {
       const next = c.facing === 'user' ? 'environment' : 'user', s = await navigator.mediaDevices.getUserMedia({ video: vConstraints(next) }), nt = s.getVideoTracks()[0], old = c.rawTrack;
       c.rawTrack = nt; c.facing = next;
-      if (c.pipe) c.pipe.v.srcObject = new MediaStream([nt]); else await swapSendTrack(c, nt);
+      if (c.pipe) c.pipe.setSource(nt); else await swapSendTrack(c, nt);
       if (old) old.stop(); showSelf(c); sheet(false);
     } catch (e) { toast('No se pudo cambiar de cámara'); }
     c.flipping = false;
   }
-  /* Filtros: la cámara se dibuja en un canvas con ctx.filter y su captureStream es lo que se envía (la otra persona también lo ve) */
-  function startPipe(c, css) {
-    if (!c.rawTrack) return false;
-    if (c.pipe) { c.pipe.css = css; return true; }
-    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = new MediaStream([c.rawTrack]); v.play().catch(() => {});
-    const cv = document.createElement('canvas'), st = c.rawTrack.getSettings(), lim = isLite() ? 640 : 960, k = Math.min(1, lim / Math.max(st.width || 720, st.height || 1280));
-    cv.width = Math.round((st.width || 720) * k); cv.height = Math.round((st.height || 1280) * k);
-    const g = cv.getContext('2d'), out = cv.captureStream(isLite() ? 18 : 24).getVideoTracks()[0], p = c.pipe = { v, cv, g, out, css };
-    p.t = setInterval(() => {
-      if (v.readyState < 2 || !v.videoWidth) return; const w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      g.filter = p.css || 'none'; g.drawImage(v, 0, 0, cv.width, cv.height);
-    }, 1000 / (isLite() ? 18 : 24));
-    swapSendTrack(c, out); return true;
+  /* Filtros de color y efectos de cara: svAR.Processor (45-efectos-ar.js) dibuja la cámara + el efecto en un canvas; su captureStream es lo que se envía,
+     así la otra persona también lo ve. Sin efecto ni filtro la tubería se apaga y vuelve la cámara original. */
+  function applyProc(c) {
+    const css = (FILTERS.find((x) => x[0] === c.filter) || FILTERS[0])[2], fx = c.fx || null;
+    if (!css && !fx) { stopPipe(c, true); return; }
+    if (!c.rawTrack || !window.svAR) return;
+    if (!c.pipe) { c.pipe = new svAR.Processor(c.rawTrack, { lite: isLite(), css }); swapSendTrack(c, c.pipe.out); }
+    c.pipe.setCss(css); c.pipe.setEffect(fx);
   }
   function stopPipe(c, restore) {
-    const p = c && c.pipe; if (!p) return; clearInterval(p.t); c.pipe = null; try { p.out.stop(); } catch (e) { /* ya parada */ } p.v.srcObject = null;
+    const p = c && c.pipe; if (!p) return; c.pipe = null; p.stop();
     if (restore && c.rawTrack && !c.scr) swapSendTrack(c, c.rawTrack);
   }
   function setFilter(id) {
     const c = call; if (!c || !c.rawTrack) return; if (c.scr) { toast('Deja de compartir la pantalla para usar efectos'); return; }
-    const f = FILTERS.find((x) => x[0] === id) || FILTERS[0]; c.filter = f[0];
-    if (f[0] === 'none') stopPipe(c, true); else if (!startPipe(c, f[2])) toast('Los efectos necesitan la cámara');
-    paintFilters(); paintButtons();
+    c.filter = (FILTERS.find((x) => x[0] === id) || FILTERS[0])[0]; applyProc(c); paintFilters(); paintButtons();
+  }
+  function setFx(fx) {
+    const c = call; if (!c || !c.rawTrack) return; if (c.scr) { toast('Deja de compartir la pantalla para usar efectos'); return; }
+    c.fx = fx || null; applyProc(c); paintButtons();
   }
 
   /* ---------- Acciones de los botones ---------- */
@@ -279,12 +279,11 @@
     if (c.scr) { stopScreen(); return; }
     try {
       const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }), t = s.getVideoTracks()[0]; c.scrStream = s; c.scr = true; c.video = true; c.hadVideo = true; ov.classList.add('video-call');
-      t.onended = () => stopScreen(); if (c.pipe) { clearInterval(c.pipe.t); } await swapSendTrack(c, t); paintButtons(); sendState(); paintChips(); sheet(false);
+      t.onended = () => stopScreen(); if (c.pipe) { stopPipe(c, false); c.filter = 'none'; c.fx = null; } await swapSendTrack(c, t); paintButtons(); sendState(); paintChips(); sheet(false);
     } catch (e) { if (e && e.name !== 'NotAllowedError') toast('No se pudo compartir la pantalla'); }
   }
   async function stopScreen() {
     const c = call; if (!c || !c.scr) return; c.scr = false; const s = c.scrStream; c.scrStream = null; if (s) s.getTracks().forEach((t) => { t.onended = null; t.stop(); });
-    if (c.pipe) { const p = c.pipe; p.t = setInterval(() => { /* se reanuda abajo */ }, 1e9); clearInterval(p.t); c.pipe = null; try { p.out.stop(); } catch (e) { /* ya parada */ } c.filter = 'none'; }
     if (c.rawTrack && c.rawTrack.readyState === 'live') await swapSendTrack(c, c.rawTrack); else await swapSendTrack(c, null);
     showSelf(c); paintButtons(); sendState(); paintChips();
   }
@@ -467,7 +466,8 @@
     _stream: () => (call && call.remote) || null,
     _local: () => (call && call.local) || null,
     _call: () => call,                                                  // solo pruebas
-    filters: FILTERS.map((f) => f[0])
+    filters: FILTERS.map((f) => f[0]),
+    setFx: (id) => setFx(id ? svAR.get(id) : null)           // pruebas
   };
   if (useServer()) { B.onAuth && B.onAuth((ev) => { if (ev === 'SIGNED_IN') setTimeout(init, 1500); }); B.session && B.session().then((s) => { if (s) setTimeout(init, 1500); }); }
 })();

@@ -30,6 +30,7 @@
     end: S('<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'),
     link: S('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
     send: S('<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>'),
+    fx: S('<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/>'),
     group: S('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>')
   };
   const EMOJIS = ['👍', '❤️', '😂', '😮', '👏', '🔥'];
@@ -144,19 +145,30 @@
   async function toggleCam() {
     if (!R) return;
     if (!R.local.getVideoTracks().length) {      // entró solo con voz: activar la cámara renegocia con cada persona
-      try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: R.facing }, width: { ideal: 640 }, height: { ideal: 480 } } }), t = s.getVideoTracks()[0]; R.local.addTrack(t); R.camOff = false; R.peers.forEach((p) => { p.pc.addTrack(t, R.local); }); attach(R.me); }
+      try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: R.facing }, width: { ideal: 640 }, height: { ideal: 480 } } }), t = s.getVideoTracks()[0]; R.rawTrack = t; R.local.addTrack(t); R.camOff = false; R.peers.forEach((p) => { p.pc.addTrack(t, R.local); }); attach(R.me); }
       catch (e) { toast('Necesito permiso de la cámara'); return; }
     } else { R.camOff = !R.camOff; R.local.getVideoTracks().forEach((t) => { t.enabled = !R.camOff; }); }
     paintBtns(); layout(); dcAll(stateMsg());
   }
+  /* La pista de vídeo que se ENVÍA (cámara o cámara con efecto) se cambia en tu stream y en el emisor de cada persona */
+  async function setVideo(nt) {
+    const old = R.local.getVideoTracks()[0]; if (old && old !== nt) R.local.removeTrack(old); nt.enabled = !R.camOff; if (!R.local.getVideoTracks().includes(nt)) R.local.addTrack(nt);
+    for (const p of R.peers.values()) { const snd = p.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); if (snd) await snd.replaceTrack(nt); }
+    attach(R.me);
+  }
   async function flipCamera() {
-    if (!R || !R.local.getVideoTracks().length) return;
+    if (!R || !R.rawTrack) return;
     try {
-      const next = R.facing === 'user' ? 'environment' : 'user', s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: next }, width: { ideal: 640 }, height: { ideal: 480 } } }), nt = s.getVideoTracks()[0], old = R.local.getVideoTracks()[0];
-      nt.enabled = !R.camOff; R.local.removeTrack(old); R.local.addTrack(nt); old.stop(); R.facing = next;
-      for (const p of R.peers.values()) { const snd = p.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); if (snd) await snd.replaceTrack(nt); }
-      attach(R.me); closeSheet();
+      const next = R.facing === 'user' ? 'environment' : 'user', st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: next }, width: { ideal: 640 }, height: { ideal: 480 } } }), nt = st.getVideoTracks()[0], old = R.rawTrack;
+      nt.enabled = !R.camOff; R.rawTrack = nt; R.facing = next; if (R.pipe) R.pipe.setSource(nt); else await setVideo(nt); old.stop(); closeSheet();
     } catch (e) { toast('No se pudo cambiar de cámara'); }
+  }
+  /* Efectos de cara (45-efectos-ar.js): la otra gente ve el vídeo ya procesado */
+  async function applyFx(fx) {
+    if (!R || !R.rawTrack || !window.svAR) return; R.fx = fx || null;
+    if (!fx) { if (R.pipe) { const p = R.pipe; R.pipe = null; await setVideo(R.rawTrack); p.stop(); } return; }
+    if (!R.pipe) { R.pipe = new svAR.Processor(R.rawTrack, { lite: document.documentElement.classList.contains('lite') }); await setVideo(R.pipe.out); }
+    R.pipe.setEffect(fx);
   }
   function floatReact(e, mine) {
     if (!ui) return; const d = document.createElement('div'); d.className = 'rm-react'; d.textContent = e; d.style.left = (mine ? 60 + Math.random() * 30 : 8 + Math.random() * 50) + '%'; ui.reacts.appendChild(d);
@@ -243,6 +255,7 @@
     R = { id: st.room.id, me, local, video, host: st.room.host_id, title: st.room.title, token: st.room.invite_token, locked: !!st.room.locked, max: st.room.max_members, members: new Map(), peers: new Map(), muted: false, camOff: false, facing: 'user', lastSig: 0 };
     ui.grid.textContent = ''; ui.reacts.textContent = ''; ui.room.classList.remove('idle'); ui.room.classList.add('open'); R.navPushed = true;
     pushNavView(() => { R && leave('Saliste de la sala', false, true); });
+    R.rawTrack = local.getVideoTracks()[0] || null;
     paintBtns(); applyState(st);
     R.unsub = T().subscribe(R.id, me, onSignal, () => refresh());
     R.pollT = setInterval(async () => { if (!R) return; if (!opts.local) { try { (await T().since(R.id, R.lastSig)).forEach((r) => { if (r.id > R.lastSig) { R.lastSig = r.id; onSignal(r); } }); } catch (e) { /* sin red */ } } }, opts.pollMs);
@@ -254,7 +267,7 @@
     const room = r.id, me = r.me;
     if (!remoteAlready) { r.peers.forEach((p, u) => { try { T().signal(room, u, 'bye', { r: 'leave' }); } catch (e) { /* sin red */ } }); T().leave(room).catch(() => {}); }
     r.peers.forEach((p) => { try { if (p.dc) p.dc.close(); } catch (e) { /* ya */ } try { p.pc.close(); } catch (e) { /* ya */ } });
-    r.local.getTracks().forEach((t) => t.stop()); if (r.wake) { try { r.wake.release(); } catch (e) { /* ya */ } }
+    if (r.pipe) r.pipe.stop(); r.local.getTracks().forEach((t) => t.stop()); if (r.rawTrack) r.rawTrack.stop(); if (r.wake) { try { r.wake.release(); } catch (e) { /* ya */ } }
     if (ui) { ui.room.classList.remove('open', 'idle'); ui.grid.textContent = ''; ui.reacts.textContent = ''; closeSheet(); }
     if (r.navPushed && !fromNav && typeof closeTopNavView === 'function') { r.navPushed = false; closeTopNavView(); }
     if (msg) toast(msg); void me;
@@ -274,10 +287,15 @@
     b.querySelector('#rmKick').addEventListener('click', function () { if (!this.dataset.sure) { this.dataset.sure = '1'; this.querySelector('span').textContent = 'Toca otra vez para confirmar'; return; } admin('kick', uid); });
   }
   function openMore() {
-    if (!R) return; const host = R.host === R.me, camBtn = R.local.getVideoTracks().length;
-    const b = openSheet('<div class="rm-opts">' + (camBtn ? '<button type="button" class="rm-opt" id="rmFlip">' + IC.flip + 'Girar cámara</button>' : '') + '<button type="button" class="rm-opt" id="rmReact">' + IC.react + 'Reacciones</button>' +
+    if (!R) return; const host = R.host === R.me, camBtn = R.local.getVideoTracks().length && R.rawTrack;
+    const b = openSheet('<div class="rm-opts">' + (camBtn ? '<button type="button" class="rm-opt" id="rmFx">' + IC.fx + 'Efectos</button><button type="button" class="rm-opt" id="rmFlip">' + IC.flip + 'Girar cámara</button>' : '') + '<button type="button" class="rm-opt" id="rmReact">' + IC.react + 'Reacciones</button>' +
       (host ? '<button type="button" class="rm-opt" id="rmLock">' + (R.locked ? IC.unlock + 'Abrir sala' : IC.lock + 'Bloquear sala') + '</button><button type="button" class="rm-opt danger" id="rmEnd">' + IC.end + 'Terminar para todos</button>' : '') + '</div><div class="rm-reactstrip" id="rmStrip" hidden></div>');
     const f = b.querySelector('#rmFlip'); if (f) f.addEventListener('click', flipCamera);
+    const fxb = b.querySelector('#rmFx'); if (fxb) fxb.addEventListener('click', () => {
+      const bd = openSheet('<button type="button" class="rm-row" id="rmFxBack">‹ Volver</button><h4>Efectos de cara</h4><div id="rmFxPick"></div>');
+      bd.querySelector('#rmFxBack').addEventListener('click', openMore);
+      if (window.svAR) svAR.mountPicker(bd.querySelector('#rmFxPick'), { current: () => (R && R.fx ? R.fx.id : ''), onPick: applyFx, track: () => (R ? R.rawTrack : null) });
+    });
     b.querySelector('#rmReact').addEventListener('click', () => { const s = b.querySelector('#rmStrip'); s.hidden = false; s.innerHTML = ''; EMOJIS.forEach((e) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = e; x.setAttribute('aria-label', 'Reacción ' + e); x.addEventListener('click', () => { floatReact(e, true); dcAll({ t: 're', e }); closeSheet(); }); s.appendChild(x); }); });
     if (host) { b.querySelector('#rmLock').addEventListener('click', () => admin(R.locked ? 'unlock' : 'lock')); b.querySelector('#rmEnd').addEventListener('click', function () { if (!this.dataset.sure) { this.dataset.sure = '1'; this.lastChild.textContent = 'Toca otra vez para confirmar'; return; } admin('end'); }); }
   }
@@ -353,6 +371,6 @@
   window.svRooms = {
     configure(o) { Object.assign(opts, o || {}); if (opts.local && !bc) bc = new BroadcastChannel('socialinv-rooms'); },
     create: openCreate, join: openJoin, leave: () => leave('Saliste de la sala'), invite: openInvite, available: ok,
-    state: () => (R ? 'in' : 'idle'), _r: () => R, _link: linkFor
+    state: () => (R ? 'in' : 'idle'), _r: () => R, _link: linkFor, _fx: (id) => applyFx(id ? svAR.get(id) : null)
   };
 })();
