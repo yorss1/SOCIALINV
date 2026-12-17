@@ -68,14 +68,14 @@
     } catch (e) { tr.state = 'failed'; tr.err = String((e && e.message) || e); toast('Los efectos de cara necesitan los archivos de MediaPipe (mira docs/GUIA_EFECTOS_AR.md)'); }
   }
   /* Cara de muestra (para el Estudio sin rastreador y para las pruebas): coordenadas normalizadas de un rostro centrado */
-  function sampleLandmarks(cx, cy, fw) {
-    const lm = new Array(478).fill(null).map(() => ({ x: cx, y: cy, z: 0 })), set = (i, x, y) => { lm[i] = { x: cx + x * fw, y: cy + y * fw, z: 0 }; };
+  function sampleLandmarks(cx, cy, fw, roll) {
+    const lm = new Array(478).fill(null).map(() => ({ x: cx, y: cy, z: 0 })), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), set = (i, x, y) => { lm[i] = { x: cx + (x * cr - y * sr) * fw, y: cy + (x * sr + y * cr) * fw, z: 0 }; };   // roll opcional (radianes): para pruebas
     set(234, -.5, 0); set(454, .5, 0); set(10, 0, -.62); set(152, 0, .62); set(1, 0, .12); set(13, 0, .3); set(14, 0, .33);
     set(33, -.36, -.12); set(133, -.14, -.12); set(362, .14, -.12); set(263, .36, -.12); set(468, -.25, -.12); set(473, .25, -.12);
     return lm;
   }
   function rawFace(video) {
-    const f = window.__svFakeFace; if (f) { const r = typeof f === 'function' ? f(video) : f; return r ? { lm: r.lm || sampleLandmarks(r.cx != null ? r.cx : .5, r.cy != null ? r.cy : .5, r.fw || .38), bs: r.bs || {} } : null; }
+    const f = window.__svFakeFace; if (f) { const r = typeof f === 'function' ? f(video) : f; return r ? { lm: r.lm || sampleLandmarks(r.cx != null ? r.cx : .5, r.cy != null ? r.cy : .5, r.fw || .38, r.roll || 0), bs: r.bs || {} } : null; }
     if (tr.state === 'idle') { loadMediaPipe(); return null; } if (tr.state !== 'ready') return null;
     const now = performance.now(); if (now - tr.t < 55) return tr.lm ? { lm: tr.lm, bs: tr.bs } : null; tr.t = now;
     try {
@@ -93,6 +93,13 @@
       jaw: bs.jawOpen || Math.min(1, Math.max(0, (dist(P(14), P(13)) / fh - .02) * 6)), smile: ((bs.mouthSmileLeft || 0) + (bs.mouthSmileRight || 0)) / 2, blinkL: bs.eyeBlinkLeft || 0, blinkR: bs.eyeBlinkRight || 0 };
   }
 
+  /* Señales sencillas de la cara (0..1) para los minijuegos: boca, sonrisa, parpadeo, inclinación y posición */
+  const c01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+  function faceSignals(video) {
+    const raw = rawFace(video); if (!raw) return { has: false };
+    const W = video.videoWidth || 640, H = video.videoHeight || 480, geo = geometry(raw, W, H);
+    return { has: true, mouth: c01(geo.jaw), smile: c01(geo.smile), blink: c01((geo.blinkL + geo.blinkR) / 2), roll: geo.roll, x: geo.c.x / W, y: geo.c.y / H, mx: geo.anchors.boca.x / W, my: geo.anchors.boca.y / H, fw: geo.fw / W };
+  }
   /* ---------- Formas ---------- */
   const SH = {
     gafas(g, w, c) { const lw = w * .44, lh = w * .3; g.fillStyle = c; [-1, 1].forEach((s) => { g.beginPath(); g.roundRect(s * w * .25 - lw / 2, -lh / 2, lw, lh, lh * .35); g.fill(); }); g.fillRect(-w * .06, -lh * .12, w * .12, lh * .2); },
@@ -137,13 +144,15 @@
   /* ---------- Procesador: cámara + efecto → pista de vídeo nueva ---------- */
   class Processor {
     constructor(track, o) {
-      o = o || {}; this.css = o.css || ''; this.fx = null; this.lite = !!o.lite; this.v = document.createElement('video'); this.v.muted = true; this.v.playsInline = true; this.v.srcObject = new MediaStream([track]); this.v.play().catch(() => {});
+      o = o || {}; this.css = o.css || ''; this.fx = null; this.game = null; this.onChange = o.onChange || null; this.lite = !!o.lite; this.v = document.createElement('video'); this.v.muted = true; this.v.playsInline = true; this.v.srcObject = new MediaStream([track]); this.v.play().catch(() => {});
       const st = track.getSettings ? track.getSettings() : {}, lim = this.lite ? 640 : 960, k = Math.min(1, lim / Math.max(st.width || 720, st.height || 1280)); this.k = k;
       this.cv = document.createElement('canvas'); this.cv.width = Math.round((st.width || 720) * k); this.cv.height = Math.round((st.height || 1280) * k); this.g = this.cv.getContext('2d');
       this.out = this.cv.captureStream(this.lite ? 18 : 24).getVideoTracks()[0]; this.t = setInterval(() => this.tick(), 1000 / (this.lite ? 18 : 24));
     }
     get track() { return this.out; }
     setSource(track) { this.v.srcObject = new MediaStream([track]); this.v.play().catch(() => {}); }
+    get mirrored() { return !!this.game; }          // con un minijuego activo la imagen sale volteada (como un espejo) para que el texto se lea bien
+    setGame(s) { this.game = s || null; if (this.onChange) { try { this.onChange(); } catch (e) { /* ui ya cerrada */ } } }
     setCss(css) { this.css = css || ''; }
     setEffect(fx) { this.fx = fx || null; if (fx && fx.layers.some((l) => l.anchor !== 'pantalla') && tr.state === 'idle' && !window.__svFakeFace) loadMediaPipe(); }
     tick() {
@@ -151,6 +160,7 @@
       const w = Math.round(v.videoWidth * this.k), h = Math.round(v.videoHeight * this.k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       g.filter = this.css || 'none'; g.drawImage(v, 0, 0, w, h); g.filter = 'none';
       if (this.fx) { let raw = null; try { raw = rawFace(v); } catch (e) { /* sin cara */ } try { drawEffect(g, this.fx, raw, w, h); } catch (e) { /* un efecto roto no corta el vídeo */ } }
+      if (this.game) { try { this.game.render(this); } catch (e) { /* un juego roto no corta el vídeo */ } }
     }
     stop() { clearInterval(this.t); try { this.out.stop(); } catch (e) { /* ya parada */ } this.v.srcObject = null; }
   }
@@ -162,6 +172,10 @@
     const mk = (id, name, icon) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fxp-chip'; b.dataset.fx = id; b.innerHTML = '<i></i><span></span>'; b.querySelector('i').textContent = icon; b.querySelector('span').textContent = name; row.appendChild(b); return b; };
     mk('', 'Sin efecto', '🚫'); listEffects().forEach((e) => mk(e.id, e.name, e.icon));
     const add = mk('+', 'Crear', '＋'); add.classList.add('create'); el.appendChild(row);
+    if (o.onGame && window.svGames) {      // minijuegos con la cara (46-minijuegos.js): se juegan sobre tu vídeo y la otra gente te ve jugar
+      const h = document.createElement('h5'); h.className = 'fxp-sub'; h.textContent = 'Minijuegos'; el.appendChild(h); const gr = document.createElement('div'); gr.className = 'fxp-row fxp-games';
+      svGames.list().forEach((g) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fxp-chip game'; b.dataset.game = g.id; b.innerHTML = '<i></i><span></span>'; b.querySelector('i').textContent = g.icon; b.querySelector('span').textContent = g.name; b.addEventListener('click', () => o.onGame(g.id)); gr.appendChild(b); }); el.appendChild(gr);
+    }
     const paint = () => { const cur = o.current ? o.current() : ''; row.querySelectorAll('.fxp-chip').forEach((b) => b.classList.toggle('on', b.dataset.fx === (cur || '') && b.dataset.fx !== '+')); };
     row.addEventListener('click', (ev) => { const b = ev.target.closest('.fxp-chip'); if (!b) return; if (b.dataset.fx === '+') { openStudio({ track: o.track ? o.track() : null, onSave: (fx) => { if (o.onPick) o.onPick(fx); mountPicker(el, o); } }); return; } if (o.onPick) o.onPick(b.dataset.fx ? getEffect(b.dataset.fx) : null); paint(); });
     row.addEventListener('contextmenu', (ev) => { ev.preventDefault(); }); paint();
@@ -238,5 +252,5 @@
   function deleteEffect(id) { const l = loadCustom().filter((e) => e.id !== id); return saveCustom(l); }
 
   window.svAR = { Processor, listEffects, get: getEffect, mountPicker, openStudio, deleteEffect, cleanEffect, drawEffect, geometry, sampleLandmarks,
-    tracker: { state: () => tr.state, error: () => tr.err, load: loadMediaPipe }, ANCHORS, SHAPES };
+    faceSignals, tracker: { state: () => tr.state, error: () => tr.err, load: loadMediaPipe }, ANCHORS, SHAPES };
 })();

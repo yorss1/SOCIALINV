@@ -153,7 +153,7 @@
   }
   function pane(n) {
     ui.sheet.querySelectorAll('.call-pane').forEach((p) => { p.hidden = p.dataset.pane !== n; });
-    if (n === 'fx') { paintFilters(); if (window.svAR) svAR.mountPicker($('callAR'), { dark: true, current: () => (call && call.fx ? call.fx.id : ''), onPick: setFx, track: () => (call ? call.rawTrack : null) }); }
+    if (n === 'fx') { paintFilters(); if (window.svAR) svAR.mountPicker($('callAR'), { dark: true, current: () => (call && call.fx ? call.fx.id : ''), onPick: setFx, track: () => (call ? call.rawTrack : null), onGame: (id) => { sheet(false); svGames.live.start(id, gameCtx()); } }); }
   }
   function sheet(open) { ov.classList.toggle('sheet-open', open); ui.more.setAttribute('aria-expanded', open ? 'true' : 'false'); ui.more.classList.toggle('on', open); if (open) { pane('menu'); ov.classList.remove('idle'); clearTimeout(idleT); } else touch(); }
   function touch() { ov.classList.remove('idle'); clearTimeout(idleT); if (call && call.state === 'connected' && call.video && !ov.classList.contains('sheet-open')) idleT = setTimeout(() => ov.classList.add('idle'), 5000); }
@@ -210,7 +210,7 @@
   /* ---------- Medios ---------- */
   function showSelf(c) {
     if (!c || !ui.self) return; const has = hasVideoTrack(c);
-    if (!c.swapped) { ui.self.srcObject = has ? c.local : null; ui.self.hidden = !has; ui.self.style.transform = (c.facing === 'user' && !c.scr) ? 'scaleX(-1)' : 'none'; if (has) ui.self.play().catch(() => {}); }
+    if (!c.swapped) { ui.self.srcObject = has ? c.local : null; ui.self.hidden = !has; ui.self.style.transform = (c.facing === 'user' && !c.scr && !(c.pipe && c.pipe.mirrored)) ? 'scaleX(-1)' : 'none'; if (has) ui.self.play().catch(() => {}); }
     const ic = ui.selfInner.querySelector('svg'); if (ic) ic.style.display = has ? 'none' : '';
   }
   async function getMedia(c) {
@@ -238,12 +238,14 @@
   }
   /* Filtros de color y efectos de cara: svAR.Processor (45-efectos-ar.js) dibuja la cámara + el efecto en un canvas; su captureStream es lo que se envía,
      así la otra persona también lo ve. Sin efecto ni filtro la tubería se apaga y vuelve la cámara original. */
+  function ensurePipe(c) { if (!c.pipe) { c.pipe = new svAR.Processor(c.rawTrack, { lite: isLite(), css: '', onChange: () => showSelf(c) }); swapSendTrack(c, c.pipe.out); } return c.pipe; }
+  /* Minijuegos (46-minijuegos.js): se dibujan sobre tu vídeo, así la otra persona te ve jugar; las puntuaciones viajan por el canal de datos */
+  const gameCtx = () => { const c = call; return { me: () => 'Tú', send: dcSend, proc: () => { if (!c || !c.rawTrack || c.camOff || c.scr || !window.svAR) return null; c.game = true; return ensurePipe(c); }, release: () => { c.game = false; applyProc(c); } }; };
   function applyProc(c) {
     const css = (FILTERS.find((x) => x[0] === c.filter) || FILTERS[0])[2], fx = c.fx || null;
-    if (!css && !fx) { stopPipe(c, true); return; }
+    if (!css && !fx && !c.game) { stopPipe(c, true); return; }
     if (!c.rawTrack || !window.svAR) return;
-    if (!c.pipe) { c.pipe = new svAR.Processor(c.rawTrack, { lite: isLite(), css }); swapSendTrack(c, c.pipe.out); }
-    c.pipe.setCss(css); c.pipe.setEffect(fx);
+    ensurePipe(c); c.pipe.setCss(css); c.pipe.setEffect(fx);
   }
   function stopPipe(c, restore) {
     const p = c && c.pipe; if (!p) return; c.pipe = null; p.stop();
@@ -325,6 +327,7 @@
       if (!m || typeof m !== 'object') return;
       if (m.t === 'st') { call.peer = { mic: m.mic !== false, cam: m.cam !== false, scr: m.scr === true }; paintPeer(); }
       else if (m.t === 're' && EMOJIS.includes(m.e)) floatReact(m.e, false);
+      else if ((m.t === 'gm' || m.t === 'sc') && window.svGames) { const u = usersData[call.peerUser]; svGames.live.onMsg(m, (u && u.name) || call.peerUser, gameCtx()); }
     };
   }
 
@@ -467,7 +470,7 @@
     _local: () => (call && call.local) || null,
     _call: () => call,                                                  // solo pruebas
     filters: FILTERS.map((f) => f[0]),
-    setFx: (id) => setFx(id ? svAR.get(id) : null)           // pruebas
+    setFx: (id) => setFx(id ? svAR.get(id) : null), _gameCtx: () => gameCtx()           // pruebas
   };
   if (useServer()) { B.onAuth && B.onAuth((ev) => { if (ev === 'SIGNED_IN') setTimeout(init, 1500); }); B.session && B.session().then((s) => { if (s) setTimeout(init, 1500); }); }
 })();

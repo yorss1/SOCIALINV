@@ -128,7 +128,7 @@
   }
   function attach(uid) {
     const t = tileOf(uid); if (!t) return; const v = t.querySelector('video');
-    if (uid === R.me) { v.srcObject = R.local; v.style.transform = R.facing === 'user' ? 'scaleX(-1)' : ''; v.play().catch(() => {}); return; }
+    if (uid === R.me) { v.srcObject = R.local; v.style.transform = (R.facing === 'user' && !(R.pipe && R.pipe.mirrored)) ? 'scaleX(-1)' : ''; v.play().catch(() => {}); return; }
     const p = R.peers.get(uid); if (p && p.stream && v.srcObject !== p.stream) { v.srcObject = p.stream; v.play().catch(() => {}); }
   }
 
@@ -164,10 +164,14 @@
     } catch (e) { toast('No se pudo cambiar de cámara'); }
   }
   /* Efectos de cara (45-efectos-ar.js): la otra gente ve el vídeo ya procesado */
+  async function ensurePipe() { if (!R.pipe) { R.pipe = new svAR.Processor(R.rawTrack, { lite: document.documentElement.classList.contains('lite'), onChange: () => { if (R) attach(R.me); } }); await setVideo(R.pipe.out); } return R.pipe; }
+  /* Minijuegos (46-minijuegos.js) en la sala: se dibujan sobre tu vídeo (todas las casillas te ven jugar) y las puntuaciones viajan por el canal de datos */
+  const roomGameCtx = () => ({ me: () => 'Tú', send: (o) => { if (R) dcAll(o); }, proc: () => { if (!R || !R.rawTrack || R.camOff || !window.svAR) return null; R.gameOn = true; if (!R.pipe) { R.pipe = new svAR.Processor(R.rawTrack, { lite: document.documentElement.classList.contains('lite'), onChange: () => { if (R) attach(R.me); } }); setVideo(R.pipe.out); } return R.pipe; },
+    release: () => { if (!R) return; R.gameOn = false; if (!R.fx && R.pipe) { const p = R.pipe; R.pipe = null; setVideo(R.rawTrack).then(() => p.stop()); } } });
   async function applyFx(fx) {
     if (!R || !R.rawTrack || !window.svAR) return; R.fx = fx || null;
-    if (!fx) { if (R.pipe) { const p = R.pipe; R.pipe = null; await setVideo(R.rawTrack); p.stop(); } return; }
-    if (!R.pipe) { R.pipe = new svAR.Processor(R.rawTrack, { lite: document.documentElement.classList.contains('lite') }); await setVideo(R.pipe.out); }
+    if (!fx) { if (R.pipe && !R.gameOn) { const p = R.pipe; R.pipe = null; await setVideo(R.rawTrack); p.stop(); } else if (R.pipe) R.pipe.setEffect(null); return; }
+    if (!R.pipe) await ensurePipe();
     R.pipe.setEffect(fx);
   }
   function floatReact(e, mine) {
@@ -182,6 +186,7 @@
     ch.onmessage = (e) => {
       if (!R || typeof e.data !== 'string' || e.data.length > 300) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (!m || typeof m !== 'object') return;
       if (m.t === 'st') { p.mic = m.mic !== false; p.cam = m.cam !== false; layout(); } else if (m.t === 're' && EMOJIS.includes(m.e)) floatReact(m.e, false);
+      else if ((m.t === 'gm' || m.t === 'sc') && window.svGames) svGames.live.onMsg(m, dispName(R.members.get(p.uid) || {}), roomGameCtx());
     };
   }
   function ensurePeer(uid, initiator) {
@@ -294,7 +299,7 @@
     const fxb = b.querySelector('#rmFx'); if (fxb) fxb.addEventListener('click', () => {
       const bd = openSheet('<button type="button" class="rm-row" id="rmFxBack">‹ Volver</button><h4>Efectos de cara</h4><div id="rmFxPick"></div>');
       bd.querySelector('#rmFxBack').addEventListener('click', openMore);
-      if (window.svAR) svAR.mountPicker(bd.querySelector('#rmFxPick'), { current: () => (R && R.fx ? R.fx.id : ''), onPick: applyFx, track: () => (R ? R.rawTrack : null) });
+      if (window.svAR) svAR.mountPicker(bd.querySelector('#rmFxPick'), { current: () => (R && R.fx ? R.fx.id : ''), onPick: applyFx, track: () => (R ? R.rawTrack : null), onGame: (id) => { closeSheet(); svGames.live.start(id, roomGameCtx()); } });
     });
     b.querySelector('#rmReact').addEventListener('click', () => { const s = b.querySelector('#rmStrip'); s.hidden = false; s.innerHTML = ''; EMOJIS.forEach((e) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = e; x.setAttribute('aria-label', 'Reacción ' + e); x.addEventListener('click', () => { floatReact(e, true); dcAll({ t: 're', e }); closeSheet(); }); s.appendChild(x); }); });
     if (host) { b.querySelector('#rmLock').addEventListener('click', () => admin(R.locked ? 'unlock' : 'lock')); b.querySelector('#rmEnd').addEventListener('click', function () { if (!this.dataset.sure) { this.dataset.sure = '1'; this.lastChild.textContent = 'Toca otra vez para confirmar'; return; } admin('end'); }); }
@@ -371,6 +376,6 @@
   window.svRooms = {
     configure(o) { Object.assign(opts, o || {}); if (opts.local && !bc) bc = new BroadcastChannel('socialinv-rooms'); },
     create: openCreate, join: openJoin, leave: () => leave('Saliste de la sala'), invite: openInvite, available: ok,
-    state: () => (R ? 'in' : 'idle'), _r: () => R, _link: linkFor, _fx: (id) => applyFx(id ? svAR.get(id) : null)
+    state: () => (R ? 'in' : 'idle'), _r: () => R, _link: linkFor, _fx: (id) => applyFx(id ? svAR.get(id) : null), _gameCtx: () => roomGameCtx()
   };
 })();
