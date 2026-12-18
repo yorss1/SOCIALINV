@@ -1,21 +1,24 @@
 /* =====================================================
-   42 — CHISPAS (v76): fotos instantáneas de cámara dentro de Notas
-   · Pestañas «Notas | Chispas» sobre la fila de notas de Mensajes. Una chispa = foto 3:4 tomada con la cámara + pie opcional (≤ 40). Caduca a las 24 h.
-   · La ven quienes te siguen. La foto vive en un bucket PRIVADO (migracion37.sql) y se pide con URL firmada.
+   42 — CHISPAS (v83): fotos instantáneas de cámara
+   · Una chispa = foto 3:4 tomada con la cámara + pie opcional (≤ 40). Caduca a las 24 h. La ven quienes te siguen.
+   · La foto vive en un bucket PRIVADO (migracion37.sql) y se pide con URL firmada.
+   · v83: el botón «Chispas» (junto a «Notas» en Mensajes) abre DIRECTAMENTE un modal a pantalla completa: tarjeta central
+     (tu chispa o la de la persona elegida) con las vecinas en abanico, «Chispas de tus amigos» en cuadrícula y la caja
+     «Enviar mensaje…» con corazón. Se cierra deslizando hacia abajo, con la X o con el botón/gesto atrás del teléfono.
    · Solo cámara (getUserMedia); si el navegador no la da, se ofrece la cámara del teléfono (<input capture>), nunca la galería.
    · Responder a una chispa envía un mensaje directo normal («Respondió a tu chispa …»), igual que las notas.
    ===================================================== */
 (function () {
   'use strict';
   const B = window.SvBackend, row0 = document.getElementById('notesRow'); if (!row0) return;
-  const SEEN_KEY = 'socialinv_chispas_seen_v1', SECS = 6, CAP = 40;
+  const SEEN_KEY = 'socialinv_chispas_seen_v1', CAP = 40;
   const PATH_OK = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg)$/, SIGN_OK = /^https:\/\/[a-z0-9.-]+\/storage\/v1\/object\/sign\/chispas\/[^\s"'<>]+$/i;
   const toast = (t) => { if (window.SvSync && SvSync.toast) SvSync.toast(t); else if (typeof showAppToast === 'function') showAppToast(escapeHtml(String(t))); };
   const esc = (s) => escapeHtml(String(s == null ? '' : s));
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DEF_AV = 'source/imgs/user-default.png';
   const ICON = {
     bolt: '<svg viewBox="0 0 24 24"><polygon points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"/></svg>',
-    cam: '<svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
     flip: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15.5-6.2L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.2L21 16"/><path d="M21 21v-5h-5"/></svg>',
     x: '<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>',
@@ -24,43 +27,20 @@
   };
 
   /* ---------- Estado y «vistas» (solo en este dispositivo) ---------- */
-  let mine = [], groups = [], tab = 'notes', loaded = false, loadErr = '';
+  let mine = [], groups = [], loaded = false, loadErr = '';
   const seen = (() => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } })();
   const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-400))); } catch (e) { /* sin almacenamiento: se vuelve a ver como nueva */ } };
   const unseenIn = (g) => g.items.some((c) => !seen.has(c.id));
   const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'Ahora' : m < 60 ? m + ' min' : Math.round(m / 60) + ' h'; };
   const goodItem = (c) => c && typeof c.id === 'string' && PATH_OK.test(c.path || '') && c.author && typeof c.author.username === 'string';
+  const myAvatar = () => { const me = (typeof usersData !== 'undefined' && usersData[myUsername]) || {}; return me.avatar || DEF_AV; };
 
-  /* ---------- Pestañas y fila ---------- */
-  const tabs = document.createElement('div'); tabs.className = 'ch-tabs'; tabs.setAttribute('role', 'tablist');
-  tabs.innerHTML = '<button type="button" role="tab" class="on" data-t="notes">Notas</button><button type="button" role="tab" data-t="chispas">' + ICON.bolt + 'Chispas<i class="ch-dot" hidden></i></button>';
-  const row = document.createElement('div'); row.className = 'notes-row ch-row'; row.id = 'chispasRow'; row.setAttribute('aria-label', 'Chispas'); row.hidden = true;
-  row0.parentNode.insertBefore(tabs, row0); row0.parentNode.insertBefore(row, row0.nextSibling);
-  tabs.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b) setTab(b.dataset.t); });
-  function setTab(t) {
-    tab = t; tabs.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t ? 'true' : 'false'); });
-    row0.hidden = t !== 'notes'; row.hidden = t !== 'chispas';
-    if (t === 'chispas' && !loaded) refresh();
-  }
-  function ringed(av, on) { const d = document.createElement('span'); d.className = 'ch-ring' + (on ? '' : ' seen'); const im = document.createElement('img'); im.alt = ''; im.src = av || 'source/imgs/user-default.png'; d.appendChild(im); return d; }
-  function item(cls, label) { const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-item ch-item ' + cls; const s = document.createElement('small'); s.textContent = label; b.appendChild(s); return b; }
-  function render() {
-    const me = (typeof usersData !== 'undefined' && usersData[myUsername]) || {}, myAv = me.avatar || 'source/imgs/user-default.png';
-    row.textContent = '';
-    const add = item('add', 'Nueva chispa'); add.dataset.act = 'new'; const r0 = ringed(myAv, false); r0.classList.add('plus'); r0.insertAdjacentHTML('beforeend', '<em>' + ICON.cam + '</em>'); add.prepend(r0); row.appendChild(add);
-    if (mine.length) { const m = item('mine', mine.length > 1 ? 'Tuyas (' + mine.length + ')' : 'Tuya'); m.dataset.act = 'mine'; m.prepend(ringed(myAv, true)); row.appendChild(m); }
-    groups.forEach((g, i) => { const a = g.author, b = item('', a.display_name || a.username); b.dataset.act = 'view'; b.dataset.i = i; b.prepend(ringed(a.avatar_url, unseenIn(g)));
-      if (g.items.length > 1) { const n = document.createElement('i'); n.className = 'ch-n'; n.textContent = g.items.length; b.querySelector('.ch-ring').appendChild(n); } row.appendChild(b); });
-    if (!(B && B.enabled)) { const p = document.createElement('p'); p.className = 'ch-hint'; p.textContent = 'Las chispas necesitan la cuenta conectada.'; row.appendChild(p); }
-    else if (loadErr) { const p = document.createElement('p'); p.className = 'ch-hint'; p.textContent = loadErr; row.appendChild(p); }
-    else if (loaded && !groups.length) { const p = document.createElement('p'); p.className = 'ch-hint'; p.textContent = 'Aún no hay chispas de quienes sigues. ¡Lanza la primera!'; row.appendChild(p); }
-    tabs.querySelector('.ch-dot').hidden = !groups.some(unseenIn);
-  }
-  row.addEventListener('click', (e) => {
-    const b = e.target.closest('.ch-item'); if (!b) return;
-    if (b.dataset.act === 'new') openCam(); else if (b.dataset.act === 'mine') openViewer({ author: { username: myUsername, display_name: 'Tú' }, items: mine, own: true }, 0);
-    else if (b.dataset.act === 'view') openViewer(groups[+b.dataset.i], 0);
-  });
+  /* ---------- Pestañas: «Notas» se queda; «Chispas» abre el modal ---------- */
+  const tabs = document.createElement('div'); tabs.className = 'ch-tabs'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Notas y chispas');
+  tabs.innerHTML = '<button type="button" class="on" data-t="notes" aria-pressed="true">Notas</button><button type="button" data-t="chispas" aria-haspopup="dialog">' + ICON.bolt + 'Chispas<i class="ch-dot" hidden></i></button>';
+  row0.parentNode.insertBefore(tabs, row0);
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b && b.dataset.t === 'chispas') openModal(); });
+  function render() { tabs.querySelector('.ch-dot').hidden = !groups.some(unseenIn); if (vOpen) rebuild(); }
   async function refresh() {
     if (!(B && B.enabled)) { loaded = true; render(); return; }
     try {
@@ -82,92 +62,150 @@
   }
   const urlOf = (c) => { const u = urlCache.get(c.path); return u ? u.u : ''; };
 
-  /* ---------- Visor ---------- */
-  let vw = null, cur = null, ci = 0, vOpen = false, delArm = 0, tm = 0, el = 0, lastT = 0;
-  /* Reloj propio (no animación CSS: el modo ligero las desactiva). Se pausa al mantener pulsado, al escribir y mientras carga la foto. */
-  function runTimer() { clearInterval(tm); el = 0; lastT = performance.now(); setProg(0); tm = setInterval(tick, 80); }
-  function setProg(k) { const b = vw && vw.querySelector('.ch-bars i.cur'); if (b) b.style.setProperty('--p', Math.min(1, k).toFixed(3)); }
-  function tick() {
-    const now = performance.now(), d = now - lastT; lastT = now;
-    if (!vOpen || !vw) { clearInterval(tm); return; }
-    if (vw.classList.contains('hold') || vw.classList.contains('loading')) return;
-    el += d; setProg(el / (SECS * 1000)); if (el >= SECS * 1000) { clearInterval(tm); go(1); }
+  /* ---------- Modal ---------- */
+  let md = null, deck = null, grid = null, inp = null, vOpen = false, cards = [], ci = 0, delArm = 0, fxQ = 0;
+  const keyOf = (c) => c.own ? 'me' : c.author.id;
+  const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+  function buildCards() {
+    const ks = new Map(cards.map((c) => [keyOf(c), c.k]));
+    cards = [{ own: true, author: { username: myUsername, display_name: 'Tú', avatar_url: myAvatar() }, items: mine, k: 0 }].concat(groups);
+    cards.forEach((c) => {
+      const k = ks.get(keyOf(c)), f = c.items.findIndex((x) => !seen.has(x.id));
+      c.k = k != null && k < c.items.length ? k : (c.own || f < 0 ? 0 : f);
+    });
   }
-  function ensureViewer() {
-    if (vw) return;
-    vw = document.createElement('div'); vw.className = 'ch-view'; vw.setAttribute('role', 'dialog'); vw.setAttribute('aria-label', 'Chispa');
-    vw.innerHTML = '<div class="ch-stage"><img class="ch-photo" alt="Chispa" draggable="false"><div class="ch-bars"></div>' +
-      '<div class="ch-head"><img class="ch-hav" alt=""><div class="ch-hn"><b></b><small></small></div><button type="button" class="ch-del" hidden aria-label="Borrar chispa">' + ICON.trash + '</button><button type="button" class="ch-vx" aria-label="Cerrar">' + ICON.x + '</button></div>' +
-      '<div class="ch-cap" hidden></div></div>' +
-      '<form class="ch-reply"><input type="text" maxlength="200" placeholder="Responder…" autocomplete="off" aria-label="Responder"><button type="button" class="ch-like" aria-label="Me encanta">' + ICON.heart + '</button><button type="submit" aria-label="Enviar">' + ICON.send + '</button></form>';
-    document.body.appendChild(vw);
-    const stage = vw.querySelector('.ch-stage'); let x0 = 0, y0 = 0, t0 = 0, moved = false, dy = 0;
-    stage.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); moved = false; dy = 0; vw.classList.add('hold'); stage.setPointerCapture && stage.setPointerCapture(e.pointerId); });
-    stage.addEventListener('pointermove', (e) => { if (!t0) return; dy = e.clientY - y0; if (Math.abs(dy) > 12 || Math.abs(e.clientX - x0) > 12) moved = true; if (dy > 0 && Math.abs(dy) > Math.abs(e.clientX - x0)) vw.style.transform = 'translateY(' + dy + 'px) scale(' + (1 - Math.min(dy, 400) / 2400) + ')'; });
-    const end = (e) => {
-      if (!t0) return; const dt = Date.now() - t0; t0 = 0; vw.classList.remove('hold');
-      if (dy > 110) { closeViewer(); return; } vw.style.transform = '';
-      if (!moved && dt < 350) { const r = stage.getBoundingClientRect(); go((e.clientX - r.left) < r.width * 0.33 ? -1 : 1); }
-    };
-    stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', () => { t0 = 0; vw.classList.remove('hold'); vw.style.transform = ''; });
-    vw.querySelector('.ch-vx').addEventListener('click', closeViewer);
-    vw.querySelector('.ch-del').addEventListener('click', onDelete);
-    const inp = vw.querySelector('.ch-reply input');
-    vw.querySelector('.ch-reply').addEventListener('submit', (e) => { e.preventDefault(); const t = inp.value.trim(); if (t && send('Respondió a tu chispa: ' + t, 'Respuesta enviada')) inp.value = ''; });
-    inp.addEventListener('focus', () => vw.classList.add('hold')); inp.addEventListener('blur', () => vw.classList.remove('hold'));
-    vw.querySelector('.ch-like').addEventListener('click', (e) => { if (send('Reaccionó a tu chispa con ❤', '¡Reacción enviada!')) e.currentTarget.classList.add('on'); });
-    document.addEventListener('keydown', (e) => { if (vOpen && e.key === 'Escape') closeViewer(); });
+  function ensureModal() {
+    if (md) return;
+    md = el('div', 'chm'); md.setAttribute('role', 'dialog'); md.setAttribute('aria-modal', 'true'); md.setAttribute('aria-label', 'Chispas');
+    md.innerHTML = '<div class="chm-top"><button type="button" class="chm-new">Crear chispa</button></div><div class="chm-deck"></div>' +
+      '<h2 class="chm-h">Chispas de tus amigos</h2><div class="chm-grid"></div>' +
+      '<form class="chm-bar"><input type="text" maxlength="200" placeholder="Enviar mensaje..." autocomplete="off" aria-label="Enviar mensaje"><button type="button" class="chm-like" aria-label="Me encanta">' + ICON.heart + '</button><button type="submit" class="chm-send" hidden aria-label="Enviar">' + ICON.send + '</button></form>';
+    document.body.appendChild(md);
+    deck = md.querySelector('.chm-deck'); grid = md.querySelector('.chm-grid'); inp = md.querySelector('.chm-bar input');
+    md.querySelector('.chm-new').addEventListener('click', openCam);
+    /* Deslizar hacia abajo cierra (mismo gesto genérico que el resto de hojas); de lado cambia de tarjeta; un toque avanza. */
+    if (typeof enableSwipeToDismiss === 'function') enableSwipeToDismiss(md, null);
+    let sx = 0, sy = 0, st = 0, mv = false, down = false;
+    deck.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; down = true; sx = e.clientX; sy = e.clientY; st = Date.now(); mv = false; });
+    deck.addEventListener('pointermove', (e) => { if (down && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) mv = true; });
+    deck.addEventListener('pointercancel', () => { down = false; });
+    deck.addEventListener('pointerup', (e) => {
+      if (!down) return; down = false; const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { stepCard(dx < 0 ? 1 : -1); return; }
+      if (mv || Date.now() - st > 400) return;
+      const card = e.target.closest('.chm-card'); if (!card) return; const i = +card.dataset.i;
+      if (i !== ci) { goTo(i); return; }
+      const c = cards[ci]; if (!c || !c.items.length) return;
+      const r = card.getBoundingClientRect(); stepItem((e.clientX - r.left) < r.width * 0.33 ? -1 : 1);
+    });
+    deck.addEventListener('click', (e) => {
+      if (e.target.closest('.chm-x')) requestClose();
+      else if (e.target.closest('.chm-del')) onDelete();
+      else if (e.target.closest('.duke-cta')) openCam();
+    });
+    grid.addEventListener('click', (e) => { const b = e.target.closest('.chm-f'); if (b) goTo(+b.dataset.i); });
+    grid.addEventListener('scroll', () => { if (!fxQ) fxQ = requestAnimationFrame(() => { fxQ = 0; fx(); }); }, { passive: true });
+    md.querySelector('.chm-bar').addEventListener('submit', (e) => { e.preventDefault(); const t = inp.value.trim(); if (t && send('Respondió a tu chispa: ' + t, 'Respuesta enviada')) { inp.value = ''; sync(); } });
+    inp.addEventListener('input', sync);
+    md.querySelector('.chm-like').addEventListener('click', (e) => { if (send('Reaccionó a tu chispa con ❤', '¡Reacción enviada!')) e.currentTarget.classList.add('on'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && vOpen && !(cam && cam.classList.contains('open'))) requestClose(); });
   }
-  async function openViewer(g, i) {
-    if (!g || !g.items.length || !(B && B.enabled)) return;
-    ensureViewer(); cur = g; ci = Math.max(0, Math.min(i, g.items.length - 1)); vOpen = true;
-    try { await urlsFor(g.items); } catch (e) { toast('No se pudo cargar la chispa'); vOpen = false; return; }
-    vw.classList.toggle('own', !!g.own); vw.style.transform = ''; vw.classList.add('open'); document.documentElement.classList.add('ch-lock');
-    if (!reduce && vw.animate) vw.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.9,.25,1)' });
-    show(true);
+  function sync() { const has = !!inp.value.trim(); md.querySelector('.chm-like').hidden = has; md.querySelector('.chm-send').hidden = !has; }
+  function requestClose() { if (typeof closeTopNavView === 'function' && navStack.indexOf(closeModal) > -1) closeTopNavView(); else closeModal(); }
+
+  function paintCard(c) {
+    const e = c.el; if (!e) return; const item = c.items[c.k], empty = c.own && !c.items.length;
+    e.classList.toggle('is-empty', empty);
+    const ph = e.querySelector('.chm-ph'), u = item ? urlOf(item) : '';
+    if (u) { if (ph.getAttribute('src') !== u) ph.src = u; } else ph.removeAttribute('src');
+    const emp = e.querySelector('.chm-empty'); emp.textContent = '';
+    if (empty && window.SvDuke) emp.innerHTML = SvDuke.empty({ pose: 'loaf', title: 'Aún no lanzas una chispa', sub: 'Dura 24 h y la ven quienes te siguen', cta: 'Crear chispa', compact: true });
+    e.querySelector('.chm-hav').src = c.author.avatar_url || DEF_AV;
+    e.querySelector('.chm-hn b').textContent = c.own ? 'Tu chispa' : (c.author.display_name || c.author.username);
+    e.querySelector('.chm-hn small').textContent = item ? ago(item.created_at) : '';
+    e.querySelector('.chm-del').hidden = !(c.own && item);
+    const cap = e.querySelector('.chm-cap'); cap.hidden = !(item && item.caption); cap.textContent = item && item.caption || '';
+    const bars = e.querySelector('.chm-bars'); bars.textContent = ''; bars.hidden = c.items.length < 2;
+    c.items.forEach((_, k) => { const b = document.createElement('i'); b.className = k < c.k ? 'done' : k === c.k ? 'cur' : ''; bars.appendChild(b); });
   }
-  function show(first) {
-    const c = cur.items[ci]; if (!c) { closeViewer(); return; }
-    const u = urlOf(c); const stage = vw.querySelector('.ch-stage'), img = vw.querySelector('.ch-photo');
-    img.onload = () => vw.classList.remove('loading'); img.onerror = () => { img.removeAttribute('src'); vw.classList.remove('loading'); toast('Esta chispa ya no está disponible'); };
-    vw.classList.add('loading'); img.src = u;
-    const a = cur.author; vw.querySelector('.ch-hav').src = a.avatar_url || (cur.own && (usersData[myUsername] || {}).avatar) || 'source/imgs/user-default.png';
-    vw.querySelector('.ch-hn b').textContent = cur.own ? 'Tu chispa' : (a.display_name || a.username); vw.querySelector('.ch-hn small').textContent = ago(c.created_at);
-    const cap = vw.querySelector('.ch-cap'); cap.hidden = !c.caption; cap.textContent = c.caption || '';
-    const bars = vw.querySelector('.ch-bars'); bars.textContent = '';
-    cur.items.forEach((_, k) => { const b = document.createElement('i'); b.className = k < ci ? 'done' : k === ci ? 'cur' : ''; bars.appendChild(b); });
-    runTimer();
-    vw.querySelector('.ch-del').hidden = !cur.own; vw.querySelector('.ch-del').classList.remove('arm'); delArm = 0;
-    vw.querySelector('.ch-like').classList.remove('on'); vw.querySelector('.ch-reply input').value = '';
-    if (!cur.own) { seen.add(c.id); saveSeen(); }
-    const nx = cur.items[ci + 1]; if (nx && urlOf(nx)) { const p = new Image(); p.src = urlOf(nx); }
-    if (!first && !reduce && stage.animate) stage.animate([{ opacity: .4, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });
+  function buildDeck() {
+    deck.textContent = '';
+    cards.forEach((c, i) => {
+      const e = el('div', 'chm-card'); e.dataset.i = i; c.el = e;
+      e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><div class="chm-empty"></div><div class="chm-bars"></div>' +
+        '<div class="chm-head"><img class="chm-hav" alt=""><div class="chm-hn"><b></b><small></small></div><button type="button" class="chm-del" hidden aria-label="Borrar chispa">' + ICON.trash + '</button><button type="button" class="chm-x" aria-label="Cerrar">' + ICON.x + '</button></div><div class="chm-cap" hidden></div>';
+      e.querySelector('.chm-ph').addEventListener('error', function () { this.removeAttribute('src'); });
+      deck.appendChild(e); paintCard(c);
+    });
+    layout();
   }
-  async function go(d) {
-    if (!vOpen) return; const n = ci + d;
-    if (n >= 0 && n < cur.items.length) { ci = n; show(false); return; }
-    if (cur.own) { closeViewer(); return; }
-    const gi = groups.indexOf(cur) + d, g = groups[gi];                       // a la persona siguiente/anterior
-    if (!g) { closeViewer(); return; }
-    try { await urlsFor(g.items); } catch (e) { closeViewer(); return; }
-    cur = g; ci = d > 0 ? g.items.findIndex((c) => !seen.has(c.id)) : g.items.length - 1; if (ci < 0) ci = 0;
-    if (!reduce && vw.animate) vw.animate([{ transform: 'translateX(' + (d > 0 ? 40 : -40) + 'px)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
-    show(true);
+  function layout() {
+    const n = cards.length;
+    cards.forEach((c, i) => {
+      let d = ((i - ci) % n + n) % n; if (d > n / 2) d -= n;
+      c.el.dataset.o = Math.max(-2, Math.min(2, d)); c.el.setAttribute('aria-hidden', d === 0 ? 'false' : 'true');
+    });
   }
-  function closeViewer() {
-    if (!vw || !vOpen) return; vOpen = false; clearInterval(tm); document.documentElement.classList.remove('ch-lock');
-    const done = () => { vw.classList.remove('open', 'hold'); vw.style.transform = ''; render(); };
-    if (reduce || !vw.animate) { done(); return; }
-    const a = vw.animate([{ opacity: 1, transform: vw.style.transform || 'none' }, { opacity: 0, transform: 'scale(.9) translateY(40px)' }], { duration: 200, easing: 'ease-in' }); a.onfinish = done; setTimeout(() => { if (!vOpen && vw.classList.contains('open')) done(); }, 400);
+  function buildGrid() {
+    grid.textContent = ''; grid.classList.toggle('has', groups.length > 0);
+    if (!groups.length) {
+      const d = el('div', 'chm-gempty');
+      if (loadErr) { const p = el('p', 'ch-hint'); p.textContent = loadErr; d.appendChild(p); }
+      else if (!loaded) { d.textContent = ''; }
+      else if (window.SvDuke) d.innerHTML = SvDuke.empty({ pose: 'sleep', title: 'Aún no hay chispas de quienes sigues', sub: '¡Lanza la primera!', compact: true });
+      grid.appendChild(d); return;
+    }
+    groups.forEach((g) => {
+      const b = el('button', 'chm-f'); b.type = 'button'; b.dataset.i = cards.indexOf(g);
+      const av = el('span', 'chm-av'), im = document.createElement('img'); im.alt = ''; im.src = g.author.avatar_url || DEF_AV; av.appendChild(im);
+      const s = document.createElement('small'); s.textContent = '@' + g.author.username; b.appendChild(av); b.appendChild(s); grid.appendChild(b);
+    });
+    updGrid(); fx();
   }
+  function updGrid() { grid.querySelectorAll('.chm-f').forEach((b) => { const g = cards[+b.dataset.i]; b.classList.toggle('seen', !unseenIn(g)); b.classList.toggle('on', +b.dataset.i === ci); }); }
+  /* Las filas se encogen y se juntan hacia el centro conforme bajan (la máscara CSS las desvanece). */
+  function fx() {
+    const fs = grid.querySelectorAll('.chm-f'); if (!fs.length) return;
+    const base = fs[0].offsetTop, pitch = fs.length > 4 ? (fs[4].offsetTop - base) || 86 : 86, mid = grid.clientWidth / 2;
+    fs.forEach((f) => {
+      const r = (f.offsetTop - grid.scrollTop - base) / pitch, s = r <= 0 ? 1 : Math.max(0.8, 1 - 0.08 * Math.min(r, 2.5)), off = f.offsetLeft + f.offsetWidth / 2 - mid;
+      f.style.transform = s === 1 ? '' : 'translateX(' + (-off * (1 - s)).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+    });
+  }
+  function rebuild() { const key = cards[ci] ? keyOf(cards[ci]) : 'me'; buildCards(); const k = cards.findIndex((c) => keyOf(c) === key); ci = k < 0 ? 0 : k; buildDeck(); buildGrid(); focus(); }
+  async function focus() {
+    const c = cards[ci], n = cards.length; if (!c) return;
+    delArm = 0; md.querySelectorAll('.chm-del').forEach((b) => b.classList.remove('arm')); md.querySelector('.chm-like').classList.remove('on');
+    const it = c.items[c.k]; if (!c.own && it) { seen.add(it.id); saveSeen(); }
+    updGrid(); sync();
+    const near = [...new Set([-2, -1, 0, 1, 2].map((o) => cards[((ci + o) % n + n) % n]))].filter((x) => x.items.length);
+    try { await urlsFor(near.map((x) => x.items[x.k])); } catch (e) { toast('No se pudieron cargar algunas chispas'); return; }
+    if (vOpen) near.forEach(paintCard);
+  }
+  function goTo(i) { if (i === ci || !cards[i]) return; ci = i; layout(); focus(); }
+  function stepCard(d) { const n = cards.length; if (n < 2) return; const i = ((ci + d) % n + n) % n, c = cards[i]; if (d < 0 && c.items.length) c.k = c.items.length - 1; paintCard(c); goTo(i); }
+  function stepItem(d) {
+    const c = cards[ci], n = c.k + d;
+    if (n >= 0 && n < c.items.length) { c.k = n; paintCard(c); focus(); return; }
+    stepCard(d);
+  }
+  async function openModal() {
+    if (!(B && B.enabled)) { toast('Las chispas necesitan la cuenta conectada'); return; }
+    if (vOpen) return; ensureModal(); vOpen = true; ci = 0; cards = [];
+    md.style.transform = ''; md.classList.add('open'); document.documentElement.classList.add('ch-lock');
+    if (typeof pushNavView === 'function') pushNavView(closeModal);
+    if (!reduce && md.animate) md.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    rebuild(); refresh();
+  }
+  function closeModal() { if (!md || !vOpen) return; vOpen = false; md.classList.remove('open'); md.style.transform = ''; document.documentElement.classList.remove('ch-lock'); inp.value = ''; sync(); render(); }
   async function onDelete() {
-    const btn = vw.querySelector('.ch-del'), c = cur.items[ci]; if (!c) return;
+    const c = cards[ci], btn = c.el.querySelector('.chm-del'), it = c.items[c.k]; if (!c.own || !it) return;
     if (!delArm) { delArm = 1; btn.classList.add('arm'); toast('Toca otra vez para borrar la chispa'); setTimeout(() => { delArm = 0; btn.classList.remove('arm'); }, 3500); return; }
-    try { await B.deleteChispa(c); } catch (e) { toast('No se pudo borrar'); return; }
-    mine = mine.filter((x) => x.id !== c.id); cur.items = mine; toast('Chispa borrada'); if (!mine.length) { closeViewer(); render(); return; } ci = Math.min(ci, mine.length - 1); show(true); render();
+    try { await B.deleteChispa(it); } catch (e) { toast('No se pudo borrar'); return; }
+    mine = mine.filter((x) => x.id !== it.id); c.items = mine; c.k = Math.min(c.k, Math.max(0, mine.length - 1)); delArm = 0; toast('Chispa borrada'); paintCard(c); focus();
   }
   function send(template, okMsg) {
-    const a = cur && cur.author; if (!a || cur.own) return false;
+    const c = cards[ci], a = c && c.author; if (!a || c.own) { toast('Elige la chispa de un amigo para responderle'); return false; }
     if (typeof window.svEnsureUser === 'function') window.svEnsureUser(a);
     if (typeof usersData === 'undefined' || !usersData[a.username]) { toast('No se pudo abrir esa conversación'); return false; }
     getOrCreateConversation(a.username).push({ from: myUsername, text: template, time: 'Ahora', fullTime: nowFull() });
@@ -186,14 +224,14 @@
       '<div class="ch-post" hidden><input type="text" maxlength="' + CAP + '" placeholder="Añade un pie (opcional)" autocomplete="off" aria-label="Pie de la chispa"><div><button type="button" class="ch-redo">Repetir</button><button type="button" class="ch-ok">' + ICON.bolt + 'Enviar chispa</button></div></div>' +
       '<div class="ch-err" hidden><p></p><label class="ch-file">Abrir la cámara del teléfono<input type="file" accept="image/*" capture="environment"></label></div>';
     document.body.appendChild(cam);
-    cam.querySelector('.ch-cx').addEventListener('click', closeCam);
+    cam.querySelector('.ch-cx').addEventListener('click', reqCloseCam);
     cam.querySelector('.ch-flip').addEventListener('click', () => { facing = facing === 'user' ? 'environment' : 'user'; startStream(); });
     cam.querySelector('.ch-shutter').addEventListener('click', takePhoto);
     cam.querySelector('.ch-redo').addEventListener('click', () => { setShot(null); startStream(); });
     cam.querySelector('.ch-ok').addEventListener('click', sendShot);
     cam.querySelector('.ch-file input').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !/^image\//.test(f.type)) return; try { setShot(await encode(await loadImg(f), false)); } catch (er) { toast('No se pudo leer la foto'); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden) stopStream(); else if (cam.classList.contains('open') && !shot && cam.querySelector('.ch-err').hidden) startStream(); });
-    document.addEventListener('keydown', (e) => { if (cam && cam.classList.contains('open') && e.key === 'Escape') closeCam(); });
+    document.addEventListener('keydown', (e) => { if (cam && cam.classList.contains('open') && e.key === 'Escape') reqCloseCam(); });
   }
   function stopStream() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
   function camErr(msg) { const e = cam.querySelector('.ch-err'); e.hidden = false; e.querySelector('p').textContent = msg; cam.classList.add('noshot'); }
@@ -209,9 +247,10 @@
   function openCam() {
     if (!(B && B.enabled)) { toast('Las chispas necesitan la cuenta conectada'); return; }
     if (mine.length >= 10) { toast('Ya tienes 10 chispas activas. Borra alguna para lanzar otra'); return; }
-    ensureCam(); setShot(null); cam.classList.add('open'); document.documentElement.classList.add('ch-lock'); startStream();
+    ensureCam(); if (cam.classList.contains('open')) return; setShot(null); cam.classList.add('open'); document.documentElement.classList.add('ch-lock'); if (typeof pushNavView === 'function') pushNavView(closeCam); startStream();
   }
-  function closeCam() { if (!cam) return; stopStream(); cam.classList.remove('open', 'noshot'); document.documentElement.classList.remove('ch-lock'); setShot(null); }
+  function closeCam() { if (!cam || !cam.classList.contains('open')) return; stopStream(); cam.classList.remove('open', 'noshot'); if (!vOpen) document.documentElement.classList.remove('ch-lock'); setShot(null); }
+  function reqCloseCam() { if (typeof closeTopNavView === 'function' && navStack.indexOf(closeCam) > -1) closeTopNavView(); else closeCam(); }
   function setShot(blob) {
     if (cam.querySelector('.ch-prev').src && shot) URL.revokeObjectURL(cam.querySelector('.ch-prev').src);
     shot = blob; const pv = cam.querySelector('.ch-prev'), has = !!blob;
@@ -237,7 +276,7 @@
     if (!shot || busy) return; busy = true; const ok = cam.querySelector('.ch-ok'); ok.disabled = true; ok.classList.add('busy');
     try {
       await B.addChispa(shot, cam.querySelector('.ch-post input').value.trim().slice(0, CAP));
-      closeCam(); toast('¡Chispa lanzada! Dura 24 h'); setTab('chispas'); await refresh();
+      closeCam(); if (typeof silentlyCloseNavView === 'function') silentlyCloseNavView(closeCam); toast('¡Chispa lanzada! Dura 24 h'); if (vOpen) ci = 0; await refresh();
     } catch (e) {
       const m = String(e && e.message || ''); toast(/relation|schema cache|Bucket not found|does not exist/i.test(m) ? 'Falta ejecutar migracion37.sql en Supabase' : /Máximo|Demasiado|Foto no|no se subió/i.test(m) ? m : 'No se pudo enviar la chispa. Inténtalo de nuevo');
     } finally { busy = false; ok.disabled = false; ok.classList.remove('busy'); }
@@ -247,6 +286,6 @@
   const open0 = window.openMessenger;
   if (typeof open0 === 'function') window.openMessenger = function () { const r = open0.apply(this, arguments); loaded = false; refresh(); return r; };
   setInterval(() => { if (!vOpen && typeof getCurrentMainView === 'function' && getCurrentMainView() === 'messenger') refresh(); }, 90000);
-  window.svChispas = { refresh, setTab, _state: () => ({ mine, groups }), _elapse: (ms) => { el += ms; } };   // _elapse: solo para las pruebas del navegador
+  window.svChispas = { refresh, open: openModal, close: requestClose, _state: () => ({ mine, groups, ci, cards: cards.length }) };   // solo para las pruebas del navegador
   render(); refresh();
 })();
