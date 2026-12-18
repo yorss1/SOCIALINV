@@ -6,11 +6,11 @@
 .fxp-chip i { font-style: normal; font-size: 26px; line-height: 1; }
 .fxp-chip span { font-size: 11.5px; font-weight: 700; line-height: 1.1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .fxp-chip.on { background: var(--nu-ink); color: var(--nu-on-ink); }
-.fxp-chip.create { background: transparent; border: 2px dashed var(--nu-line); }
+.fxp-chip.create, .fxp-chip.gm-new { background: transparent; border: 2px dashed var(--nu-line); }
 .fxp-note { margin: 6px 0 0; font-size: 12px; color: var(--nu-sub); }
 .fxp.dark .fxp-chip { background: rgba(255, 255, 255, .16); color: #fff; }
 .fxp.dark .fxp-chip.on { background: #fff; color: #000; }
-.fxp.dark .fxp-chip.create { background: transparent; border-color: rgba(255, 255, 255, .4); }
+.fxp.dark .fxp-chip.create, .fxp.dark .fxp-chip.gm-new { background: transparent; border-color: rgba(255, 255, 255, .4); }
 .fxp.dark .fxp-note { color: rgba(255, 255, 255, .65); }
 .call-sub { margin: 10px 0 8px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .7); }
 /* Estudio */

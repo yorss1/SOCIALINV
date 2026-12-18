@@ -606,6 +606,7 @@ function openComposer(type) {
   const fmtBar = document.getElementById('composerFormatBar');
   if (fmtBar) fmtBar.style.display = type === 'story' ? 'none' : 'flex';
   renderComposer();
+  if (window.svReelTools) svReelTools.onOpen(type);   // v82: grabar jugando y borradores
   if (!composerAlreadyOpen) pushNavView(closeComposer);
 }
 
@@ -616,6 +617,7 @@ function revokeCompFiles() {
 }
 
 function closeComposer() {
+  if (window.svReelTools && composer.classList.contains('open')) { try { svReelTools.onClose(compFiles.slice(), compCaption.value.trim(), compPublished); } catch (e) { /* borradores: nunca impiden cerrar */ } }   // v82: un reel sin publicar se guarda solo como borrador
   if (!compPublished) revokeCompFiles();
   composer.classList.remove('open');
   clearCaptionDiv(); compFiles = [];
@@ -875,6 +877,7 @@ compPublish.onclick = () => {
        bindCommentButtons(newReelEl);
        bindReelShare(newReelEl);
        bindReelRepost(newReelEl, file, caption);
+       if (window.svReelTools) svReelTools.decorateNew(newReelEl, file);   // v82: etiqueta de juego (creador y propietario)
        reelsScroll.scrollTo({ top: 0, behavior: 'instant' });
     }
   } finally {

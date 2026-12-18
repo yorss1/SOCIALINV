@@ -419,6 +419,22 @@
     },
     async feed(before) { need(); return run(sb.rpc('get_feed', before ? { p_before: before } : {}).select(POST_SELECT)); },
     async searchPosts(q) { need(); return run(sb.rpc('search_posts', { q }).select(POST_SELECT)); },
+    /* v82 · Juegos de la comunidad y juegos en reels (migracion40). El servidor fija creador y propietario; el cliente solo manda el JSON del juego (validado también aquí al leerlo) */
+    gamesOk: true,
+    async publishGame({ id, name, spec, remixOf }) {
+      need(); const u = (await sb.auth.getUser()).data.user, SEL = '*, creator:profiles!user_games_creator_id_fkey(id,username), owner:profiles!user_games_owner_id_fkey(id,username)';
+      if (id) return run(sb.from('user_games').update({ name, spec }).eq('id', id).select(SEL).single());
+      return run(sb.from('user_games').insert({ owner_id: u.id, creator_id: u.id, name, spec, remix_of: remixOf || null }).select(SEL).single());
+    },
+    async communityGames(q) {
+      need(); let r = sb.from('user_games').select('*, creator:profiles!user_games_creator_id_fkey(id,username), owner:profiles!user_games_owner_id_fkey(id,username)').order('created_at', { ascending: false }).limit(40);
+      q = String(q || '').replace(/[%_,()\\]/g, ' ').trim().slice(0, 40); if (q) r = r.ilike('name', '%' + q + '%'); return run(r);
+    },
+    async gameById(id) { need(); return run(sb.from('user_games').select('*, creator:profiles!user_games_creator_id_fkey(id,username), owner:profiles!user_games_owner_id_fkey(id,username)').eq('id', id).single()); },
+    async deleteGame(id) { need(); return run(sb.from('user_games').delete().eq('id', id)); },
+    async reportGame(id, reason) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('game_reports').insert({ game_id: id, reporter_id: u.id, reason: reason || 'otro' })); },
+    async attachReelGame(postId, g) { need(); return run(sb.from('reel_games').insert({ post_id: postId, builtin: g.builtin || null, game_id: g.gameId || null, seed: g.seed, score: g.score })); },
+    async reelGames(ids) { need(); if (!ids || !ids.length) return []; return run(sb.from('reel_games').select('*, creator:profiles!reel_games_creator_id_fkey(id,username), owner:profiles!reel_games_owner_id_fkey(id,username)').in('post_id', ids)); },
     async trendingTags() { need(); return run(sb.rpc('trending_tags', { p_hours: 168, p_limit: 10 })); },
     async reels(before) { need(); return run(sb.rpc('get_reels', before ? { p_before: before } : {}).select(POST_SELECT)); },
     async explore(before) { need(); return run(sb.rpc('get_explore', before ? { p_before: before } : {}).select(POST_SELECT)); },

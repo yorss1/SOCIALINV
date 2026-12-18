@@ -1,0 +1,59 @@
+/* ================= v82 · Estudio de juegos, comunidad, borradores y etiqueta de juego en reels =================
+   Diseño oficial (papel y tinta, tokens --nu-*, sin degradados). Superficies de medios (vista previa, chip sobre el reel) en blanco/negro planos. */
+.gs-studio { position: fixed; inset: 0; z-index: 300120; display: flex; flex-direction: column; background: var(--nu-bg); color: var(--nu-ink); padding-top: env(safe-area-inset-top, 0px); }
+.gs-top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+.gs-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--nu-sunk); color: var(--nu-ink); font-size: 15px; cursor: pointer; }
+.gs-name { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 20px; padding: 0 14px; background: var(--nu-sunk); color: var(--nu-ink); font: inherit; font-weight: 700; text-align: center; }
+.gs-save { height: 40px; border: 0; border-radius: 20px; padding: 0 18px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-weight: 800; cursor: pointer; }
+.gs-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 12px 8px; }
+.gs-prev { width: min(46vw, 210px); aspect-ratio: 3 / 4; border-radius: 16px; background: #1b1b1b; touch-action: none; }
+.gs-prevbar { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--nu-sub); }
+.gs-prevbar button { border: 0; border-radius: 14px; padding: 7px 12px; background: var(--nu-sunk); color: var(--nu-ink); font: inherit; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.gs-tabs { display: flex; gap: 6px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+.gs-tabs button { flex: none; border: 0; border-radius: 16px; padding: 8px 14px; background: var(--nu-sunk); color: var(--nu-sub); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.gs-tabs button.on { background: var(--nu-ink); color: var(--nu-on-ink); }
+.gs-panel { flex: 1; overflow-y: auto; padding: 12px 14px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.gs-hint { margin: 0 0 12px; font-size: 13.5px; color: var(--nu-sub); line-height: 1.35; }
+.gs-tagline { margin: 0 0 8px; font-weight: 800; font-size: 14px; }
+.gs-lab { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: var(--nu-sub); }
+.gs-lab select, .gs-lab input[type="text"], .gs-q { width: 100%; box-sizing: border-box; height: 42px; border: 0; border-radius: 12px; padding: 0 12px; background: var(--nu-sunk); color: var(--nu-ink); font: inherit; font-size: 14px; }
+.gs-lab input[type="color"] { width: 56px; height: 36px; border: 0; padding: 0; background: transparent; }
+.gs-rg { display: flex; align-items: center; gap: 10px; } .gs-rg input { flex: 1; accent-color: var(--nu-ink); } .gs-rg b { min-width: 52px; text-align: right; color: var(--nu-ink); font-size: 13px; }
+.gs-assets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.gs-asset { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; background: var(--nu-sunk); }
+.gs-th { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 30px; line-height: 1; } .gs-th canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+.gs-asset small { font-size: 11px; color: var(--nu-sub); }
+.gs-ab { display: flex; gap: 4px; } .gs-ab button { border: 0; border-radius: 10px; padding: 3px 8px; background: var(--nu-bg); color: var(--nu-ink); font-size: 12px; cursor: pointer; }
+.gs-add { display: flex; gap: 8px; margin-bottom: 10px; } .gs-add button { flex: 1; height: 42px; border: 0; border-radius: 21px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.gs-emo { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .gs-emo[hidden] { display: none; } .gs-emo button { width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--nu-sunk); font-size: 24px; cursor: pointer; }
+.gs-obj { margin-bottom: 14px; padding: 12px; border-radius: 16px; background: var(--nu-sunk); }
+.gs-obj h5 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; font-size: 14px; } .gs-obj h6 { margin: 10px 0 8px; font-size: 12.5px; color: var(--nu-sub); text-transform: uppercase; letter-spacing: .04em; }
+.gs-obj .gs-lab select { background: var(--nu-bg); }
+.gs-del { border: 0; border-radius: 12px; padding: 5px 12px; background: var(--nu-bg); color: var(--nu-like); font: inherit; font-weight: 700; font-size: 12px; cursor: pointer; }
+.gs-danger { color: var(--nu-like); }
+.gs-two { display: flex; gap: 8px; margin-top: 10px; } .gs-two > * { flex: 1; margin: 0; }
+/* hojas (pintar, comunidad, borradores): por encima de todo lo demás */
+.gs-sheet { position: fixed; inset: 0; z-index: 300210; display: flex; align-items: flex-end; justify-content: center; }
+.gs-back { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.gs-card { position: relative; width: min(100%, 480px); max-height: 88%; overflow-y: auto; padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--nu-bg); color: var(--nu-ink); box-sizing: border-box; }
+.gs-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--nu-line); margin: 0 auto 12px; }
+.gs-body h4 { margin: 0 0 8px; text-align: center; font-size: 18px; font-weight: 800; } .gs-body .gs-hint { text-align: center; }
+.gs-cv { display: block; width: min(100%, 320px); aspect-ratio: 1; margin: 0 auto 10px; border-radius: 12px; touch-action: none; image-rendering: pixelated; }
+.gs-pal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 10px; }
+.gs-sw { aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--nu-line); cursor: pointer; padding: 0; } .gs-sw.on { border-color: var(--nu-ink); outline: 2px solid var(--nu-ink); outline-offset: 1px; }
+.gs-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .gs-tools button { border: 0; border-radius: 14px; padding: 8px 12px; background: var(--nu-sunk); color: var(--nu-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; } .gs-tools button.on { background: var(--nu-ink); color: var(--nu-on-ink); }
+.gs-clist { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.gs-crow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--nu-sunk); }
+.gs-crow i { font-style: normal; font-size: 28px; } .gs-crow span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .gs-crow b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gs-crow small { font-size: 12px; color: var(--nu-sub); }
+.gs-crow > div { display: flex; gap: 4px; } .gs-crow button { border: 0; border-radius: 14px; padding: 7px 11px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; } .gs-crow button[data-a="rep"], .gs-crow button[data-a="del"], .gs-crow button[data-a="remix"] { background: var(--nu-bg); color: var(--nu-ink); }
+.gs-mine { display: flex; gap: 6px; align-items: stretch; } .gs-mine .gm-game { flex: 1; } .gs-edit { border: 0; border-radius: 16px; width: 44px; background: var(--nu-sunk); color: var(--nu-ink); font-size: 18px; cursor: pointer; }
+.gs-hubrow { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.gm-prev { display: block; max-width: 100%; max-height: 34vh; margin: 0 auto 10px; border-radius: 12px; background: #000; }
+.gm-btns { flex-wrap: wrap; } .gm-btns button { min-width: 30%; }
+/* compositor de reels */
+.rg-bar { display: flex; gap: 8px; padding: 0 0 10px; } .rg-bar[hidden], .rg-bar [hidden] { display: none; }
+.rg-bar button { flex: 1; height: 42px; border: 0; border-radius: 21px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; } .rg-bar button:nth-child(n+2) { background: var(--nu-sunk); color: var(--nu-ink); }
+/* etiqueta de juego sobre el reel (superficie de medios oscura: blanco/negro planos) */
+.rg-chip { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 0 0 8px; padding: 6px 6px 6px 12px; border-radius: 20px; background: rgba(0, 0, 0, .55); color: #fff; }
+.rg-t { display: flex; flex-direction: column; min-width: 0; } .rg-t b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rg-t small { font-size: 11px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-play { flex: none; border: 0; border-radius: 16px; padding: 7px 12px; background: #fff; color: #000; font: inherit; font-weight: 800; font-size: 12.5px; cursor: pointer; }

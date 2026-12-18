@@ -323,11 +323,11 @@
   function setupDc(ch) {
     if (!call) return; call.dc = ch; ch.onopen = sendState;
     ch.onmessage = (e) => {
-      if (!call || typeof e.data !== 'string' || e.data.length > 300) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; }
+      if (!call || typeof e.data !== 'string' || e.data.length > (e.data.startsWith('{"t":"gs"') ? 7500 : 300)) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; }
       if (!m || typeof m !== 'object') return;
       if (m.t === 'st') { call.peer = { mic: m.mic !== false, cam: m.cam !== false, scr: m.scr === true }; paintPeer(); }
       else if (m.t === 're' && EMOJIS.includes(m.e)) floatReact(m.e, false);
-      else if ((m.t === 'gm' || m.t === 'sc') && window.svGames) { const u = usersData[call.peerUser]; svGames.live.onMsg(m, (u && u.name) || call.peerUser, gameCtx()); }
+      else if ((m.t === 'gm' || m.t === 'sc' || m.t === 'gs') && window.svGames) { const u = usersData[call.peerUser]; svGames.live.onMsg(m, (u && u.name) || call.peerUser, gameCtx()); }
     };
   }
 

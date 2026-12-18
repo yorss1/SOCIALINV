@@ -42,6 +42,7 @@
       if (rows.length) oldest = rows[rows.length - 1].created_at || oldest;
       if (rows.length < PAGE) exhausted = true;            // la página vino corta: no hay más reels antiguos
       const ids = rows.map((r) => r.id);
+      if (window.svReelTools) svReelTools.decorateRows(ids);   // v82: etiqueta de juego
       const liked = new Set(await B.myLikes(ids));
       ids.forEach((id) => { const el = reelsScroll.querySelector('[data-reel-id="' + id + '"]'); const b = el && likeBtn(el); if (b && liked.has(id)) b.classList.add('active', 'liked'); synced.set(id, liked.has(id)); });
       U.clearToast();
@@ -89,7 +90,7 @@
         if (!pre && hs && hs.local) rf = hs.local;   // v56: la preparación anticipada falló pero guardó su copia (ya optimizada): se reintenta con ella, sin releer el original
         if (!pre && !rf) rf = await U.file(src, 'reel');
         const row = await B.createPost({ caption: (el.querySelector('.desc') || {}).textContent || '', files: rf ? [rf] : [], premedia: pre ? [pre] : [], kind: 'reel', onProgress: (f, n, tot) => U.toast('Subiendo reel en ' + tot + ' partes… ' + Math.round(f * 100) + ' %') });
-        el.dataset.reelId = row.id; synced.set(row.id, false); U.clearToast(); if (hs && hs.discard && rf && rf === hs.local) hs.discard();
+        el.dataset.reelId = row.id; synced.set(row.id, false); if (window.svReelTools) svReelTools.afterPublish(el, row.id); U.clearToast(); if (hs && hs.discard && rf && rf === hs.local) hs.discard();
         if (B.segForget) B.segForget(src);
       } catch (err) { failed.add(id); U.toast('No se pudo publicar el reel: ' + err.message); if (window.SvUploadReport) SvUploadReport.show({ what: 'publicar un reel', message: err.message, file: rf, stack: err.stack }); }
       finally { uploading.delete(id); }

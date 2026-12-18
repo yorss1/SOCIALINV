@@ -184,9 +184,9 @@
   function setupDc(p, ch) {
     p.dc = ch; ch.onopen = () => { try { ch.send(JSON.stringify(stateMsg())); } catch (e) { /* cerrándose */ } };
     ch.onmessage = (e) => {
-      if (!R || typeof e.data !== 'string' || e.data.length > 300) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (!m || typeof m !== 'object') return;
+      if (!R || typeof e.data !== 'string' || e.data.length > (e.data.startsWith('{"t":"gs"') ? 7500 : 300)) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (!m || typeof m !== 'object') return;
       if (m.t === 'st') { p.mic = m.mic !== false; p.cam = m.cam !== false; layout(); } else if (m.t === 're' && EMOJIS.includes(m.e)) floatReact(m.e, false);
-      else if ((m.t === 'gm' || m.t === 'sc') && window.svGames) svGames.live.onMsg(m, dispName(R.members.get(p.uid) || {}), roomGameCtx());
+      else if ((m.t === 'gm' || m.t === 'sc' || m.t === 'gs') && window.svGames) svGames.live.onMsg(m, dispName(R.members.get(p.uid) || {}), roomGameCtx());
     };
   }
   function ensurePeer(uid, initiator) {
