@@ -24,15 +24,28 @@ html[data-sv-mode="dark"] .chm { --cm-bg: #000; --cm-ink: #fff; }
 .chm-card { --h: min(46vh, 94vw); --w: calc(var(--h) / 1.415); position: absolute; top: 0; left: 50%; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); box-sizing: border-box;
   border-radius: calc(var(--w) * .16); overflow: hidden; background: var(--cm-sunk); color: #fff; transform-origin: 50% 100%; opacity: 0; pointer-events: none; z-index: 1;
   transition: transform .38s cubic-bezier(.3, .8, .25, 1), opacity .3s; user-select: none; -webkit-user-select: none;
-  -webkit-mask-image: linear-gradient(#000 0, #000 58%, transparent 98%); mask-image: linear-gradient(#000 0, #000 58%, transparent 98%); }
+  /* Desvanecido en V: dos máscaras inclinadas ±19° que se cruzan (intersect). El borde del desvanecido queda más bajo en el centro y sube hacia las
+     esquinas; empieza a media tarjeta y termina en el borde inferior. Solo transparencia, no pinta ningún color. */
+  --p0: calc(var(--h) * .585 + var(--w) * .1652); --p1: calc(var(--h) * .944 + var(--w) * .1652);
+  -webkit-mask-image: linear-gradient(160.7deg, #000 var(--p0), transparent var(--p1)), linear-gradient(199.3deg, #000 var(--p0), transparent var(--p1));
+  mask-image: linear-gradient(160.7deg, #000 var(--p0), transparent var(--p1)), linear-gradient(199.3deg, #000 var(--p0), transparent var(--p1));
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
 @supports (height: 1cqh) { .chm-card { --h: min(100cqh, 94vw); } }
 .chm-card[data-o="0"] { opacity: 1; pointer-events: auto; z-index: 3; transform: none; }
 .chm-card[data-o="-1"], .chm-card[data-o="-2"], .chm-card[data-o="1"], .chm-card[data-o="2"] { z-index: 2; }
-.chm-card[data-o="-1"], .chm-card[data-o="-2"] { transform: translateX(calc(var(--w) * .075)) translateY(calc(var(--h) * .012)) rotate(-14deg) scale(.95); }
-.chm-card[data-o="1"], .chm-card[data-o="2"] { transform: translateX(calc(var(--w) * -.075)) translateY(calc(var(--h) * .012)) rotate(14deg) scale(.95); }
+.chm-card[data-o="-1"], .chm-card[data-o="-2"] { transform: translateX(calc(var(--w) * .01)) translateY(calc(var(--h) * .012)) rotate(-14deg) scale(.95); }
+.chm-card[data-o="1"], .chm-card[data-o="2"] { transform: translateX(calc(var(--w) * -.04)) translateY(calc(var(--h) * .012)) rotate(14deg) scale(.95); }
 .chm-card[data-o="-1"], .chm-card[data-o="1"] { opacity: 1; pointer-events: auto; }
 .chm-ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .chm-ph:not([src]) { display: none; }
+/* Cabecera: desenfoque ligero de la MISMA foto que se desvanece hacia abajo (detrás de avatar, tiempo, borrar y X) */
+.chm-blur { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 19%; pointer-events: none; opacity: 0; transition: opacity .2s;
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  -webkit-mask-image: linear-gradient(#000 0, #000 30%, transparent 100%); mask-image: linear-gradient(#000 0, #000 30%, transparent 100%); }
+.chm-card[data-o="0"] .chm-blur { opacity: 1; }
+.chm-card.is-empty .chm-blur { display: none; }
+/* Modo ligero: sin desenfoque; queda un velo plano que se desvanece con la misma máscara */
+html.lite .chm-blur { background: rgba(0, 0, 0, .3); }
 .chm-head { position: absolute; z-index: 3; top: 11px; left: 45px; right: 40px; display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity .2s; }
 .chm-card[data-o="0"] .chm-head { opacity: 1; }
 .chm-hav { width: 23px; height: 23px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 255, 255, .85); flex: none; }

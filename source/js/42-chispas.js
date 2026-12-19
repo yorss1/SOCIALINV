@@ -132,7 +132,7 @@
     deck.textContent = '';
     cards.forEach((c, i) => {
       const e = el('div', 'chm-card'); e.dataset.i = i; c.el = e;
-      e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><div class="chm-empty"></div><div class="chm-bars"></div>' +
+      e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><div class="chm-blur"></div><div class="chm-empty"></div><div class="chm-bars"></div>' +
         '<div class="chm-head"><img class="chm-hav" alt=""><div class="chm-hn"><b></b><small></small></div><button type="button" class="chm-del" hidden aria-label="Borrar chispa">' + ICON.trash + '</button><button type="button" class="chm-x" aria-label="Cerrar">' + ICON.x + '</button></div><div class="chm-cap" hidden></div>';
       e.querySelector('.chm-ph').addEventListener('error', function () { this.removeAttribute('src'); });
       deck.appendChild(e); paintCard(c);
