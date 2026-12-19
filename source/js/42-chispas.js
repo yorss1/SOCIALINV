@@ -128,14 +128,13 @@
     e.querySelector('.chm-hn b').textContent = c.own ? 'Tu chispa' : (c.author.display_name || c.author.username);
     e.querySelector('.chm-hn small').textContent = item ? ago(item.created_at) : '';
     e.querySelector('.chm-del').hidden = !(c.own && item);
-    const cap = e.querySelector('.chm-cap'); cap.hidden = !(item && item.caption); cap.textContent = item && item.caption || '';
   }
   /* «Blur ligero de la misma imagen» tras la cabecera. Sin filtros CSS (el modo ligero los apaga): se dibuja la franja superior de la foto en un lienzo
      diminuto y se amplía por pasos con suavizado, lo que da un desenfoque barato en cualquier teléfono. La máscara CSS lo desvanece hacia abajo. */
   function blurTop(c) {
     const e = c.el, ph = e && e.querySelector('.chm-ph'), cv = e && e.querySelector('.chm-blur'); if (!ph || !cv || !ph.complete || !ph.naturalWidth) return;
     try {
-      const iw = ph.naturalWidth, ih = ph.naturalHeight, ar = 1 / 1.415; let sw = iw, sh = iw / ar; if (sh > ih) { sh = ih; sw = ih * ar; }
+      const iw = ph.naturalWidth, ih = ph.naturalHeight, ar = 1 / 1.5; let sw = iw, sh = iw / ar; if (sh > ih) { sh = ih; sw = ih * ar; }
       const sx = (iw - sw) / 2, sy = (ih - sh) / 2, band = sh * 0.25, W = cv.width, H = cv.height;
       const mk = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; return [k, x]; };
       const [a, ax] = mk(14, Math.max(2, Math.round(14 * band / sw))); ax.drawImage(ph, sx, sy, sw, band, 0, 0, a.width, a.height);
@@ -149,13 +148,13 @@
     cards.forEach((c, i) => {
       const e = el('div', 'chm-card'); e.dataset.i = i; c.el = e;
       e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><canvas class="chm-blur" width="240" height="84" aria-hidden="true"></canvas><div class="chm-empty"></div>' +
-        '<div class="chm-head"><img class="chm-hav" alt=""><div class="chm-hn"><b></b><small></small></div><button type="button" class="chm-del" hidden aria-label="Borrar chispa">' + ICON.trash + '</button><button type="button" class="chm-x" aria-label="Cerrar">' + ICON.x + '</button></div><div class="chm-cap" hidden></div>';
+        '<div class="chm-head"><img class="chm-hav" alt=""><div class="chm-hn"><b></b><small></small></div><button type="button" class="chm-del" hidden aria-label="Borrar chispa">' + ICON.trash + '</button><button type="button" class="chm-x" aria-label="Cerrar">' + ICON.x + '</button></div>';
       const ph = e.querySelector('.chm-ph');
       ph.addEventListener('error', function () { this.removeAttribute('src'); });
       ph.addEventListener('load', () => blurTop(c));
       deck.appendChild(e); paintCard(c);
     });
-    deck.appendChild(el('div', 'chm-veil'));
+    deck.appendChild(el('div', 'chm-veil')); const cp = el('div', 'chm-cap'); cp.hidden = true; deck.appendChild(cp);
     layout();
   }
   function layout() {
@@ -199,11 +198,12 @@
     if (k < 0) k = Math.max(0, cards.findIndex((c) => grpKey(c) === gk));
     ci = k; buildDeck(); buildGrid(); focus();
   }
+  function paintCap() { const cp = deck && deck.querySelector('.chm-cap'), c = cards[ci]; if (!cp) return; const t = c && c.item && c.item.caption || ''; cp.textContent = t; cp.hidden = !t; }
   async function focus() {
     const c = cards[ci], n = cards.length; if (!c) return;
     delArm = 0; md.querySelectorAll('.chm-del').forEach((b) => b.classList.remove('arm')); md.querySelector('.chm-like').classList.remove('on');
     const it = c.item; if (!c.own && it) { seen.add(it.id); saveSeen(); }
-    updGrid(); sync();
+    updGrid(); sync(); paintCap();
     const near = [...new Set([-2, -1, 0, 1, 2].map((o) => cards[((ci + o) % n + n) % n]))].filter((x) => x.item);
     try { await urlsFor(near.map((x) => x.item)); } catch (e) { toast('No se pudieron cargar algunas chispas'); return; }
     if (vOpen) near.forEach(paintCard);

@@ -21,17 +21,20 @@ html[data-sv-mode="dark"] .chm { --cm-bg: #000; --cm-ink: #fff; }
 
 /* Mazo: tarjeta central + vecinas en abanico */
 .chm-deck { position: relative; flex: 1 1 0; min-height: 0; margin-top: 24px; container-type: size; touch-action: pan-y; }
-.chm-card, .chm-veil { --h: min(46vh, 94vw); --w: calc(var(--h) / 1.415); }
+.chm-card, .chm-veil, .chm-cap { --w: min(67vw, calc(46vh / 1.5)); --h: calc(var(--w) * 1.5); }
 .chm-card { position: absolute; top: 0; left: 50%; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); box-sizing: border-box;
-  border-radius: calc(var(--w) * .16); overflow: hidden; background: var(--cm-sunk); color: #fff; transform-origin: 50% 100%; opacity: 0; pointer-events: none; z-index: 1;
+  border-radius: calc(var(--w) * .25); overflow: hidden; background: var(--cm-sunk); color: #fff; transform-origin: 50% 100%; opacity: 0; pointer-events: none; z-index: 1;
   transition: transform .38s cubic-bezier(.3, .8, .25, 1), opacity .3s; user-select: none; -webkit-user-select: none; }
-@supports (height: 1cqh) { .chm-card, .chm-veil { --h: min(100cqh, 94vw); } }
-/* Las tarjetas son SÓLIDAS. El desvanecido lo hace un velo del color del fondo (blanco en claro, negro en oscuro) puesto ENCIMA de todo el mazo, en forma de V:
-   dos rampas inclinadas ±19° a todo el ancho que se suman (el borde queda más bajo en el centro y sube hacia los lados), así también se difuminan las tarjetas laterales. El velo es el
-   color de fondo con una máscara de transparencia (no hay ningún degradado de color). */
+@supports (height: 1cqh) { .chm-card, .chm-veil, .chm-cap { --w: min(67vw, calc(100cqh / 1.5)); } }
+/* Las tarjetas son SÓLIDAS. El desvanecido lo hace un velo del color del fondo (blanco en claro, negro en oscuro) puesto ENCIMA del mazo. Es una curva
+   suave (elipse centrada arriba, paradas con curva de suavizado): tapa solo el último 1/6 de la tarjeta central y sube hacia los lados hasta ~1/4 de
+   cada tarjeta vecina. El velo es el color de fondo con una máscara de transparencia (no hay ningún degradado de color). */
 .chm-veil { position: absolute; z-index: 4; top: 0; left: 0; width: 100%; height: calc(var(--h) * 1.1); background: var(--cm-bg); pointer-events: none;
-  -webkit-mask-image: linear-gradient(160.7deg, transparent calc(var(--h) * .547 + 16.52vw), #000 calc(var(--h) * .982 + 16.52vw)), linear-gradient(199.3deg, transparent calc(var(--h) * .547 + 16.52vw), #000 calc(var(--h) * .982 + 16.52vw));
-  mask-image: linear-gradient(160.7deg, transparent calc(var(--h) * .547 + 16.52vw), #000 calc(var(--h) * .982 + 16.52vw)), linear-gradient(199.3deg, transparent calc(var(--h) * .547 + 16.52vw), #000 calc(var(--h) * .982 + 16.52vw)); }
+  -webkit-mask-image: radial-gradient(ellipse calc(var(--w) * 2.35) calc(var(--h) * 1.02) at 50% 0, transparent 80%, rgba(0, 0, 0, .03) 82.5%, rgba(0, 0, 0, .1) 85%, rgba(0, 0, 0, .22) 87.5%, rgba(0, 0, 0, .4) 90%, rgba(0, 0, 0, .6) 92.5%, rgba(0, 0, 0, .8) 95%, rgba(0, 0, 0, .94) 97.5%, #000 100%);
+  mask-image: radial-gradient(ellipse calc(var(--w) * 2.35) calc(var(--h) * 1.02) at 50% 0, transparent 80%, rgba(0, 0, 0, .03) 82.5%, rgba(0, 0, 0, .1) 85%, rgba(0, 0, 0, .22) 87.5%, rgba(0, 0, 0, .4) 90%, rgba(0, 0, 0, .6) 92.5%, rgba(0, 0, 0, .8) 95%, rgba(0, 0, 0, .94) 97.5%, #000 100%); }
+/* Descripción: va en el borde inferior, como una instantánea, sobre el color de fondo (no tapa la foto) */
+.chm-cap { position: absolute; z-index: 6; top: calc(var(--h) - 9px); left: 50%; width: var(--w); transform: translateX(-50%); text-align: center; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--cm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.chm-cap[hidden] { display: none; }
 .chm-card[data-o="0"] { opacity: 1; pointer-events: auto; z-index: 3; transform: none; }
 .chm-card[data-o="-1"], .chm-card[data-o="-2"], .chm-card[data-o="1"], .chm-card[data-o="2"] { z-index: 2; }
 .chm-card[data-o="-1"], .chm-card[data-o="-2"] { transform: translateX(calc(var(--w) * .01)) translateY(calc(var(--h) * .012)) rotate(-14deg) scale(.95); }
@@ -54,8 +57,6 @@ html[data-sv-mode="dark"] .chm { --cm-bg: #000; --cm-ink: #fff; }
 .chm-head button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
 .chm-head .chm-x svg { width: 13px; height: 13px; }
 .chm-head .chm-del.arm { color: var(--nu-like); }
-.chm-cap { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 36%; width: fit-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 6px 14px; border-radius: 14px; background: rgba(0, 0, 0, .55); text-align: center; font-size: 15px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.chm-cap[hidden] { display: none; }
 .chm-empty { position: absolute; inset: 56px 0 34% 0; display: none; align-items: center; justify-content: center; color: var(--cm-ink); }
 .chm-card.is-empty .chm-empty { display: flex; }
 .chm-card.is-empty .chm-head { color: var(--cm-ink); }
@@ -64,10 +65,10 @@ html[data-sv-mode="dark"] .chm { --cm-bg: #000; --cm-ink: #fff; }
 .chm-card.is-empty .chm-hav { border-color: var(--cm-ink); }
 
 /* Cuadrícula de amigos */
-.chm-h { position: relative; z-index: 5; flex: none; margin: 19px 28px 0; font-size: 14.5px; font-weight: 700; line-height: 20px; }
-.chm-grid { flex: 0 1 229px; min-height: 120px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; row-gap: 13px; padding: 29px 46px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
+.chm-h { position: relative; z-index: 5; flex: none; margin: 24px 28px 0; font-size: 14.5px; font-weight: 700; line-height: 20px; }
+.chm-grid { flex: 0 1 217px; min-height: 120px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; row-gap: 13px; padding: 15px 46px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
 .chm-grid::-webkit-scrollbar { display: none; }
-.chm-grid.has { -webkit-mask-image: linear-gradient(transparent 0, #000 16px, #000 87px, transparent 209px); mask-image: linear-gradient(transparent 0, #000 16px, #000 87px, transparent 209px); }
+.chm-grid.has { -webkit-mask-image: linear-gradient(transparent 0, #000 10px, #000 62px, transparent 168px); mask-image: linear-gradient(transparent 0, #000 10px, #000 62px, transparent 168px); }
 .chm-f { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; transition: transform .2s; }
 .chm-av { display: block; width: 52px; height: 52px; box-sizing: border-box; padding: 3px; border-radius: 50%; border: 1.5px solid var(--cm-ink); }
 .chm-av img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--cm-sunk); }
