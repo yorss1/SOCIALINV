@@ -129,8 +129,6 @@
     e.querySelector('.chm-hn small').textContent = item ? ago(item.created_at) : '';
     e.querySelector('.chm-del').hidden = !(c.own && item);
     const cap = e.querySelector('.chm-cap'); cap.hidden = !(item && item.caption); cap.textContent = item && item.caption || '';
-    const bars = e.querySelector('.chm-bars'); bars.textContent = ''; bars.hidden = c.items.length < 2;
-    c.items.forEach((_, k) => { const b = document.createElement('i'); b.className = k < c.k ? 'done' : k === c.k ? 'cur' : ''; bars.appendChild(b); });
   }
   /* «Blur ligero de la misma imagen» tras la cabecera. Sin filtros CSS (el modo ligero los apaga): se dibuja la franja superior de la foto en un lienzo
      diminuto y se amplía por pasos con suavizado, lo que da un desenfoque barato en cualquier teléfono. La máscara CSS lo desvanece hacia abajo. */
@@ -150,13 +148,14 @@
     deck.textContent = '';
     cards.forEach((c, i) => {
       const e = el('div', 'chm-card'); e.dataset.i = i; c.el = e;
-      e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><canvas class="chm-blur" width="240" height="84" aria-hidden="true"></canvas><div class="chm-empty"></div><div class="chm-bars"></div>' +
+      e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><canvas class="chm-blur" width="240" height="84" aria-hidden="true"></canvas><div class="chm-empty"></div>' +
         '<div class="chm-head"><img class="chm-hav" alt=""><div class="chm-hn"><b></b><small></small></div><button type="button" class="chm-del" hidden aria-label="Borrar chispa">' + ICON.trash + '</button><button type="button" class="chm-x" aria-label="Cerrar">' + ICON.x + '</button></div><div class="chm-cap" hidden></div>';
       const ph = e.querySelector('.chm-ph');
       ph.addEventListener('error', function () { this.removeAttribute('src'); });
       ph.addEventListener('load', () => blurTop(c));
       deck.appendChild(e); paintCard(c);
     });
+    deck.appendChild(el('div', 'chm-veil'));
     layout();
   }
   function layout() {
