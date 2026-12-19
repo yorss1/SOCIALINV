@@ -64,16 +64,20 @@
 
   /* ---------- Modal ---------- */
   let md = null, deck = null, grid = null, inp = null, vOpen = false, cards = [], ci = 0, delArm = 0, fxQ = 0;
-  const keyOf = (c) => c.own ? 'me' : c.author.id;
+  /* El mazo tiene UNA TARJETA POR CHISPA (la tuya primero, luego las de tus amigos): las vecinas del abanico son la chispa anterior y la siguiente. */
+  const slotKey = (c) => c.item ? c.item.id : 'vacia';
+  const grpKey = (c) => c.own ? 'me' : c.author.id;
+  let pendingNew = false;
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
   function buildCards() {
-    const ks = new Map(cards.map((c) => [keyOf(c), c.k]));
-    cards = [{ own: true, author: { username: myUsername, display_name: 'Tú', avatar_url: myAvatar() }, items: mine, k: 0 }].concat(groups);
-    cards.forEach((c) => {
-      const k = ks.get(keyOf(c)), f = c.items.findIndex((x) => !seen.has(x.id));
-      c.k = k != null && k < c.items.length ? k : (c.own || f < 0 ? 0 : f);
+    const own = { own: true, author: { username: myUsername, display_name: 'Tú', avatar_url: myAvatar() }, items: mine };
+    cards = [];
+    [own].concat(groups).forEach((g) => {
+      if (!g.items.length) cards.push({ g, k: 0, own: !!g.own, author: g.author, items: g.items, item: null });
+      else g.items.forEach((it, k) => cards.push({ g, k, own: !!g.own, author: g.author, items: g.items, item: it }));
     });
   }
+  const slotOf = (g) => { const f = cards.findIndex((c) => c.g === g && c.item && !seen.has(c.item.id)); return f > -1 ? f : Math.max(0, cards.findIndex((c) => c.g === g)); };
   function ensureModal() {
     if (md) return;
     md = el('div', 'chm'); md.setAttribute('role', 'dialog'); md.setAttribute('aria-modal', 'true'); md.setAttribute('aria-label', 'Chispas');
@@ -103,7 +107,7 @@
       else if (e.target.closest('.chm-del')) onDelete();
       else if (e.target.closest('.duke-cta')) openCam();
     });
-    grid.addEventListener('click', (e) => { const b = e.target.closest('.chm-f'); if (b) goTo(+b.dataset.i); });
+    grid.addEventListener('click', (e) => { const b = e.target.closest('.chm-f'); if (b) goTo(slotOf(groups[+b.dataset.g])); });
     grid.addEventListener('scroll', () => { if (!fxQ) fxQ = requestAnimationFrame(() => { fxQ = 0; fx(); }); }, { passive: true });
     md.querySelector('.chm-bar').addEventListener('submit', (e) => { e.preventDefault(); const t = inp.value.trim(); if (t && send('Respondió a tu chispa: ' + t, 'Respuesta enviada')) { inp.value = ''; sync(); } });
     inp.addEventListener('input', sync);
@@ -114,10 +118,10 @@
   function requestClose() { if (typeof closeTopNavView === 'function' && navStack.indexOf(closeModal) > -1) closeTopNavView(); else closeModal(); }
 
   function paintCard(c) {
-    const e = c.el; if (!e) return; const item = c.items[c.k], empty = c.own && !c.items.length;
+    const e = c.el; if (!e) return; const item = c.item, empty = c.own && !item;
     e.classList.toggle('is-empty', empty);
     const ph = e.querySelector('.chm-ph'), u = item ? urlOf(item) : '';
-    if (u) { if (ph.getAttribute('src') !== u) ph.src = u; } else ph.removeAttribute('src');
+    if (u) { if (ph.getAttribute('src') !== u) ph.src = u; else blurTop(c); } else ph.removeAttribute('src');
     const emp = e.querySelector('.chm-empty'); emp.textContent = '';
     if (empty && window.SvDuke) emp.innerHTML = SvDuke.empty({ pose: 'loaf', title: 'Aún no lanzas una chispa', sub: 'Dura 24 h y la ven quienes te siguen', cta: 'Crear chispa', compact: true });
     e.querySelector('.chm-hav').src = c.author.avatar_url || DEF_AV;
@@ -128,13 +132,29 @@
     const bars = e.querySelector('.chm-bars'); bars.textContent = ''; bars.hidden = c.items.length < 2;
     c.items.forEach((_, k) => { const b = document.createElement('i'); b.className = k < c.k ? 'done' : k === c.k ? 'cur' : ''; bars.appendChild(b); });
   }
+  /* «Blur ligero de la misma imagen» tras la cabecera. Sin filtros CSS (el modo ligero los apaga): se dibuja la franja superior de la foto en un lienzo
+     diminuto y se amplía por pasos con suavizado, lo que da un desenfoque barato en cualquier teléfono. La máscara CSS lo desvanece hacia abajo. */
+  function blurTop(c) {
+    const e = c.el, ph = e && e.querySelector('.chm-ph'), cv = e && e.querySelector('.chm-blur'); if (!ph || !cv || !ph.complete || !ph.naturalWidth) return;
+    try {
+      const iw = ph.naturalWidth, ih = ph.naturalHeight, ar = 1 / 1.415; let sw = iw, sh = iw / ar; if (sh > ih) { sh = ih; sw = ih * ar; }
+      const sx = (iw - sw) / 2, sy = (ih - sh) / 2, band = sh * 0.25, W = cv.width, H = cv.height;
+      const mk = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; return [k, x]; };
+      const [a, ax] = mk(14, Math.max(2, Math.round(14 * band / sw))); ax.drawImage(ph, sx, sy, sw, band, 0, 0, a.width, a.height);
+      const [b, bx] = mk(42, a.height * 3); bx.drawImage(a, 0, 0, b.width, b.height);
+      const [d, dx] = mk(120, b.height * 3); dx.drawImage(b, 0, 0, d.width, d.height);
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, W, H); g.drawImage(d, 0, 0, W, H);
+    } catch (err) { /* sin lienzo: queda la foto nítida */ }
+  }
   function buildDeck() {
     deck.textContent = '';
     cards.forEach((c, i) => {
       const e = el('div', 'chm-card'); e.dataset.i = i; c.el = e;
-      e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><div class="chm-blur"></div><div class="chm-empty"></div><div class="chm-bars"></div>' +
+      e.innerHTML = '<img class="chm-ph" alt="" draggable="false"><canvas class="chm-blur" width="240" height="84" aria-hidden="true"></canvas><div class="chm-empty"></div><div class="chm-bars"></div>' +
         '<div class="chm-head"><img class="chm-hav" alt=""><div class="chm-hn"><b></b><small></small></div><button type="button" class="chm-del" hidden aria-label="Borrar chispa">' + ICON.trash + '</button><button type="button" class="chm-x" aria-label="Cerrar">' + ICON.x + '</button></div><div class="chm-cap" hidden></div>';
-      e.querySelector('.chm-ph').addEventListener('error', function () { this.removeAttribute('src'); });
+      const ph = e.querySelector('.chm-ph');
+      ph.addEventListener('error', function () { this.removeAttribute('src'); });
+      ph.addEventListener('load', () => blurTop(c));
       deck.appendChild(e); paintCard(c);
     });
     layout();
@@ -156,13 +176,13 @@
       grid.appendChild(d); return;
     }
     groups.forEach((g) => {
-      const b = el('button', 'chm-f'); b.type = 'button'; b.dataset.i = cards.indexOf(g);
+      const b = el('button', 'chm-f'); b.type = 'button'; b.dataset.g = groups.indexOf(g);
       const av = el('span', 'chm-av'), im = document.createElement('img'); im.alt = ''; im.src = g.author.avatar_url || DEF_AV; av.appendChild(im);
       const s = document.createElement('small'); s.textContent = '@' + g.author.username; b.appendChild(av); b.appendChild(s); grid.appendChild(b);
     });
     updGrid(); fx();
   }
-  function updGrid() { grid.querySelectorAll('.chm-f').forEach((b) => { const g = cards[+b.dataset.i]; b.classList.toggle('seen', !unseenIn(g)); b.classList.toggle('on', +b.dataset.i === ci); }); }
+  function updGrid() { grid.querySelectorAll('.chm-f').forEach((b) => { const g = groups[+b.dataset.g]; b.classList.toggle('seen', !unseenIn(g)); b.classList.toggle('on', !!cards[ci] && cards[ci].g === g); }); }
   /* Las filas se encogen y se juntan hacia el centro conforme bajan (la máscara CSS las desvanece). */
   function fx() {
     const fs = grid.querySelectorAll('.chm-f'); if (!fs.length) return;
@@ -172,23 +192,26 @@
       f.style.transform = s === 1 ? '' : 'translateX(' + (-off * (1 - s)).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
     });
   }
-  function rebuild() { const key = cards[ci] ? keyOf(cards[ci]) : 'me'; buildCards(); const k = cards.findIndex((c) => keyOf(c) === key); ci = k < 0 ? 0 : k; buildDeck(); buildGrid(); focus(); }
+  function rebuild() {
+    const cur = cards[ci], key = cur ? slotKey(cur) : '', gk = cur ? grpKey(cur) : 'me';
+    buildCards();
+    let k = cards.findIndex((c) => slotKey(c) === key);
+    if (pendingNew && mine.length) { pendingNew = false; k = cards.map((c) => c.own).lastIndexOf(true); }
+    if (k < 0) k = Math.max(0, cards.findIndex((c) => grpKey(c) === gk));
+    ci = k; buildDeck(); buildGrid(); focus();
+  }
   async function focus() {
     const c = cards[ci], n = cards.length; if (!c) return;
     delArm = 0; md.querySelectorAll('.chm-del').forEach((b) => b.classList.remove('arm')); md.querySelector('.chm-like').classList.remove('on');
-    const it = c.items[c.k]; if (!c.own && it) { seen.add(it.id); saveSeen(); }
+    const it = c.item; if (!c.own && it) { seen.add(it.id); saveSeen(); }
     updGrid(); sync();
-    const near = [...new Set([-2, -1, 0, 1, 2].map((o) => cards[((ci + o) % n + n) % n]))].filter((x) => x.items.length);
-    try { await urlsFor(near.map((x) => x.items[x.k])); } catch (e) { toast('No se pudieron cargar algunas chispas'); return; }
+    const near = [...new Set([-2, -1, 0, 1, 2].map((o) => cards[((ci + o) % n + n) % n]))].filter((x) => x.item);
+    try { await urlsFor(near.map((x) => x.item)); } catch (e) { toast('No se pudieron cargar algunas chispas'); return; }
     if (vOpen) near.forEach(paintCard);
   }
   function goTo(i) { if (i === ci || !cards[i]) return; ci = i; layout(); focus(); }
-  function stepCard(d) { const n = cards.length; if (n < 2) return; const i = ((ci + d) % n + n) % n, c = cards[i]; if (d < 0 && c.items.length) c.k = c.items.length - 1; paintCard(c); goTo(i); }
-  function stepItem(d) {
-    const c = cards[ci], n = c.k + d;
-    if (n >= 0 && n < c.items.length) { c.k = n; paintCard(c); focus(); return; }
-    stepCard(d);
-  }
+  function stepCard(d) { const n = cards.length; if (n < 2) return; goTo(((ci + d) % n + n) % n); }
+  const stepItem = stepCard;
   async function openModal() {
     if (!(B && B.enabled)) { toast('Las chispas necesitan la cuenta conectada'); return; }
     if (vOpen) return; ensureModal(); vOpen = true; ci = 0; cards = [];
@@ -199,10 +222,10 @@
   }
   function closeModal() { if (!md || !vOpen) return; vOpen = false; md.classList.remove('open'); md.style.transform = ''; document.documentElement.classList.remove('ch-lock'); inp.value = ''; sync(); render(); }
   async function onDelete() {
-    const c = cards[ci], btn = c.el.querySelector('.chm-del'), it = c.items[c.k]; if (!c.own || !it) return;
+    const c = cards[ci], btn = c.el.querySelector('.chm-del'), it = c.item; if (!c.own || !it) return;
     if (!delArm) { delArm = 1; btn.classList.add('arm'); toast('Toca otra vez para borrar la chispa'); setTimeout(() => { delArm = 0; btn.classList.remove('arm'); }, 3500); return; }
     try { await B.deleteChispa(it); } catch (e) { toast('No se pudo borrar'); return; }
-    mine = mine.filter((x) => x.id !== it.id); c.items = mine; c.k = Math.min(c.k, Math.max(0, mine.length - 1)); delArm = 0; toast('Chispa borrada'); paintCard(c); focus();
+    mine = mine.filter((x) => x.id !== it.id); delArm = 0; toast('Chispa borrada'); rebuild();
   }
   function send(template, okMsg) {
     const c = cards[ci], a = c && c.author; if (!a || c.own) { toast('Elige la chispa de un amigo para responderle'); return false; }
@@ -276,7 +299,7 @@
     if (!shot || busy) return; busy = true; const ok = cam.querySelector('.ch-ok'); ok.disabled = true; ok.classList.add('busy');
     try {
       await B.addChispa(shot, cam.querySelector('.ch-post input').value.trim().slice(0, CAP));
-      closeCam(); if (typeof silentlyCloseNavView === 'function') silentlyCloseNavView(closeCam); toast('¡Chispa lanzada! Dura 24 h'); if (vOpen) ci = 0; await refresh();
+      closeCam(); if (typeof silentlyCloseNavView === 'function') silentlyCloseNavView(closeCam); toast('¡Chispa lanzada! Dura 24 h'); if (vOpen) pendingNew = true; await refresh();
     } catch (e) {
       const m = String(e && e.message || ''); toast(/relation|schema cache|Bucket not found|does not exist/i.test(m) ? 'Falta ejecutar migracion37.sql en Supabase' : /Máximo|Demasiado|Foto no|no se subió/i.test(m) ? m : 'No se pudo enviar la chispa. Inténtalo de nuevo');
     } finally { busy = false; ok.disabled = false; ok.classList.remove('busy'); }
