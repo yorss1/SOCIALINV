@@ -134,8 +134,8 @@
   function blurTop(c) {
     const e = c.el, ph = e && e.querySelector('.chm-ph'), cv = e && e.querySelector('.chm-blur'); if (!ph || !cv || !ph.complete || !ph.naturalWidth) return;
     try {
-      const iw = ph.naturalWidth, ih = ph.naturalHeight, ar = 1 / 1.5; let sw = iw, sh = iw / ar; if (sh > ih) { sh = ih; sw = ih * ar; }
-      const sx = (iw - sw) / 2, sy = (ih - sh) / 2, band = sh * 0.25, W = cv.width, H = cv.height;
+      const iw = ph.naturalWidth, ih = ph.naturalHeight, ar = 1 / 1.71; let sw = iw, sh = iw / ar; if (sh > ih) { sh = ih; sw = ih * ar; }
+      const sx = (iw - sw) / 2, sy = (ih - sh) / 2, band = sh * 0.219, W = cv.width, H = cv.height;
       const mk = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; return [k, x]; };
       const [a, ax] = mk(14, Math.max(2, Math.round(14 * band / sw))); ax.drawImage(ph, sx, sy, sw, band, 0, 0, a.width, a.height);
       const [b, bx] = mk(42, a.height * 3); bx.drawImage(a, 0, 0, b.width, b.height);
