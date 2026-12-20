@@ -4,6 +4,9 @@
    · Música: API de búsqueda de iTunes (gratuita, sin clave) → título, artista, carátula y preview de 30 s.
    · Letras: LRCLIB (gratuita, sin clave) → la persona elige UN verso que pasa a ser el texto de la nota. La letra no se guarda.
    · Servidor: tabla `notes` (migracion30.sql). Sin backend la nota queda solo en este dispositivo.
+   · v84 · Letras: parser LRC robusto (varias marcas por línea, metadatos fuera, segundos válidos; Enhanced LRC `<mm:ss.xx>` solo si la fuente trae marcas REALES de palabra),
+     búsqueda binaria de la línea activa, un único rAF con `seeking/seeked/pause/ended`, medición con ResizeObserver, movimiento reducido, peticiones cancelables.
+     Con timestamps solo por línea (LRCLIB) el relleno es «karaoke visual ESTIMADO»: nunca se presenta como sincronización por palabra.
    · Responder a una nota envía un mensaje directo normal («Respondió a tu nota …»).
    ===================================================== */
 (function () {
@@ -44,20 +47,53 @@
 
   /* ---------- Letras sincronizadas (LRCLIB). Solo se piden y se muestran; nunca se guardan en la base de datos ---------- */
   const lyrCache = new Map();
+  /* v84 · Parser LRC. Una línea puede traer varias marcas [mm:ss.xx] (estribillos repetidos), los metadatos ([ar:…], [ti:…]) y las líneas vacías o fuera de rango se descartan.
+     Si la fuente es Enhanced LRC (`[01:02.00]<01:02.00>Hola <01:02.80>mundo`) se conservan las palabras con su inicio/fin REALES en `words`; si no hay marcas de palabra
+     NO se inventan: la línea queda solo con su `t`. `end` de la última palabra sin marca de cierre se marca `endEst`. */
+  const LRC_TAG = /\[(\d{1,3}):(\d{1,2})(?:\.(\d{1,3}))?\]/g, LRC_WORD = /<(\d{1,3}):(\d{1,2})(?:\.(\d{1,3}))?>/g, LRC_HAS_WORD = /<\d{1,3}:\d{1,2}(?:\.\d{1,3})?>/;
+  const lrcT = (m, s2, f) => { const mm = Number(m), ss = Number(s2), fr = f ? Number('0.' + f) : 0; if (!Number.isFinite(mm) || !Number.isFinite(ss) || ss < 0 || ss >= 60) return null; const t = mm * 60 + ss + fr; return Number.isFinite(t) && t >= 0 ? t : null; };
+  function lrcWords(body) {
+    const tags = [...body.matchAll(LRC_WORD)], out = [];
+    for (let k = 0; k < tags.length; k++) {
+      const tg = tags[k], start = lrcT(tg[1], tg[2], tg[3]); if (start === null) return null;
+      const txt = body.slice(tg.index + tg[0].length, k + 1 < tags.length ? tags[k + 1].index : body.length).trim(); if (!txt) continue;
+      const nx = k + 1 < tags.length ? lrcT(tags[k + 1][1], tags[k + 1][2], tags[k + 1][3]) : null;
+      out.push({ text: txt, start, end: nx !== null && nx > start ? nx : start + 0.6, endEst: nx === null || nx <= start });
+    }
+    return out.length ? out : null;
+  }
   function parseLrc(txt) {
     const out = [];
-    String(txt || '').split(/\r?\n/).forEach((raw) => { const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(raw.trim()); if (m && m[3] && m[3].length <= 140) out.push({ t: (+m[1]) * 60 + (+m[2]), x: m[3].trim() }); });
-    return out.sort((a, b) => a.t - b.t);
+    for (const raw of String(txt || '').split(/\r?\n/)) {
+      const line = raw.trim(); if (!line) continue;
+      const tags = [...line.matchAll(LRC_TAG)]; if (!tags.length) continue;
+      const body = line.replace(LRC_TAG, '').trim(), words = tags.length === 1 && LRC_HAS_WORD.test(body) ? lrcWords(body) : null;
+      const text = (words ? words.map((w) => w.text).join(' ') : body.replace(LRC_WORD, '')).replace(/\s+/g, ' ').trim();
+      if (!text || text.length > 140) continue;
+      for (const tag of tags) { const t = lrcT(tag[1], tag[2], tag[3]); if (t !== null) out.push(words ? { t, x: text, words } : { t, x: text }); }
+    }
+    out.sort((a, b) => a.t - b.t);
+    return out.filter((l, k, all) => k === 0 || l.t !== all[k - 1].t || l.x !== all[k - 1].x);   // sin duplicados exactos de tiempo y texto
   }
+  /* Línea activa = la última cuyo `t` ≤ tiempo de letra (audio.currentTime + desfase). Búsqueda binaria O(log n): vale para saltos hacia atrás, scrubbing y bucles del preview. */
+  function findActiveLine(lines, time) {
+    let lo = 0, hi = lines.length - 1, ans = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (lines[mid].t <= time) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+    return ans;
+  }
+  /* Palabra activa de una línea con marcas reales: la última con start ≤ t; solo está «activa» mientras t < end (si no, hay un hueco entre palabras). */
+  function findActiveWord(words, time) { let lo = 0, hi = words.length - 1, ans = -1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (words[mid].start <= time) { ans = mid; lo = mid + 1; } else hi = mid - 1; } return ans; }
+  /* Desfase válido: número finito dentro de ±9999 y con un decimal (el mismo límite que `note_song_ok` en SQL). Cualquier otra cosa se rechaza. */
+  function normalizeOffset(v) { if ((typeof v !== 'number' && typeof v !== 'string') || (typeof v === 'string' && v.trim() === '')) return null; const n = Number(v); if (!Number.isFinite(n) || n < -9999 || n > 9999) return null; return Math.round(n * 10) / 10; }
   /* v77 · Elegir la letra CORRECTA entre las versiones que da LRCLIB (gratis, sin clave). Antes se tomaba la primera con letra sincronizada, y si era
      de otra versión (en vivo, remasterizada, otro tema parecido) los tiempos iban desfasados aunque la sincronización fuera buena.
      Se puntúa: título y artista parecidos + DURACIÓN de la canción (la que da iTunes) frente a la de la letra (±2 s = misma grabación). */
   const durCache = new Map();
-  async function trackSeconds(song) {
+  async function trackSeconds(song, signal) {
     if (!/^[0-9]{1,15}$/.test(song.id || '')) return 0;
     if (durCache.has(song.id)) return durCache.get(song.id);
     let sec = 0;
-    try { const r = await fetch('https://itunes.apple.com/lookup?id=' + song.id); if (r.ok) { const x = ((await r.json()).results || [])[0]; sec = x && x.trackTimeMillis ? x.trackTimeMillis / 1000 : 0; } }
+    try { const r = await fetch('https://itunes.apple.com/lookup?id=' + song.id, { signal }); if (r.ok) { const x = ((await r.json()).results || [])[0]; sec = x && x.trackTimeMillis ? x.trackTimeMillis / 1000 : 0; } }
     catch (e) { return 0; }
     durCache.set(song.id, sec); return sec;
   }
@@ -77,13 +113,13 @@
     });
     return best;
   }
-  window.svLyrics = { pick: pickLyrics, parse: parseLrc };             // lo usan las pruebas del navegador
-  async function fetchLyrics(song) {
+  window.svLyrics = { pick: pickLyrics, parse: parseLrc, find: findActiveLine, findWord: findActiveWord, normOff: normalizeOffset, fetch: fetchLyrics };   // lo usan las pruebas del navegador
+  async function fetchLyrics(song, signal) {
     const key = (song.id || '') + '|' + song.title + '|' + song.artist; if (lyrCache.has(key)) return lyrCache.get(key);
     const out = { synced: [], plain: [] };
     try {
-      const q = (u) => fetch('https://lrclib.net/api/search?' + u).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-      const [arr0, dur] = await Promise.all([q('track_name=' + encodeURIComponent(song.title) + '&artist_name=' + encodeURIComponent(song.artist)), trackSeconds(song)]);
+      const q = (u) => fetch('https://lrclib.net/api/search?' + u, { signal }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+      const [arr0, dur] = await Promise.all([q('track_name=' + encodeURIComponent(song.title) + '&artist_name=' + encodeURIComponent(song.artist)), trackSeconds(song, signal)]);
       let arr = Array.isArray(arr0) ? arr0 : [];
       if (!arr.length) { const a2 = await q('q=' + encodeURIComponent(song.artist + ' ' + song.title)); arr = Array.isArray(a2) ? a2 : []; }   // búsqueda libre si la exacta no devuelve nada
       const hit = pickLyrics(arr, song, dur);
@@ -93,6 +129,7 @@
         out.plain = Array.from(new Set(src.filter((l) => l.length >= 4 && l.length <= 120 && !/^\[.*\]$/.test(l)))).slice(0, 60);
       }
     } catch (e) { return out; }          // un fallo de red no se guarda en la caché: se reintenta la próxima vez
+    if (signal && signal.aborted) return out;   // petición cancelada (cambio de nota / cierre del visor): resultado incompleto, no se cachea
     lyrCache.set(key, out); return out;
   }
 
@@ -390,7 +427,7 @@
     let cur = -1;
     const loop = () => {
       if (!box.isConnected || box.hidden || !sheet.classList.contains('open')) { audio.pause(); audio.loop = false; return; }
-      const t = audio.currentTime + off; let i = -1; for (let k = 0; k < btns.length && lines[k].t <= t; k++) i = k;
+      const t = audio.currentTime + off, i = Math.min(btns.length - 1, findActiveLine(lines, t));
       if (i !== cur) { if (cur >= 0) btns[cur].classList.remove('cur'); cur = i; if (i >= 0) { btns[i].classList.add('cur'); ls.scrollTop = btns[i].offsetTop - ls.clientHeight / 2;   /* solo la lista: scrollIntoView movía toda la hoja */ } }
       requestAnimationFrame(loop);
     }; requestAnimationFrame(loop);
@@ -445,8 +482,8 @@
   let nv = null, nvOpen = false, nvList = [], nvIdx = -1;
   /* Animaciones con la API de animaciones del navegador: a diferencia de las CSS, el modo ligero (que fuerza duración 0 a todo) no las
      anula. Son solo transform/opacity (baratas). Se respeta «reducir movimiento». */
-  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pop = (el, kf, o) => (reduceMotion || !el || !el.animate ? null : el.animate(kf, Object.assign({ fill: 'backwards' }, o)));
+  const mqReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)'), noMotion = () => !!(mqReduce && mqReduce.matches);   // se consulta EN VIVO (el sistema puede cambiarlo con la app abierta)
+  const pop = (el, kf, o) => (noMotion() || !el || !el.animate ? null : el.animate(kf, Object.assign({ fill: 'backwards' }, o)));
   const EASE = 'cubic-bezier(.2,.9,.25,1)';
   const hue = (str) => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; };
   const REACTIONS = ['😮', '😂', '😢', '🔥'];
@@ -467,53 +504,86 @@
      según su distancia a `pos`; la actual se rellena de izquierda a derecha según avanza la voz. Un único bucle rAF, solo mientras suena o
      mientras la cámara se mueve, y solo se tocan las ~8 líneas visibles. Todo es transform/opacity y se calcula en JS, así que también
      funciona en modo ligero (que anula las animaciones CSS). */
-  let ly = null;
-  const OP_AFTER = [1, .5, .3, .14, 0], OP_BEFORE = [1, .26, .08, 0];
+  let ly = null, lyAbort = null;
+  const OP_AFTER = [1, .5, .3, .14, 0], OP_BEFORE = [1, .26, .08, 0], LY_GAP = 10;
   const curve = (arr, x) => { const i = Math.min(arr.length - 1, Math.floor(x)), f = x - i; return i >= arr.length - 1 ? arr[arr.length - 1] : arr[i] + (arr[i + 1] - arr[i]) * f; };
-  function lyStop() { if (ly) { cancelAnimationFrame(ly.raf); ly = null; } }
+  /* UN solo rAF por visor: lyStop lo cancela SIEMPRE antes de empezar otra letra, al cambiar de nota y al cerrar el visor (y desconecta el ResizeObserver). */
+  function lyStop() { if (ly) { cancelAnimationFrame(ly.raf); if (ly.ro) { ly.ro.disconnect(); ly.ro = null; } ly = null; } }
+  /* Medición de alturas (las líneas largas ocupan varias filas): al montar y cuando cambia el tamaño/orientación, NUNCA dentro del rAF. */
+  function lyMeasure(L) {
+    const Y = []; let acc = 0; L.els.forEach((el) => { Y.push(acc); acc += el.offsetHeight + LY_GAP; }); Y.push(acc);
+    L.Y = Y; L.H = L.host.clientHeight || 130; L.w = L.host.clientWidth; L.anchor = L.H * 0.34;
+  }
+  const lyWordHtml = (w) => '<span class="ly-word">' + esc(w.text) + '</span>';
   function lyStart(card, lines, off) {
     lyStop(); const host = card.querySelector('.nv-ly'); if (!host) return;
     host.innerHTML = '<div class="ly-stage"></div>'; const stage = host.firstElementChild;
-    stage.innerHTML = lines.map((l) => '<div class="ly"><span class="b">' + esc(l.x) + '</span><span class="t" aria-hidden="true">' + esc(l.x) + '</span></div>').join('');
+    /* Línea con palabras REALES (Enhanced LRC) → una pieza por palabra; el resto → texto base + capa iluminada que se revela (karaoke visual estimado por línea) */
+    stage.innerHTML = lines.map((l) => l.words
+      ? '<div class="ly wd"><span class="b">' + l.words.map(lyWordHtml).join(' ') + '</span></div>'
+      : '<div class="ly"><span class="b">' + esc(l.x) + '</span><span class="t" aria-hidden="true">' + esc(l.x) + '</span></div>').join('');
     card.classList.add('ly-on');
-    const els = Array.from(stage.children), H = host.clientHeight || 130, GAP = 10, Y = []; let acc = 0;
-    els.forEach((el) => { Y.push(acc); acc += el.offsetHeight + GAP; }); Y.push(acc);          // alturas reales (las líneas largas ocupan 2)
-    ly = { lines, off, host, card, els, Y, H, anchor: H * 0.34, idx: -2, pos: -1, raf: 0, last: 0, p: -1, cur: null, shown: [] };
+    const els = Array.from(stage.children);
+    ly = { lines, off, host, card, els, Y: [], H: 130, w: 0, anchor: 44, idx: -2, pos: -1, raf: 0, last: 0, p: -1, cur: null, shown: [], dirty: true, pulse: 0, wa: -2, ro: null };
+    lyMeasure(ly);
+    if (window.ResizeObserver) { const L = ly; L.ro = new ResizeObserver(() => { if (ly !== L || (L.host.clientWidth === L.w && L.host.clientHeight === L.H)) return; lyMeasure(L); lyLayout(); }); L.ro.observe(host); }
+    if (document.fonts && document.fonts.ready) { const L = ly; document.fonts.ready.then(() => { if (ly === L) { lyMeasure(L); lyLayout(); } }); }   // la tipografía puede cambiar las alturas al terminar de cargar
     pop(host, [{ opacity: 0, transform: 'translateY(14px)' }], { duration: 450, easing: EASE });
     lyLoop();
   }
   function lyLayout() {
     const L = ly, f = Math.max(0, Math.min(L.els.length - 1, Math.floor(L.pos))), fr = L.pos - f, ypos = L.Y[Math.max(0, f)] + (L.Y[Math.min(L.Y.length - 1, f + 1)] - L.Y[f]) * fr + (L.pos < 0 ? L.pos * 40 : 0);
     const lo = Math.max(0, Math.floor(L.pos) - 3), hi = Math.min(L.els.length - 1, Math.ceil(L.pos) + 4), now = [];
+    const u = L.pulse && !noMotion() ? (performance.now() - L.pulse) / 380 : 1;            // entrada de la línea: expansión breve y asentamiento
     for (let i = lo; i <= hi; i++) {
-      const d = i - L.pos, el = L.els[i], op = d >= 0 ? curve(OP_AFTER, d) : curve(OP_BEFORE, -d), sc = 1 - 0.09 * Math.min(1, Math.abs(d));
-      if (op <= 0.01) { if (el._on) { el.style.opacity = '0'; el._on = false; } continue; }
-      el.style.transform = 'translateY(' + (L.Y[i] - ypos + L.anchor).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')'; el.style.opacity = op.toFixed(3); el._on = true; now.push(i);
+      const d = i - L.pos, el = L.els[i], op = d >= 0 ? curve(OP_AFTER, d) : curve(OP_BEFORE, -d); let sc = 1 - 0.09 * Math.min(1, Math.abs(d));
+      if (i === L.idx && u < 1) sc *= 1 + 0.045 * Math.sin(Math.PI * u) * (1 - 0.3 * u);
+      if (op <= 0.01) { if (el._on) { el.style.opacity = '0'; el.style.willChange = ''; el._on = false; } continue; }
+      el.style.transform = 'translateY(' + (L.Y[i] - ypos + L.anchor).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')'; el.style.opacity = op.toFixed(3);
+      if (!el._on) el.style.willChange = 'transform, opacity';       // solo las líneas visibles se animan
+      el._on = true; now.push(i);
     }
-    L.shown.forEach((i) => { if (now.indexOf(i) < 0) { L.els[i].style.opacity = '0'; L.els[i]._on = false; } }); L.shown = now;
+    L.shown.forEach((i) => { if (now.indexOf(i) < 0) { L.els[i].style.opacity = '0'; L.els[i].style.willChange = ''; L.els[i]._on = false; } }); L.shown = now;
+  }
+  /* Palabras con marcas reales: solo se tocan las clases de la línea actual y solo cuando cambia la palabra activa (índice por búsqueda binaria, no un recorrido por frame) */
+  function lyWords(L, i, t) {
+    const w = i >= 0 ? L.lines[i].words : null; if (!w) return; const el = L.els[i], nodes = el._w || (el._w = Array.from(el.querySelectorAll('.ly-word')));
+    const a = findActiveWord(w, t), act = a >= 0 && t < w[a].end ? a : -1, done = a >= 0 && act < 0 ? a + 1 : (act >= 0 ? act : 0), key = act * 1000 + done;
+    if (key === L.wa) return; L.wa = key;
+    nodes.forEach((n, k) => { n.classList.toggle('is-active', k === act); n.classList.toggle('is-done', k < done); });
+  }
+  /* Entrada de las palabras de una línea (Web Animations API): escalonada y limitada a 14 palabras; con movimiento reducido no se anima */
+  function lyWordsIn(el) {
+    if (noMotion() || !el.animate) return;
+    (el._w || (el._w = Array.from(el.querySelectorAll('.ly-word')))).slice(0, 14).forEach((n, k) => n.animate([{ opacity: 0, transform: 'translateY(9px) scale(.94)' }, { opacity: 1, transform: 'translateY(-2px) scale(1.06)', offset: .65 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 360, delay: k * 28, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }
   function lyLoop(ts) {
     if (!ly) return; const L = ly, playing = !audio.paused;
     const t = audio.currentTime + L.off, lines = L.lines; let i = L.idx;
-    if (playing) {
-      if (i < 0 || lines[i].t > t) { i = -1; for (let k = 0; k < lines.length && lines[k].t <= t; k++) i = k; } else while (i + 1 < lines.length && lines[i + 1].t <= t) i++;
+    if (playing || L.dirty) {            // `dirty`: seeking/seeked/pause/ended o la primera pasada → recalcular desde el tiempo REAL del audio aunque esté en pausa
+      L.dirty = false;
+      if (!(i >= 0 && i < lines.length && lines[i].t <= t && (i + 1 >= lines.length || lines[i + 1].t > t))) i = findActiveLine(lines, t);
       if (i !== L.idx) {
-        if (L.cur) L.cur.parentNode.classList.remove('cur');
-        L.idx = i; L.p = -1; const el = i >= 0 ? L.els[i] : null; L.cur = el ? el.querySelector('.t') : null; if (el) el.classList.add('cur');
-        if (Math.abs(i - L.pos) > 4) L.pos = i;                                  // salto grande (bucle del preview): sin recorrido largo
+        if (L.curEl) L.curEl.classList.remove('cur'); const prevEl = L.idx >= 0 ? L.els[L.idx] : null; if (prevEl && prevEl._w) prevEl._w.forEach((n) => n.classList.remove('is-active', 'is-done'));
+        L.idx = i; L.p = -1; L.wa = -2; const el = i >= 0 ? L.els[i] : null; L.curEl = el; L.cur = el ? el.querySelector('.t') : null; if (el) { el.classList.add('cur'); L.pulse = performance.now(); if (lines[i].words) lyWordsIn(el); }
+        if (Math.abs(i - L.pos) > 4) L.pos = i;                                  // salto grande (bucle del preview, scrubbing): sin recorrido largo
       }
-      if (L.cur) {
+      if (L.cur) {                         // karaoke visual ESTIMADO entre este timestamp y el siguiente (no es alineación por palabra)
         const span = Math.max(0.3, Math.min((i + 1 < lines.length ? lines[i + 1].t : lines[i].t + 4) - lines[i].t, 6)), q = Math.round(Math.max(0, Math.min(1, (t - lines[i].t) / span)) * 100);
         if (q !== L.p) { L.p = q; L.cur.style.setProperty('--p', q + '%'); }
-      }
+      } else if (i >= 0) lyWords(L, i, t);
     }
-    const dt = Math.min(0.05, L.last ? (ts - L.last) / 1000 : 0.016), target = L.idx < 0 ? -0.6 : L.idx; L.last = ts || 0;
-    const moving = Math.abs(target - L.pos) > 0.002;
-    if (moving) L.pos += (target - L.pos) * (1 - Math.exp(-dt / 0.11)); else L.pos = target;   // amortiguación exponencial: arranque rápido, llegada suave
+    const now = ts || performance.now(), dt = L.last ? Math.max(0.001, Math.min(0.05, (now - L.last) / 1000)) : 0.016, target = L.idx < 0 ? -0.6 : L.idx; L.last = now;   // las llamadas desde eventos (sin marca de tiempo de rAF) usan performance.now()
+    const moving = Math.abs(target - L.pos) > 0.002, pulsing = !noMotion() && L.pulse && performance.now() - L.pulse < 380;
+    if (moving && !noMotion()) L.pos += (target - L.pos) * (1 - Math.exp(-dt / 0.11)); else L.pos = target;   // amortiguación exponencial independiente de los FPS (con movimiento reducido: sin recorrido)
     lyLayout();
-    if (playing || moving) L.raf = requestAnimationFrame(lyLoop); else L.raf = 0;
+    if (playing || moving || pulsing) L.raf = requestAnimationFrame(lyLoop); else L.raf = 0;
   }
+  /* El audio es el reloj maestro; rAF solo pinta. Estos eventos recalculan el estado desde `audio.currentTime` y reanudan el bucle si estaba parado. */
+  const lyKick = () => { if (!ly) return; ly.dirty = true; if (!ly.raf) lyLoop(); };
   audio.addEventListener('playing', () => { if (ly && !ly.raf) lyLoop(); });
+  ['seeking', 'seeked', 'pause', 'ended'].forEach((ev) => audio.addEventListener(ev, lyKick));
+  audio.addEventListener('timeupdate', () => { if (ly && !ly.raf && !audio.paused) lyLoop(); });   // solo respaldo (p. ej. si el navegador canceló el rAF): nunca es el motor
 
   /* ---------- Fondo difuminado ----------
      Cada nota tiene un bitmap de 120×120 con su carátula desenfocada (blur moderado) y oscurecida, «horneado» UNA vez en un canvas
@@ -644,16 +714,18 @@
     set(id, v) { try { const m = JSON.parse(localStorage.getItem(OFFC_KEY) || '{}'); m[id] = v; const k = Object.keys(m); if (k.length > 150) delete m[k[0]]; localStorage.setItem(OFFC_KEY, JSON.stringify(m)); } catch (e) { /* sin acceso */ } } };
   function lyHint(card, text) { const h = card.querySelector('.nv-lyhint'); if (h) { h.textContent = text; h.hidden = !text; } }
   async function lyBegin(i, card, sg) {
-    const alive = () => nvIdx === i && nv && nvOpen;
-    const L = await fetchLyrics(sg); if (!alive()) return;
+    if (lyAbort) lyAbort.abort(); const ac = lyAbort = new AbortController();      // una nota nueva cancela las peticiones y el análisis de la anterior
+    const alive = () => nvIdx === i && nv && nvOpen && !ac.signal.aborted;
+    const L = await fetchLyrics(sg, ac.signal); if (!alive()) return;
     if (!L.synced.length) { lyHint(card, 'Esta canción no tiene letra sincronizada'); return; }
-    const key = sg.id || (sg.title + '|' + sg.artist); let off = OFF_OK.test(sg.off || '') ? parseFloat(sg.off) : null;
-    if (off === null) { const c = offCache.get(key); if (c !== null) off = c; }
+    const key = sg.id || (sg.title + '|' + sg.artist); let off = OFF_OK.test(sg.off || '') ? normalizeOffset(sg.off) : null;
+    if (off === null) { off = normalizeOffset(offCache.get(key)); }
     if (off === null) {
       if (!sg.preview || !window.svAutoSync) { lyHint(card, 'Letra sin sincronizar'); return; }
-      lyHint(card, 'Sincronizando la letra…'); const r = await window.svAutoSync.pipeline(sg, L.synced, { B, asr: false }); if (!alive()) return;
-      if (!r.ok) { lyHint(card, r.reason === 'cors' ? 'Letra no disponible: el navegador no puede analizar el audio' : 'La letra de esta nota no está sincronizada'); return; }
-      off = r.off; offCache.set(key, off);
+      lyHint(card, 'Sincronizando la letra…'); const r = await window.svAutoSync.pipeline(sg, L.synced, { B, asr: false, signal: ac.signal }); if (!alive()) return;
+      const ro = r.ok ? normalizeOffset(r.off) : null;
+      if (!r.ok || ro === null) { lyHint(card, r.reason === 'cors' ? 'Letra no disponible: el navegador no puede analizar el audio' : 'La letra de esta nota no está sincronizada'); return; }
+      off = ro; offCache.set(key, off);
     }
     lyHint(card, ''); lyStart(card, L.synced, off);
   }
@@ -669,6 +741,7 @@
     nv.querySelector('#nvReply').placeholder = 'Responder a ' + (a.display_name || a.username); nvPaintHeart();
     nv.style.setProperty('--nv-h', String(hue(a.username || 'x')));
     const ap = nv.querySelector('#nvApple'), ok = sg && sg.view && VIEW_OK.test(sg.view); ap.hidden = !ok; if (ok) ap.href = sg.view;
+    if (lyAbort) { lyAbort.abort(); lyAbort = null; }
     lyStop(); nv.querySelectorAll('.nv-card').forEach((c) => { c.classList.remove('ly-on'); const h = c.querySelector('.nv-ly'); if (h) h.innerHTML = ''; });
     stopAudio(); const pp = card.querySelector('.nv-pp');
     nv.querySelectorAll('.nv-pp').forEach((b) => { b.innerHTML = SVG_PLAY; });
@@ -687,10 +760,11 @@
   }
   let closeTimer = 0;
   function closeViewer() {
+    if (lyAbort) { lyAbort.abort(); lyAbort = null; }
     lyStop(); stopAudio(); audio.loop = false; nvOpen = false; bgPos = 0; if (!nv) return;
     const el = nv, finish = () => { clearTimeout(closeTimer); if (closeAnim) { closeAnim.cancel(); closeAnim = null; }   /* fill:'forwards' dejaría el visor encogido para siempre */ if (!nvOpen) { el.classList.remove('open', 'closing'); el.style.transform = el.style.opacity = el.style.borderRadius = ''; el.innerHTML = ''; } };
     el.classList.add('closing');
-    if (reduceMotion || !el.animate) { finish(); return; }
+    if (noMotion() || !el.animate) { finish(); return; }
     if (drag) closeAnim = el.animate([{ transform: el.style.transform || 'none', opacity: el.style.opacity || 1 }, { transform: 'translateY(' + innerHeight + 'px) scale(.85)', opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
     else {   // vuelve a la nota de la que salió
       const it = row.querySelector('.nt-item[data-i="' + nvIdx + '"]'), o = it ? it.getBoundingClientRect() : null;
@@ -704,6 +778,6 @@
   const open0 = window.openMessenger;
   if (typeof open0 === 'function') window.openMessenger = function () { const r = open0.apply(this, arguments); refresh(); return r; };
   setInterval(() => { if (typeof getCurrentMainView === 'function' && getCurrentMainView() === 'messenger' && !isOpen && !nvOpen) refresh(); }, 60000);
-  window.svNotes = { refresh, audio };   // `audio` se expone para las pruebas del navegador
+  window.svNotes = { refresh, audio, _lyStart: (lines, off) => { const c = nv && nv.querySelector('.nv-slide.active .nv-card'); if (c) lyStart(c, lines, off); }, _ly: () => (ly ? { raf: ly.raf, idx: ly.idx, pos: ly.pos, n: ly.els.length, H: ly.H, w: ly.w, off: ly.off, ro: !!ly.ro } : null) };   // `audio` y `_ly` se exponen para las pruebas del navegador
   render(); refresh();
 })();

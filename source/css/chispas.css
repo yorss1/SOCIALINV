@@ -90,6 +90,9 @@ html[data-sv-mode="dark"] .chm { --cm-bg: #000; --cm-ink: #fff; }
 .chm-bar button[hidden] { display: none; }
 .chm-bar button svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chm-like.on svg { fill: var(--nu-like); stroke: var(--nu-like); }
+/* Una chispa vista se va: la tarjeta se desvanece y el amigo se encoge hasta desaparecer */
+.chm-card.gone { opacity: 0 !important; pointer-events: none !important; transition: opacity .3s ease, transform .3s ease; }
+.chm-f.gone { opacity: 0; transform: scale(.5) !important; pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
 @media (prefers-reduced-motion: reduce) { .chm-card, .chm-f { transition: none; } }
 
 /* Cámara */

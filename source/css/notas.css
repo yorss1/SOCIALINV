@@ -106,11 +106,26 @@
 .nv-card.ly-on .nv-ly { display: block; }
 .nv-card.ly-on .nv-txt { display: none; }
 .ly-stage { position: absolute; inset: 0; }
-.ly { position: absolute; left: 0; right: 0; top: 0; opacity: 0; font-size: 19px; line-height: 1.22; font-weight: 800; letter-spacing: -.01em; color: #fff; transform-origin: left center; will-change: transform, opacity; }
+.ly { position: absolute; left: 0; right: 0; top: 0; opacity: 0; font-size: 19px; line-height: 1.22; font-weight: 800; letter-spacing: -.01em; color: #fff; transform-origin: left center; }          /* will-change lo pone el JS solo en las líneas visibles */
 .ly .b { display: block; }
 .ly.cur .b { color: rgba(255, 255, 255, .42); }
-.ly .t { display: none; position: absolute; left: 0; top: 0; right: 0; color: #fff; -webkit-clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); }
-.ly.cur .t { display: block; }
+.ly .t { display: none; position: absolute; left: 0; top: 0; right: 0; color: #fff; -webkit-clip-path: inset(-14px calc(100% - var(--p, 0%)) -14px -14px); clip-path: inset(-14px calc(100% - var(--p, 0%)) -14px -14px); }
+.ly.cur .t { display: block; text-shadow: 0 0 12px rgba(255, 255, 255, .5), 0 0 26px rgba(160, 190, 255, .25), 0 2px 10px rgba(0, 0, 0, .55); }   /* brillo de la parte ya cantada (el recorte deja salir el resplandor) */
+
+/* v84 · Palabras con timestamps REALES (solo si la fuente trae Enhanced LRC): activación individual. Si solo hay marcas por línea, se usa el relleno de arriba (karaoke visual estimado). */
+.ly.wd .ly-word { display: inline-block; position: relative; transform: translateY(0) scale(1); transition: color .16s ease, transform .22s cubic-bezier(.2, .8, .2, 1), text-shadow .22s ease; }
+.ly.wd.cur .ly-word { color: rgba(255, 255, 255, .42); }
+.ly.wd.cur .ly-word.is-done { color: rgba(255, 255, 255, .92); }
+.ly.wd.cur .ly-word.is-active { color: #fff; transform: translateY(-2px) scale(1.045); will-change: transform; text-shadow: 0 0 5px rgba(255, 255, 255, .8), 0 0 14px rgba(255, 255, 255, .55), 0 0 28px rgba(160, 190, 255, .28); }
+.ly.wd.cur .ly-word.is-active::after { content: ""; position: absolute; z-index: -1; inset: -7px -5px; border-radius: 999px; box-shadow: 0 0 14px 4px rgba(150, 185, 255, .2); pointer-events: none; }   /* resplandor solo en la palabra activa, sin filtros ni degradados */
+
+/* Movimiento reducido: la letra sigue siendo legible, sin transiciones; la palabra activa se subraya */
+@media (prefers-reduced-motion: reduce) {
+  .ly, .ly-word { transition: none !important; animation: none !important; }
+  .ly.wd.cur .ly-word.is-active { transform: none; text-shadow: none; text-decoration: underline; }
+  .ly.wd.cur .ly-word.is-active::after { display: none; }
+  .ly.cur .t { text-shadow: none; }
+}
 /* ---- Corazón / enviar con los SVG de las historias ---- */
 .nv-heart svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
 .nv-heart.send svg { width: 26px; height: 26px; }

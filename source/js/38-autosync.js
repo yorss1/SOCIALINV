@@ -11,25 +11,45 @@
         las palabras reconocidas VOTAN por el desfase que las coloca sobre la letra (aguanta errores, palabras perdidas y estribillos repetidos);
         después se afina con el alineador acústico.
      3) Si nada es fiable, devuelve ok:false y la app ofrece ajustarlo a mano. Cada ajuste manual se guarda como dato de calidad.
+   v84: límites de tamaño/duración del audio, tiempos máximos y cancelación (`o.signal`), memoria liberada al terminar, un solo análisis por canción en la sesión
+   (resultados correctos y peticiones simultáneas se reutilizan) y registro del método que produjo cada desfase (`svAutoSync.log`). Los umbrales NO se tocaron.
    ===================================================== */
 (function () {
   'use strict';
   const SR = 16000, HOP = 320, WIN = 512, STEP = 0.05, LO = 10, HI = 109;   // 20 ms por trama; bins 10..109 de 31,25 Hz ≈ 312–3400 Hz
   const cfg = () => window.SOCIALINV_CONFIG || {};
   const tools = () => String(cfg().syncTools || '').replace(/\/+$/, '');
+  const MAX_BYTES = 6e6, MAX_SEC = 60, T_AUDIO = 20000, T_ASR = 30000;      // un preview de Apple pesa ~0,5–1 MB y dura ~30 s; lo demás se rechaza o se recorta
+  const abortErr = () => { const e = new Error('abort'); e.code = 'abort'; return e; };
+  /* AbortController con límite de tiempo, enlazado a la señal externa (cambio de nota / cierre del visor) */
+  function timed(ms, outer) {
+    const ac = new AbortController(), id = setTimeout(() => ac.abort(), ms);
+    if (outer) { if (outer.aborted) ac.abort(); else outer.addEventListener('abort', () => ac.abort(), { once: true }); }
+    return { signal: ac.signal, done: () => clearTimeout(id) };
+  }
 
   /* ---------- Audio ---------- */
-  async function fetchAudio(url) {
-    const tries = [url], t = tools(), p = cfg().audioProxy;
+  async function fetchAudio(url, sig) {
+    const tries = [url], t = tools(), p = cfg().audioProxy; let big = false;
     if (t) tries.push(t + '/audio?u=' + encodeURIComponent(url)); else if (p) tries.push(p + (p.includes('?') ? '&' : '?') + 'u=' + encodeURIComponent(url));
-    for (const u of tries) { try { const r = await fetch(u, { mode: 'cors' }); if (r.ok) return await r.arrayBuffer(); } catch (e) { /* siguiente vía */ } }
-    const err = new Error('cors'); err.code = 'cors'; throw err;
+    for (const u of tries) {
+      if (sig && sig.aborted) throw abortErr();
+      const tm = timed(T_AUDIO, sig);
+      try {
+        const r = await fetch(u, { mode: 'cors', signal: tm.signal });
+        if (r.ok) {
+          if ((+r.headers.get('content-length') || 0) > MAX_BYTES) { big = true; continue; }
+          const buf = await r.arrayBuffer(); if (buf.byteLength > MAX_BYTES) { big = true; continue; } return buf;
+        }
+      } catch (e) { if (sig && sig.aborted) throw abortErr(); /* siguiente vía */ } finally { tm.done(); }
+    }
+    const err = new Error(big ? 'size' : 'cors'); err.code = big ? 'size' : 'cors'; throw err;
   }
   async function decodeStereo(buf) {
     const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = new Ctx(2, SR * 45, SR);
     const ab = await new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
-    const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : L;
-    return { L: Float32Array.from(L), R: R === L ? null : Float32Array.from(R) };
+    const n = Math.min(ab.length, SR * MAX_SEC), L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : L;   // máx. 60 s: los previews más largos se recortan
+    return { L: Float32Array.from(L.subarray(0, n)), R: R === L ? null : Float32Array.from(R.subarray(0, n)) };
   }
 
   /* FFT radix-2 en sitio */
@@ -153,9 +173,9 @@
     for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, (L[i] + (R ? R[i] : L[i])) / 2)); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
     return b;
   }
-  async function transcribe(audio, token) {
-    const base = tools(); if (!base) throw new Error('sin syncTools');
-    const r = await fetch(base + '/whisper', { method: 'POST', headers: Object.assign({ 'Content-Type': 'audio/wav' }, token ? { Authorization: 'Bearer ' + token } : {}), body: toWav(audio.L, audio.R) });
+  async function transcribe(audio, token, sig) {
+    const base = tools(); if (!base) throw new Error('sin syncTools'); const tm = timed(T_ASR, sig); let r;
+    try { r = await fetch(base + '/whisper', { method: 'POST', headers: Object.assign({ 'Content-Type': 'audio/wav' }, token ? { Authorization: 'Bearer ' + token } : {}), body: toWav(audio.L, audio.R), signal: tm.signal }); } finally { tm.done(); }
     if (!r.ok) throw new Error('whisper ' + r.status);
     const j = await r.json(), out = [];
     if (Array.isArray(j.words) && j.words.length) j.words.forEach((x) => { if (x && typeof x.word === 'string' && isFinite(x.start)) out.push({ w: x.word, start: +x.start }); });
@@ -165,32 +185,52 @@
 
   /* ---------- Pipeline completo ---------- */
   const previewKey = (u) => { try { return new URL(u).pathname.slice(1, 190); } catch (e) { return String(u || '').slice(0, 190); } };
-  /* o: { B (backend), onStatus(texto), asr (false para no usar reconocimiento), token } → { ok, off, method, z, reason } */
+  /* Sesión: un desfase correcto se reutiliza (misma canción, mismo preview y misma letra) y dos peticiones simultáneas comparten el mismo análisis. Los fallos NO se guardan. */
+  const okCache = new Map(), flying = new Map(), log = [];
+  const sessKey = (song, lines, o) => [song.id || '', previewKey(song.preview), lines.length, lines.length ? lines[0].t : 0, lines.length ? lines[lines.length - 1].t : 0, o.asr === false ? 0 : 1].join('|');
+  /* o: { B (backend), onStatus(texto), asr (false para no usar reconocimiento), token, signal (AbortSignal), fresh (ignorar la caché de sesión) } → { ok, off, method, z, reason, ms } */
   async function pipeline(song, lines, o) {
-    o = o || {}; const st = (t) => { if (o.onStatus) o.onStatus(t); }, B = o.B, pk = previewKey(song.preview), tid = String(song.id || '');
-    let hint = null; if (B && B.enabled && B.songSyncHint && /^[0-9]{1,15}$/.test(tid)) { try { const h = await B.songSyncHint(tid, pk); if (h && h.off !== null && h.off !== undefined) hint = +h.off; } catch (e) { /* sin caché colectiva */ } }
-    st('Descargando el audio…'); let audio;
-    try { audio = await decodeStereo(await fetchAudio(song.preview)); } catch (e) { return { ok: false, reason: e && e.code === 'cors' ? 'cors' : 'decode' }; }
-    st('Analizando la voz…'); await new Promise((r) => setTimeout(r, 20));
-    const done = (r, method) => { const res = Object.assign({ ok: true, method }, r); if (B && B.enabled && B.songSyncVote && /^[0-9]{1,15}$/.test(tid)) B.songSyncVote({ track_id: tid, preview_key: pk, off: res.off, method: method.split('+')[0], conf: res.z || null }).catch(() => {}); return res; };
-    const a = align(audio.L, audio.R, lines, hint !== null ? { hint, window: 2.5 } : {}); if (a.ok) return done(a, a.via.indexOf('hint') === 0 ? 'acoustic+cache' : 'acoustic');
-    if (o.asr !== false && tools()) {
-      st('Escuchando la letra…');
-      try {
-        const words = await transcribe(audio, o.token), t = alignText(words, lines);
-        /* Cada pico de la votación es un candidato (los estribillos repetidos dan picos gemelos): el audio decide cuál es y afina hasta ~50 ms */
-        let best = null, second = -1e9;
-        (t.cands || []).forEach((c) => { const f = align(audio.L, audio.R, lines, { hint: c.off, window: 1.5, zMin: 2.0 }); if (f.ok && f.via.indexOf('hint') === 0) { if (!best || f.z > best.z) { if (best) second = Math.max(second, best.z); best = Object.assign({ asrPeak: c.peak }, f); } else second = Math.max(second, f.z); } });
-        if (best && (t.ok || best.z - second >= 0.8 || second < 0)) return done({ off: best.off, z: best.z, via: 'asr+acoustic' }, 'asr+acoustic');
-        if (t.ok && t.peak >= 4.5 && t.matches >= 6) return done({ off: t.off, z: null, via: 'asr' }, 'asr');       // solo texto: exige una coincidencia muy sólida
-      } catch (e) { return { ok: false, reason: 'asr' }; }
-    }
-    return { ok: false, reason: a.reason || 'sin un resultado claro' };
+    o = o || {}; const key = sessKey(song, lines, o), mine = o.signal;
+    if (mine && mine.aborted) return { ok: false, reason: 'abort' };
+    if (!o.fresh && okCache.has(key)) return Object.assign({ cached: true }, okCache.get(key));
+    if (!o.fresh && flying.has(key)) { const r = await flying.get(key); if (r.reason !== 'abort' || (mine && mine.aborted)) return Object.assign({ shared: true }, r); }   // si quien lo lanzó canceló, se hace de nuevo
+    const t0 = Date.now(), p = pipelineRun(song, lines, o).then((r) => {
+      r.ms = Date.now() - t0;
+      if (r.ok) { okCache.set(key, r); if (okCache.size > 40) okCache.delete(okCache.keys().next().value); log.push({ id: String(song.id || ''), off: r.off, method: r.method, z: r.z === undefined ? null : r.z, ms: r.ms, at: Date.now() }); if (log.length > 40) log.shift(); }
+      return r;
+    });
+    if (!o.fresh) { flying.set(key, p); p.then(() => { if (flying.get(key) === p) flying.delete(key); }, () => { if (flying.get(key) === p) flying.delete(key); }); }
+    return p;
+  }
+  async function pipelineRun(song, lines, o) {
+    const st = (t) => { if (o.onStatus) o.onStatus(t); }, B = o.B, pk = previewKey(song.preview), tid = String(song.id || ''), sig = o.signal, stop = () => !!(sig && sig.aborted); let audio = null;
+    try {
+      let hint = null; if (B && B.enabled && B.songSyncHint && /^[0-9]{1,15}$/.test(tid)) { try { const h = await B.songSyncHint(tid, pk); if (h && h.off !== null && h.off !== undefined) hint = +h.off; } catch (e) { /* sin caché colectiva */ } }
+      if (stop()) return { ok: false, reason: 'abort' };
+      st('Descargando el audio…');
+      try { audio = await decodeStereo(await fetchAudio(song.preview, sig)); } catch (e) { return { ok: false, reason: e && e.code === 'abort' ? 'abort' : e && e.code === 'cors' ? 'cors' : 'decode' }; }
+      if (stop()) return { ok: false, reason: 'abort' };
+      st('Analizando la voz…'); await new Promise((r) => setTimeout(r, 20)); if (stop()) return { ok: false, reason: 'abort' };
+      const done = (r, method) => { const res = Object.assign({ ok: true, method }, r); if (B && B.enabled && B.songSyncVote && /^[0-9]{1,15}$/.test(tid)) B.songSyncVote({ track_id: tid, preview_key: pk, off: res.off, method: method.split('+')[0], conf: res.z || null }).catch(() => {}); return res; };
+      const a = align(audio.L, audio.R, lines, hint !== null ? { hint, window: 2.5 } : {}); if (a.ok) return done(a, a.via.indexOf('hint') === 0 ? 'acoustic+cache' : 'acoustic');
+      if (o.asr !== false && tools()) {
+        st('Escuchando la letra…');
+        try {
+          const words = await transcribe(audio, o.token, sig), t = alignText(words, lines); if (stop()) return { ok: false, reason: 'abort' };
+          /* Cada pico de la votación es un candidato (los estribillos repetidos dan picos gemelos): el audio decide cuál es y afina hasta ~50 ms */
+          let best = null, second = -1e9;
+          (t.cands || []).forEach((c) => { const f = align(audio.L, audio.R, lines, { hint: c.off, window: 1.5, zMin: 2.0 }); if (f.ok && f.via.indexOf('hint') === 0) { if (!best || f.z > best.z) { if (best) second = Math.max(second, best.z); best = Object.assign({ asrPeak: c.peak }, f); } else second = Math.max(second, f.z); } });
+          if (best && (t.ok || best.z - second >= 0.8 || second < 0)) return done({ off: best.off, z: best.z, via: 'asr+acoustic' }, 'asr+acoustic');
+          if (t.ok && t.peak >= 4.5 && t.matches >= 6) return done({ off: t.off, z: null, via: 'asr' }, 'asr');       // solo texto: exige una coincidencia muy sólida
+        } catch (e) { return { ok: false, reason: stop() ? 'abort' : 'asr' }; }
+      }
+      return { ok: false, reason: a.reason || 'sin un resultado claro' };
+    } finally { audio = null; }                                       // se sueltan los buffers (decenas de MB de Float32) en cuanto acaba el análisis, con éxito o no
   }
   /* Compatibilidad con la versión anterior */
   async function run(previewUrl, lines) {
     try { const a = await decodeStereo(await fetchAudio(previewUrl)); return align(a.L, a.R, lines); }
     catch (e) { return { ok: false, reason: e && e.code === 'cors' ? 'cors' : 'no se pudo analizar el audio' }; }
   }
-  window.svAutoSync = { run, pipeline, align, alignText, features, transcribe, toWav, previewKey };   // varias se exponen también para las pruebas
+  window.svAutoSync = { run, pipeline, align, alignText, features, transcribe, toWav, previewKey, log, _cache: okCache };   // varias se exponen también para las pruebas
 })();

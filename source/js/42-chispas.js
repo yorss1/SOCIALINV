@@ -2,6 +2,8 @@
    42 — CHISPAS (v83): fotos instantáneas de cámara
    · Una chispa = foto 3:4 tomada con la cámara + pie opcional (≤ 40). Caduca a las 24 h. La ven quienes te siguen.
    · La foto vive en un bucket PRIVADO (migracion37.sql) y se pide con URL firmada.
+   · v84: SE VEN UNA SOLA VEZ. Al ver una chispa de un amigo (queda en el centro) se anota como vista y, en cuanto sales de ella (otra tarjeta o cerrar el modal),
+     desaparece del mazo y de la cuadrícula; no vuelve a aparecer. Las vistas se guardan en este dispositivo (`socialinv_chispas_seen_v1`); tus propias chispas no se retiran.
    · v83: el botón «Chispas» (junto a «Notas» en Mensajes) abre DIRECTAMENTE un modal a pantalla completa: tarjeta central
      (tu chispa o la de la persona elegida) con las vecinas en abanico, «Chispas de tus amigos» en cuadrícula y la caja
      «Enviar mensaje…» con corazón. Se cierra deslizando hacia abajo, con la X o con el botón/gesto atrás del teléfono.
@@ -31,6 +33,8 @@
   const seen = (() => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } })();
   const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-400))); } catch (e) { /* sin almacenamiento: se vuelve a ver como nueva */ } };
   const unseenIn = (g) => g.items.some((c) => !seen.has(c.id));
+  /* Una chispa vista no vuelve a mostrarse: se quitan las vistas (menos `keep`, la que está en el centro ahora mismo) y los amigos que se quedan sin chispas. */
+  function pruneSeen(keep) { groups = groups.map((g) => { g.items = g.items.filter((x) => !seen.has(x.id) || x.id === keep); return g; }).filter((g) => g.items.length); }
   const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'Ahora' : m < 60 ? m + ' min' : Math.round(m / 60) + ' h'; };
   const goodItem = (c) => c && typeof c.id === 'string' && PATH_OK.test(c.path || '') && c.author && typeof c.author.username === 'string';
   const myAvatar = () => { const me = (typeof usersData !== 'undefined' && usersData[myUsername]) || {}; return me.avatar || DEF_AV; };
@@ -49,6 +53,7 @@
       const by = new Map();
       rows.filter((r) => r.author.username !== myUsername && !(window.SocialInv && (SocialInv.isBlocked(r.author.username) || SocialInv.isMuted(r.author.username)))).forEach((r) => { if (!by.has(r.author.id)) by.set(r.author.id, { author: r.author, items: [] }); by.get(r.author.id).items.push(r); });
       groups = [...by.values()].sort((a, b) => (unseenIn(b) - unseenIn(a)) || (a.items[a.items.length - 1].created_at < b.items[b.items.length - 1].created_at ? 1 : -1));
+      const keep = vOpen && cards[ci] && !cards[ci].own && cards[ci].item ? cards[ci].item.id : null; pruneSeen(keep);
       if (!refresh.purged) { refresh.purged = true; B.purgeMyChispas().catch(() => {}); }
     } catch (e) { loadErr = /relation|schema cache|does not exist|chispas/i.test(String(e && e.message)) ? 'Falta ejecutar migracion37.sql en Supabase' : 'No se pudieron cargar las chispas'; }
     loaded = true; render();
@@ -97,7 +102,7 @@
       if (!down) return; down = false; const dx = e.clientX - sx, dy = e.clientY - sy;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { stepCard(dx < 0 ? 1 : -1); return; }
       if (mv || Date.now() - st > 400) return;
-      const card = e.target.closest('.chm-card'); if (!card) return; const i = +card.dataset.i;
+      const card = e.target.closest('.chm-card'); if (!card) return; const i = cards.findIndex((x) => x.el === card);
       if (i !== ci) { goTo(i); return; }
       const c = cards[ci]; if (!c || !c.items.length) return;
       const r = card.getBoundingClientRect(); stepItem((e.clientX - r.left) < r.width * 0.33 ? -1 : 1);
@@ -107,7 +112,7 @@
       else if (e.target.closest('.chm-del')) onDelete();
       else if (e.target.closest('.duke-cta')) openCam();
     });
-    grid.addEventListener('click', (e) => { const b = e.target.closest('.chm-f'); if (b) goTo(slotOf(groups[+b.dataset.g])); });
+    grid.addEventListener('click', (e) => { const b = e.target.closest('.chm-f'); if (b && b._g) goTo(slotOf(b._g)); });
     grid.addEventListener('scroll', () => { if (!fxQ) fxQ = requestAnimationFrame(() => { fxQ = 0; fx(); }); }, { passive: true });
     md.querySelector('.chm-bar').addEventListener('submit', (e) => { e.preventDefault(); const t = inp.value.trim(); if (t && send('Respondió a tu chispa: ' + t, 'Respuesta enviada')) { inp.value = ''; sync(); } });
     inp.addEventListener('input', sync);
@@ -174,13 +179,13 @@
       grid.appendChild(d); return;
     }
     groups.forEach((g) => {
-      const b = el('button', 'chm-f'); b.type = 'button'; b.dataset.g = groups.indexOf(g);
+      const b = el('button', 'chm-f'); b.type = 'button'; b._g = g;
       const av = el('span', 'chm-av'), im = document.createElement('img'); im.alt = ''; im.src = g.author.avatar_url || DEF_AV; av.appendChild(im);
       const s = document.createElement('small'); s.textContent = '@' + g.author.username; b.appendChild(av); b.appendChild(s); grid.appendChild(b);
     });
     updGrid(); fx();
   }
-  function updGrid() { grid.querySelectorAll('.chm-f').forEach((b) => { const g = groups[+b.dataset.g]; b.classList.toggle('seen', !unseenIn(g)); b.classList.toggle('on', !!cards[ci] && cards[ci].g === g); }); }
+  function updGrid() { grid.querySelectorAll('.chm-f').forEach((b) => { const g = b._g; b.classList.toggle('seen', !unseenIn(g)); b.classList.toggle('on', !!cards[ci] && cards[ci].g === g); }); }
   /* Las filas se encogen y se juntan hacia el centro conforme bajan (la máscara CSS las desvanece). */
   function fx() {
     const fs = grid.querySelectorAll('.chm-f'); if (!fs.length) return;
@@ -208,18 +213,32 @@
     try { await urlsFor(near.map((x) => x.item)); } catch (e) { toast('No se pudieron cargar algunas chispas'); return; }
     if (vOpen) near.forEach(paintCard);
   }
-  function goTo(i) { if (i === ci || !cards[i]) return; ci = i; layout(); focus(); }
+  /* Sacar del mazo una chispa de amigo ya vista (al salir de ella). Se anima la salida y se reajustan índices, vecinas y cuadrícula. */
+  function retire(c) {
+    if (!c || c.own || !c.item || !seen.has(c.item.id)) return; const idx = cards.indexOf(c); if (idx < 0) return;
+    cards.splice(idx, 1); if (idx < ci) ci--;
+    const g = c.g; g.items = g.items.filter((x) => x.id !== c.item.id);
+    cards.forEach((x) => { if (x.g === g) { x.items = g.items; x.k = x.item ? g.items.indexOf(x.item) : 0; } });
+    const e = c.el; if (e) { e.classList.add('gone'); e.dataset.o = '9'; if (reduce) e.remove(); else setTimeout(() => e.remove(), 320); }
+    if (!g.items.length) {
+      groups = groups.filter((x) => x !== g);
+      const b = [...grid.querySelectorAll('.chm-f')].find((x) => x._g === g);
+      if (groups.length === 0) buildGrid(); else if (b) { b.classList.add('gone'); if (reduce) { b.remove(); fx(); } else setTimeout(() => { b.remove(); fx(); }, 260); }
+    }
+    tabs.querySelector('.ch-dot').hidden = !groups.some(unseenIn);
+  }
+  function goTo(i) { if (i === ci || !cards[i]) return; const old = cards[ci]; ci = i; retire(old); layout(); updGrid(); focus(); }
   function stepCard(d) { const n = cards.length; if (n < 2) return; goTo(((ci + d) % n + n) % n); }
   const stepItem = stepCard;
   async function openModal() {
     if (!(B && B.enabled)) { toast('Las chispas necesitan la cuenta conectada'); return; }
-    if (vOpen) return; ensureModal(); vOpen = true; ci = 0; cards = [];
+    if (vOpen) return; ensureModal(); vOpen = true; ci = 0; cards = []; pruneSeen();
     md.style.transform = ''; md.classList.add('open'); document.documentElement.classList.add('ch-lock');
     if (typeof pushNavView === 'function') pushNavView(closeModal);
     if (!reduce && md.animate) md.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.9,.25,1)' });
     rebuild(); refresh();
   }
-  function closeModal() { if (!md || !vOpen) return; vOpen = false; md.classList.remove('open'); md.style.transform = ''; document.documentElement.classList.remove('ch-lock'); inp.value = ''; sync(); render(); }
+  function closeModal() { if (!md || !vOpen) return; vOpen = false; pruneSeen(); md.classList.remove('open'); md.style.transform = ''; document.documentElement.classList.remove('ch-lock'); inp.value = ''; sync(); render(); }
   async function onDelete() {
     const c = cards[ci], btn = c.el.querySelector('.chm-del'), it = c.item; if (!c.own || !it) return;
     if (!delArm) { delArm = 1; btn.classList.add('arm'); toast('Toca otra vez para borrar la chispa'); setTimeout(() => { delArm = 0; btn.classList.remove('arm'); }, 3500); return; }
