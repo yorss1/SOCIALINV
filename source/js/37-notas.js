@@ -736,7 +736,7 @@
       if (!r.ok || ro === null) { lyHint(card, r.reason === 'cors' ? 'Letra no disponible: el navegador no puede analizar el audio' : 'La letra de esta nota no está sincronizada'); return; }
       off = ro; offCache.set(key, off);
     }
-    const host = card.querySelector('.nv-ly'); if (!host || !window.SvMusicLyrics) return; host.innerHTML = ''; card.classList.add('ly-on'); lyOff = window.SvMusicLyrics.mount(host, L.synced, () => audio.currentTime + off);
+    const host = card.querySelector('.nv-ly'); if (!host || !window.SvMusicLyrics) return; host.innerHTML = ''; card.classList.add('ly-on'); if (window.svAutoSync && sg.preview) window.svAutoSync.refine(sg.preview, L.synced, off); lyOff = window.SvMusicLyrics.mount(host, L.synced, () => audio.currentTime + off);
   }
   function nvActivate(i) {
     i = Math.max(0, Math.min(nvList.length - 1, i)); if (i === nvIdx || !nv) return; nvIdx = i;

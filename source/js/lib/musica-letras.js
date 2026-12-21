@@ -41,33 +41,44 @@
   /* ¿Se puede mostrar letra para este fragmento? Previsualizaciones: solo si ya se calculó el desfase (o). Pistas completas: desfase 0. */
   function eligible(clip) { return clip.pv ? isFinite(clip.o) : true; }
 
-  /* Animación: letra grande, relleno letra por letra y las demás líneas desenfocadas. mount(box, lines, reloj) → stop() */
+  /* Animación estilo Apple Music: relleno continuo, palabras que se elevan (las sostenidas crecen y brillan) y líneas que suben en cascada */
   function mount(box, lines, time) {
-    var calm = lite(), raf = 0, active = -2, wrap = document.createElement('div'), col = document.createElement('div');
-    wrap.className = 'mu-ly kar' + (calm ? ' calm' : ''); col.className = 'mu-ly-col'; wrap.appendChild(col);
+    var calm = lite(), raf = 0, active = -2, wrap = document.createElement('div');
+    wrap.className = 'mu-ly kar' + (calm ? ' calm' : '');
     var rows = lines.map(function (l) {
       var row = document.createElement('p'); row.className = 'mu-ly-l'; row.letters = [];
       var words = l.words && l.words.length ? l.words : estimateWords(l.x, l.t, l.t + 4);
       words.forEach(function (w, i) {
         var span = document.createElement('span'), chars = Array.from(w.text), d = (w.end - w.start) / chars.length; span.className = 'mu-ly-w';
-        chars.forEach(function (ch, k) { var c = document.createElement('i'); c.textContent = ch; span.appendChild(c); row.letters.push({ el: c, at: w.start + d * k, d: Math.max(0.05, d), p: -1 }); });
+        var held = w.end - w.start >= 0.8 && chars.length <= 8;
+        chars.forEach(function (ch, k) { var c = document.createElement('i'); c.textContent = ch; span.appendChild(c); row.letters.push({ el: c, at: w.start + d * k, d: Math.max(0.04, d), held: held, p: -1 }); });
         row.appendChild(span); if (i < words.length - 1) row.appendChild(document.createTextNode(' '));
       });
-      col.appendChild(row); return row;
+      wrap.appendChild(row); return row;
     });
     box.appendChild(wrap);
     function frame() {
-      var t = time(), idx = -1; while (idx + 1 < lines.length && lines[idx + 1].t <= t) idx++;
-      if (idx !== active) {
-        active = idx; var cur = Math.max(0, idx);
-        rows.forEach(function (r, i) { var dist = Math.abs(i - cur); r.classList.toggle('on', i === idx); r.style.filter = calm || !dist ? '' : 'blur(' + Math.min(5, dist * 1.6) + 'px)'; r.style.opacity = i === idx ? '1' : String(Math.max(0.12, 0.42 - dist * 0.08)); });
-        if (rows[cur]) col.style.transform = 'translateY(' + -rows[cur].offsetTop + 'px)';
+      var t = time(), idx = -1; while (idx + 1 < lines.length && lines[idx + 1].t - (lines[idx + 1].d || 0) <= t) idx++;
+      var cur = Math.max(0, idx);
+      if (idx !== active && rows[cur].offsetHeight) {
+        active = idx;
+        var base = rows[cur].offsetTop - wrap.clientHeight * 0.08;
+        rows.forEach(function (r, i) {
+          var dist = Math.abs(i - cur);
+          r.classList.toggle('on', i === idx); r.style.transform = 'translateY(' + -base + 'px)';
+          r.style.transitionDelay = calm ? '0s' : Math.min(4, Math.max(0, i - cur)) * 0.05 + 's';
+          r.style.filter = calm || !dist ? '' : 'blur(' + Math.min(4, dist * 0.9) + 'px)';
+          r.style.opacity = !dist ? '1' : i < cur ? '.14' : String(Math.max(0.16, 0.5 - dist * 0.1));
+        });
       }
-      if (idx >= 0) rows[idx].letters.forEach(function (c) {
-        var p = Math.round(Math.max(0, Math.min(1, (t - c.at) / c.d)) * 20) / 20; if (p === c.p) return; c.p = p;
-        c.el.style.opacity = String(0.4 + 0.6 * p);
-        if (!calm) { c.el.style.transform = 'translateY(' + (-0.06 * p) + 'em)'; c.el.style.textShadow = p > 0 && p < 1 ? '0 0 .35em currentColor' : ''; }
-      });
+      if (idx >= 0) { var tt = t + (lines[idx].d || 0); rows[idx].letters.forEach(function (c) {
+        var p = Math.round(Math.max(0, Math.min(1, (tt - c.at) / c.d)) * 50) / 50; if (p === c.p) return; c.p = p;
+        c.el.style.opacity = String(0.38 + 0.62 * p);
+        if (!calm) {
+          c.el.style.transform = 'translateY(' + (-(c.held ? 0.1 : 0.05) * p).toFixed(3) + 'em) scale(' + (c.held ? 1 + 0.1 * p : 1).toFixed(3) + ')';
+          c.el.style.textShadow = c.held && p > 0 ? '0 0 .3em rgba(255,255,255,' + (0.7 * p).toFixed(2) + ')' : '';
+        }
+      }); }
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
@@ -82,6 +93,7 @@
       return load(clip).then(function (all) {
         if (my !== run || !all) return false;
         var lines = windowLines(all, clip); if (!lines.length) return false;
+        var A = root.svAutoSync; if (A && A.refine && clip.u && isFinite(clip.o)) A.refine(clip.u, all, clip.o).then(function () { lines.forEach(function (l) { all.some(function (a) { if (a.t === l.t && a.x === l.x) { l.d = a.d; return true; } return false; }); }); });
         off = mount(box, lines, function () { return P.time() + (isFinite(clip.o) ? clip.o : 0); }); return true;
       });
     }

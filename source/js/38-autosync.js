@@ -44,7 +44,7 @@
       if (!String(l.x || '').trim()) return;
       const syl = (l.x.toLowerCase().match(/[aeiouyàáâãäåèéêëìíîïòóôõöùúûü]+|[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g) || []).length || 1;
       const a = l.t * 1000, next = lines[i + 1] ? lines[i + 1].t * 1000 : a + 7000, len = Math.min(7000, Math.max(700, syl * 260));
-      spans.push({ a, b: Math.max(a + 300, Math.min(next - 50, a + len)) });
+      spans.push({ i, a, b: Math.max(a + 300, Math.min(next - 50, a + len)) });
     });
     const size = spans.length ? Math.floor((spans[spans.length - 1].b + 2000) / FMS) + 1 : 0, presence = new Float32Array(size), onsets = new Float32Array(size);
     spans.forEach((s) => {
@@ -70,17 +70,29 @@
     const best = coarse.reduce((a, b) => (b[1] > a[1] ? b : a));
     let rival = 0; coarse.forEach((c) => { if (Math.abs(c[0] - best[0]) > 160 && c[1] > rival) rival = c[1]; });
     let shift = best[0]; for (let s = Math.max(0, best[0] - 6); s <= best[0] + 6; s++) if (score(s) > score(shift)) shift = s;
-    const fits = [];
+    /* Línea por línea (±0,6 s), elegidas en conjunto: separarse de la vecina cuesta, así los versos repetidos no saltan */
+    const W = 60, S = 2 * W + 1, rows = [];
     e.spans.forEach((sp) => {
-      const a = Math.floor(sp.a / FMS) - shift, b = Math.floor(sp.b / FMS) - shift; if (a < 0 || a >= hv.length) return;
-      const sc = []; for (let d = -40; d <= 40; d++) { let s = 0, c = 0; for (let g = a - 30; g < b + 30; g++) { const f = g - d; if (f < 0 || f >= hv.length) continue; const li = g + shift; s += hv[f] * (e.presence[li] || 0) + ho[f] * (e.onsets[li] || 0); c++; } sc.push(c ? s / c : 0); }
-      const zs = z(Float32Array.from(sc)); let k = 0; zs.forEach((x, i) => { if (x > zs[k]) k = i; });
-      if (zs[k] >= 1.6) fits.push({ d: k - 40, w: zs[k] });
+      const a = Math.floor(sp.a / FMS) - shift, b = Math.floor(sp.b / FMS) - shift; if (a < -20 || a >= hv.length - 50) return;
+      const sc = new Float32Array(S);
+      for (let k = 0; k < S; k++) { const d = k - W; let t = 0, c = 0; for (let g = a - 30; g < b + 30; g++) { const f = g - d; if (f < 0 || f >= hv.length) continue; const li = g + shift; t += hv[f] * (e.presence[li] || 0) + ho[f] * (e.onsets[li] || 0); c++; } sc[k] = c ? t / c : 0; }
+      rows.push({ i: sp.i, sc: z(sc) });
     });
+    let total = rows.length ? Array.from(rows[0].sc) : [];
+    const back = [];
+    for (let r = 1; r < rows.length; r++) {
+      const from = [];
+      total = Array.from(rows[r].sc, (x, k) => { let bv = -1e9, bp = k; for (let p = 0; p < S; p++) { const val = total[p] - 0.04 * Math.abs(k - p); if (val > bv) { bv = val; bp = p; } } from[k] = bp; return bv + x; });
+      back[r] = from;
+    }
+    const picks = []; let k = total.indexOf(Math.max.apply(null, total));
+    for (let r = rows.length - 1; r >= 0; r--) { picks.push({ i: rows[r].i, d: k - W, w: Math.max(0.1, rows[r].sc[k]) }); if (r) k = back[r][k]; }
     let d = 0;
-    if (fits.length >= 3) { fits.sort((a, b) => a.d - b.d); const half = fits.reduce((s, f) => s + f.w, 0) / 2; let run = 0; for (const f of fits) { run += f.w; if (run >= half) { d = f.d; break; } } }
+    if (picks.length >= 3) { const so = picks.slice().sort((a, b) => a.d - b.d), half = so.reduce((t, f) => t + f.w, 0) / 2; let run = 0; for (const f of so) { run += f.w; if (run >= half) { d = f.d; break; } } }
+    const off = Math.round(((shift + d) / 100 - v.origin) * 10) / 10;
+    const fine = picks.map((p) => ({ i: p.i, d: Math.max(-0.6, Math.min(0.6, (shift + p.d) / 100 - v.origin - off)) }));
     const sharp = Math.max(0, Math.min(1, (best[1] - rival) / (Math.abs(best[1]) + 1e-3)));
-    return { ok: best[1] > 0, off: Math.round(((shift + d) / 100 - v.origin) * 10) / 10, z: Math.round(sharp * 100) / 100, reason: best[1] > 0 ? '' : 'sin coincidencia' };
+    return { ok: best[1] > 0, off, lines: fine, z: Math.round(sharp * 100) / 100, reason: best[1] > 0 ? '' : 'sin coincidencia' };
   }
 
   /* ---------- Audio y uso desde la app ---------- */
@@ -96,5 +108,7 @@
     try { const a = await load(url, signal), r = Object.assign(align(a.L, a.R, lines), { method: 'mochy' }); if (r.ok) cache.set(key, r); return r; }
     catch (e) { return { ok: false, reason: signal && signal.aborted ? 'abort' : 'no se pudo analizar el audio' }; }
   }
-  window.svAutoSync = { align, previewKey, log: [], _cache: cache, run: (url, lines) => sync(url, lines), pipeline: (song, lines, o) => sync(song.preview, lines, o && o.signal) };
+  /* Aplica a cada línea su corrección fina (l.d, segundos) sin mover el desfase guardado */
+  const refine = (url, lines, off) => sync(url, lines).then((r) => { if (r.ok && Math.abs(r.off - off) < 1) r.lines.forEach((f) => { lines[f.i].d = f.d + r.off - off; }); });
+  window.svAutoSync = { refine, align, previewKey, log: [], _cache: cache, run: (url, lines) => sync(url, lines), pipeline: (song, lines, o) => sync(song.preview, lines, o && o.signal) };
 })();
