@@ -718,7 +718,7 @@
   /* Activa una nota del carrusel: nombre, insignia, música y letra */
   /* Letra del visor. Orden: desfase guardado en la nota → desfase ya calculado en este dispositivo → sincronización automática aquí.
      Si nada de eso es posible se dice por qué (antes la letra simplemente no aparecía y no había forma de saber la causa). */
-  const OFFC_KEY = 'socialinv_lyoff_v1';
+  const OFFC_KEY = 'socialinv_lyoff_v2';
   const offCache = { get(id) { try { const m = JSON.parse(localStorage.getItem(OFFC_KEY) || '{}'); return m[id] !== undefined ? m[id] : null; } catch (e) { return null; } },
     set(id, v) { try { const m = JSON.parse(localStorage.getItem(OFFC_KEY) || '{}'); m[id] = v; const k = Object.keys(m); if (k.length > 150) delete m[k[0]]; localStorage.setItem(OFFC_KEY, JSON.stringify(m)); } catch (e) { /* sin acceso */ } } };
   function lyHint(card, text) { return; const h = card.querySelector('.nv-lyhint'); if (h) { h.textContent = text; h.hidden = !text; } }
