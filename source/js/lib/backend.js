@@ -356,6 +356,20 @@
     await sb.storage.from('post-media').remove([m[1]]);
   }
 
+  /* v85 · fragmentos de música. Si el servidor aún no tiene migracion41.sql, la primera vez que falle por la columna `clip` se publica SIN música (y se recuerda) en vez de romper la publicación. */
+  let clipCol = true;
+  const okClip = (c) => !!c && !(global.SvMusic && global.SvMusic.clipOk && !global.SvMusic.clipOk(c));
+  async function withClip(doInsert, row, clip) {
+    if (okClip(clip) && clipCol) {
+      try { return await doInsert(Object.assign({}, row, { clip })); }
+      catch (e) {
+        if (!/clip/i.test(String((e && e.message) || ''))) throw e;
+        if (clip.o !== undefined) { const c2 = Object.assign({}, clip); delete c2.o; try { return await doInsert(Object.assign({}, row, { clip: c2 })); } catch (e2) { if (!/clip/i.test(String((e2 && e2.message) || ''))) throw e2; } }   // sin migracion42.sql: se guarda sin el desfase de la letra
+        clipCol = false;
+      }
+    }
+    return doInsert(row);
+  }
   const POST_SELECT = '*, author:profiles!posts_author_id_fkey(id,username,display_name,avatar_url)';
   const api = {
     enabled, client: sb, friendly, compressImage, upload, uploadMedia, preSegment, r2Info,
@@ -405,13 +419,13 @@
     async followerRequests() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('follows').select('who:profiles!follows_follower_id_fkey(id,username)').eq('followee_id', u.id).eq('status', 'pending')); },
 
     /* ----- Publicaciones ----- */
-    async createPost({ caption, files, premedia, location, visibility, allowComments, kind, communityId, onProgress }) {
+    async createPost({ caption, files, premedia, location, visibility, allowComments, kind, communityId, clip, onProgress }) {
       need();
       const u = (await sb.auth.getUser()).data.user;
       const media = [], own = [];
       for (const m of premedia || []) media.push(m);   // ya subido antes (subida anticipada de un reel grande)
       for (const f of files || []) { const m = await uploadMedia(f, kind, onProgress); media.push(m); own.push(m); }
-      try { return await run(sb.from('posts').insert({ author_id: u.id, caption: caption || '', media, location: location || null, visibility: visibility || 'public', allow_comments: allowComments !== false, kind: kind || 'post', community_id: communityId || null }).select(POST_SELECT).single()); }
+      try { const prow = { author_id: u.id, caption: caption || '', media, location: location || null, visibility: visibility || 'public', allow_comments: allowComments !== false, kind: kind || 'post', community_id: communityId || null }; return await withClip((r) => run(sb.from('posts').insert(r).select(POST_SELECT).single()), prow, clip); }
       catch (e) {
         for (const m of own) for (const u of (m.seg ? m.seg.p : (m.url && !isSupaUrl(m.url) ? [m.url] : []))) { try { await removeByUrl(u); } catch (x) { /* nada */ } }   // lo ya subido ANTES se conserva para poder reintentar
         throw new Error('guardar el pulso: ' + e.message);
@@ -446,7 +460,8 @@
     },
     /* v64 · Notas (migracion30). La RLS hace que solo veas las de quien sigues; el trigger fija la caducidad (24 h) y valida la canción */
     async notes() { need(); return run(sb.from('notes').select('*, author:profiles!notes_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)); },
-    async setNote({ body, song, media }) { need(); const u = (await sb.auth.getUser()).data.user; const row = { author_id: u.id, body: body || null, song: song || null }; if (media !== undefined) row.media = media || null;   /* v74: sin la clave `media` los servidores sin migracion36.sql siguen funcionando; `null` la borra */ return run(sb.from('notes').upsert(row, { onConflict: 'author_id' })); },
+    clipCol: () => clipCol,   // v85: false = el servidor aún no tiene migracion41.sql
+    async setNote({ body, song, media, clip }) { need(); const u = (await sb.auth.getUser()).data.user; const row = { author_id: u.id, body: body || null, song: song || null }; if (media !== undefined) row.media = media || null;   /* v74: sin la clave `media` los servidores sin migracion36.sql siguen funcionando; `null` la borra */ if (clip === null) row.clip = null;   /* v85: `null` borra el fragmento (solo si ya existe la columna) */ return withClip((r) => run(sb.from('notes').upsert(r, { onConflict: 'author_id' })), row, clip || undefined); },
     /* ---- v76 · CHISPAS (migracion37.sql): foto de cámara en un bucket PRIVADO; se ve con URL firmada ---- */
     async chispas() { need(); return run(sb.from('chispas').select('*, author:profiles!chispas_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: true }).limit(300)); },
     async addChispa(blob, caption) {
@@ -582,10 +597,10 @@
     async deleteEvent(id) { need(); return run(sb.from('events').delete().eq('id', id)); },
 
     /* ----- Historias ----- */
-    async createStory({ file, text, hiddenText }) {
+    async createStory({ file, text, hiddenText, clip }) {
       need(); const u = (await sb.auth.getUser()).data.user;
       const url = file ? await upload('stories', file) : null;
-      return run(sb.from('stories').insert({ author_id: u.id, media_url: url, media_type: file ? (file.type.startsWith('video') ? 'video' : 'image') : 'text', text: text || null, hidden_text: hiddenText || null }).select().single());
+      const srow = { author_id: u.id, media_url: url, media_type: file ? (file.type.startsWith('video') ? 'video' : 'image') : 'text', text: text || null, hidden_text: hiddenText || null }; return withClip((r) => run(sb.from('stories').insert(r).select().single()), srow, clip);   // v85
     },
     async stories() { need(); return run(sb.from('stories').select('*, author:profiles!stories_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at')); },
     async markStorySeen(id) { need(); const u = (await sb.auth.getUser()).data.user; await sb.from('story_views').upsert({ story_id: id, viewer_id: u.id }, { ignoreDuplicates: true }); },

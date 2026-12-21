@@ -31,6 +31,7 @@
     });
     reelsScroll.insertAdjacentHTML(atTop ? 'afterbegin' : 'beforeend', html);
     const el = reelsScroll.querySelector('[data-reel-id="' + row.id + '"]');
+    if (row.clip) el.dataset.clip = JSON.stringify(row.clip);   // v85
     if (m.type === 'video' && m.seg && el.querySelector('canvas.reel-media-bg')) el._seg = { seg: m.seg, url: m.url };   // v51: vídeo por segmentos (lib/seg-player.js)
     initReelInteractions(el); bindCommentButtons(el); bindReelShare(el);
   }
@@ -89,7 +90,8 @@
         if (hs && !hs.failed) { try { pre = await hs.promise; } catch (e) { pre = null; } }
         if (!pre && hs && hs.local) rf = hs.local;   // v56: la preparación anticipada falló pero guardó su copia (ya optimizada): se reintenta con ella, sin releer el original
         if (!pre && !rf) rf = await U.file(src, 'reel');
-        const row = await B.createPost({ caption: (el.querySelector('.desc') || {}).textContent || '', files: rf ? [rf] : [], premedia: pre ? [pre] : [], kind: 'reel', onProgress: (f, n, tot) => U.toast('Subiendo reel en ' + tot + ' partes… ' + Math.round(f * 100) + ' %') });
+        let rclip = null; try { rclip = JSON.parse(el.dataset.clip || 'null'); } catch (e) { rclip = null; }   // v85
+        const row = await B.createPost({ clip: rclip, caption: (el.querySelector('.desc') || {}).textContent || '', files: rf ? [rf] : [], premedia: pre ? [pre] : [], kind: 'reel', onProgress: (f, n, tot) => U.toast('Subiendo reel en ' + tot + ' partes… ' + Math.round(f * 100) + ' %') });
         el.dataset.reelId = row.id; synced.set(row.id, false); if (window.svReelTools) svReelTools.afterPublish(el, row.id); U.clearToast(); if (hs && hs.discard && rf && rf === hs.local) hs.discard();
         if (B.segForget) B.segForget(src);
       } catch (err) { failed.add(id); U.toast('No se pudo publicar el reel: ' + err.message); if (window.SvUploadReport) SvUploadReport.show({ what: 'publicar un reel', message: err.message, file: rf, stack: err.stack }); }

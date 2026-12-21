@@ -569,7 +569,7 @@ function clearCaptionDiv() {
   compCaption.value = '';
 }
 
-let compType = 'post', compFiles = [], compPublished = false;
+let compType = 'post', compFiles = [], compPublished = false, compClip = null;   // compClip: fragmento de música elegido (v85, ver 51-musica-puente.js)
 const COMP_VIS = { public: 'Público', followers: 'Seguidores', private: 'Solo yo' };
 let compVis = 'public';
 function setCompVis(v) {
@@ -594,7 +594,7 @@ function openComposer(type) {
   // Si había archivos sin publicar de una sesión anterior del composer, libera su memoria
   const composerAlreadyOpen = composer.classList.contains('open');
   if (!compPublished) revokeCompFiles();
-  compType = type; compFiles = []; compPublished = false;
+  compType = type; compFiles = []; compPublished = false; compClip = null; if (window.svComposerMusic) svComposerMusic.sync();
   setCompVis('public');
   const visRow = document.getElementById('composerVisRow'); if (visRow) visRow.style.display = type === 'post' ? '' : 'none';   // solo los pulsos eligen privacidad (reels e historias son públicos)
   clearCaptionDiv();
@@ -837,6 +837,7 @@ compPublish.onclick = () => {
        </div>`;
        insertPostAtTop(feedContainer, postHtml);
        initGridsAndPosts();
+       if (compClip) { const nel = feedContainer.querySelector('.post[data-post-id="' + newPostId + '"]'); if (nel) nel.dataset.clip = JSON.stringify(compClip); }   // v85
        bindCommentButtons(feedContainer);
        bindPostOptionsAndShare(feedContainer);
        updateFeedEmptyState();
@@ -847,6 +848,7 @@ compPublish.onclick = () => {
          const postData = hasFiles
            ? { id: newPostId, type: compFiles.length > 1 ? 'carousel' : (compFiles[0].kind === 'video' ? 'video' : 'image'), media: compFiles.map(f => ({ url: f.url, kind: f.kind })), caption, time: 'Justo ahora', visibility: compVis }
            : { id: newPostId, type: 'text', media: [], caption, time: 'Justo ahora', visibility: compVis };
+         if (compClip) postData.clip = compClip;   // v85
          profileUser.posts.unshift(postData);
        }
 
@@ -856,7 +858,7 @@ compPublish.onclick = () => {
            me = { username: myUsername, avatar: 'source/imgs/user-default.png', stories: [] };
            storyUsers.push(me);
        }
-       me.stories.unshift({ image: compFiles[0].url, kind: compFiles[0].kind, time: 'Ahora', seen: false });
+       me.stories.unshift({ image: compFiles[0].url, kind: compFiles[0].kind, time: 'Ahora', seen: false, clip: compClip || null });
        renderStoriesHeader();
     } else if(compType === 'reel') {
        const file = compFiles[0];
@@ -874,6 +876,7 @@ compPublish.onclick = () => {
        reelsScroll.insertAdjacentHTML('afterbegin', reelHtml);
        const newReelEl = reelsScroll.querySelector(`[data-reel-id="${newReelId}"]`);
        initReelInteractions(newReelEl);
+       if (compClip) newReelEl.dataset.clip = JSON.stringify(compClip);   // v85
        bindCommentButtons(newReelEl);
        bindReelShare(newReelEl);
        bindReelRepost(newReelEl, file, caption);

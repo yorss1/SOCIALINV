@@ -60,6 +60,7 @@
       if (top) insertPostAtTop(feed, html);
       else { const anchor = feed.querySelector('#feedSentinel, .home-empty-seg'); if (anchor) anchor.insertAdjacentHTML('beforebegin', html); else feed.insertAdjacentHTML('beforeend', html); }
       const el = feed.querySelector('.post[data-post-id="' + r.id + '"]');
+      if (el && r.clip) el.dataset.clip = JSON.stringify(r.clip);   // v85
       if (el) {
         const set = (sel, n) => { const s = el.querySelector(sel); if (s) { s.textContent = n; s.dataset.count = n; } };
         set('.like-count', r.likes_count || 0); set('.comment-count', r.comments_count || 0); set('.share-count', r.shares_count || 0);
@@ -85,6 +86,7 @@
       ensureUser(r.author);
       container.insertAdjacentHTML(atTop ? 'afterbegin' : 'beforeend', buildFullPostHTML(toLocal(r), r.author.username));
       const el = container.querySelector('.post[data-post-id="' + r.id + '"]');
+      if (el && r.clip) el.dataset.clip = JSON.stringify(r.clip);   // v85
       if (el) { const set = (sel, n) => { const s = el.querySelector(sel); if (s) { s.textContent = n; s.dataset.count = n; } }; set('.like-count', r.likes_count || 0); set('.comment-count', r.comments_count || 0); set('.share-count', r.shares_count || 0); }
     });
     initGridsAndPosts(); bindCommentButtons(container); bindPostOptionsAndShare(container);
@@ -128,7 +130,7 @@
         let b; try { b = await window.svBlobOf(m.url); } catch (e) { throw new Error('leer el archivo elegido (' + e.message + '). Vuelve a elegirlo y publica de nuevo'); }
         files.push(b instanceof File ? b : new File([b], 'media', { type: b.type }));   // si ya es un File se conserva (lleva su subida anticipada)
       }
-      const row = await B.createPost({ caption: p.caption || '', files, visibility: ['followers', 'private'].includes(p.visibility) ? p.visibility : 'public' });
+      const row = await B.createPost({ clip: p.clip || null, caption: p.caption || '', files, visibility: ['followers', 'private'].includes(p.visibility) ? p.visibility : 'public' });
       p.id = row.id;
       document.querySelectorAll('[data-post-id="' + oldId + '"]').forEach((el) => {
         el.dataset.postId = row.id;

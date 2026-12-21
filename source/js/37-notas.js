@@ -170,8 +170,9 @@
   const playBtnHtml = (cls) => '<button type="button" class="ns-play ' + (cls || '') + '" aria-label="Escuchar vista previa">' + SVG_PLAY + '</button>';
 
   /* ---------- Fila de notas ---------- */
+  const goodClip = (c) => !!c && !!window.SvMusic && window.SvMusic.clipOk(c);   // v85
   function bubbleHtml(n) {
-    const song = n && n.song, md = goodMedia(n);
+    const clip = n && goodClip(n.clip) ? n.clip : null, song = (n && n.song) || (clip ? { title: clip.t } : null), md = goodMedia(n);
     const txt = n && n.body ? esc(n.body) : (song ? esc(song.title) : '');
     return '<div class="nt-bubble' + (song ? ' has-song' : '') + (md ? ' has-media' + (txt ? '' : ' media-only') : '') + '">' +
       (md ? '<img class="nt-med" draggable="false" alt="" src="' + esc(mediaThumb(md)) + '">' : '') +
@@ -225,16 +226,16 @@
   const closeUi = () => { if (isOpen) closeTopNavView(); };
 
   /* ---------- Editor ---------- */
-  let draft = { body: '', song: null, media: null };
+  let draft = { body: '', song: null, media: null, clip: null };
   function openEditor() {
-    ensureSheet(); draft = { body: mine && mine.body || '', song: mine && mine.song ? Object.assign({}, mine.song) : null, media: goodMedia(mine) ? Object.assign({}, mine.media) : null };
+    ensureSheet(); draft = { body: mine && mine.body || '', song: mine && mine.song ? Object.assign({}, mine.song) : null, media: goodMedia(mine) ? Object.assign({}, mine.media) : null, clip: goodClip(mine && mine.clip) ? Object.assign({}, mine.clip) : null };
     sheet.innerHTML =
       '<div class="ns-handle"></div><h3>Tu nota</h3>' +
       '<div class="ns-preview" id="nsPreview"></div>' +
       '<div class="ns-field"><textarea id="nsText" rows="2" maxlength="' + MAX + '" placeholder="Comparte lo que piensas…"></textarea><span class="ns-count" id="nsCount"></span></div>' +
       '<div id="nsMediaBox"></div><div id="nsSongBox"></div>' +
       '<div class="ns-btnrow"><button type="button" class="ns-btn ghost" id="nsMediaBtn">' + SVG_STICKER + '<span>Sticker o GIF</span></button>' +
-      '<button type="button" class="ns-btn ghost" id="nsMusicBtn">' + SVG_NOTE + '<span>Añadir música</span></button></div>' +
+      '<button type="button" class="ns-btn ghost" id="nsMusicBtn">' + SVG_NOTE + '<span>Añadir música</span></button>' + (window.SvMusica ? '<button type="button" class="ns-btn ghost" id="nsMoreBtn">' + SVG_NOTE + '<span>Más fuentes</span></button>' : '') + '</div>' +
       '<div class="ns-music" id="nsPicker" hidden></div><div class="ns-music" id="nsMusic" hidden></div>' +
       '<p class="ns-hint">Tu nota la ven durante 24 h las personas que te siguen.</p>' +
       '<button type="button" class="ns-btn primary" id="nsShare">Compartir</button>' +
@@ -243,13 +244,14 @@
     const ta = sheet.querySelector('#nsText'); ta.value = draft.body;
     ta.addEventListener('input', () => { draft.body = ta.value.slice(0, MAX); paintDraft(); });
     sheet.querySelector('#nsMusicBtn').addEventListener('click', toggleMusic);
+    const more = sheet.querySelector('#nsMoreBtn'); if (more) more.addEventListener('click', () => { stopAudio(); window.SvMusica.pick({ ctx: 'note' }).then((c) => { if (!c) return; draft.song = null; draft.sync = null; draft.syncP = null; draft.syncInfo = null; draft.clip = c; sheet.querySelector('#nsMusic').hidden = true; paintDraft(); }); });   // v85: música de cualquier fuente
     sheet.querySelector('#nsMediaBtn').addEventListener('click', togglePicker);
     sheet.querySelector('#nsShare').addEventListener('click', publish);
     const del = sheet.querySelector('#nsDelete'); if (del) del.addEventListener('click', removeNote);
     paintDraft(); showSheet();
   }
   function paintDraft() {
-    sheet.querySelector('#nsPreview').innerHTML = (draft.body || draft.song) ? bubbleHtml(draft) : '<div class="nt-bubble empty"><span>Vista previa</span></div>';
+    sheet.querySelector('#nsPreview').innerHTML = (draft.body || draft.song || draft.clip) ? bubbleHtml(draft) : '<div class="nt-bubble empty"><span>Vista previa</span></div>';
     sheet.querySelector('#nsCount').textContent = draft.body.length + '/' + MAX;
     const mb = sheet.querySelector('#nsMediaBox');
     if (draft.media) {
@@ -263,7 +265,14 @@
       box.querySelector('.ns-x').addEventListener('click', () => { stopAudio(); draft.song = null; draft.sync = null; draft.syncP = null; draft.syncInfo = null; paintDraft(); });
       box.querySelector('.ns-verse').addEventListener('click', () => showLyrics());
       const sbx = document.createElement('div'); sbx.id = 'nsSyncBox'; box.appendChild(sbx); paintSyncBox();
-    } else box.innerHTML = '';
+    } else {
+      box.innerHTML = '';
+      if (draft.clip && window.SvMusica) {   // v85: fragmento de otra fuente
+        const w = document.createElement('div'); w.className = 'ns-clip'; w.appendChild(window.SvMusica.chip(draft.clip, { ctx: 'note', owner: w }));
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'ns-x'; x.setAttribute('aria-label', 'Quitar música'); x.textContent = '×';
+        x.addEventListener('click', () => { window.SvMusicPlayer && window.SvMusicPlayer.stop(w); draft.clip = null; paintDraft(); }); w.appendChild(x); box.appendChild(w);
+      }
+    }
   }
   function songCardHtml(s, editable) {
     const art = ART_OK.test(s.art || '') ? '<img src="' + esc(s.art) + '" alt="">' : '<div class="ns-art-ph">' + SVG_NOTE + '</div>';
@@ -300,7 +309,7 @@
       list.forEach((s) => {
         const it = document.createElement('div'); it.className = 'ns-res'; it.innerHTML = songCardHtml(s, false) + '<button type="button" class="ns-pick">Elegir</button>';
         const pb = it.querySelector('.ns-play'); if (pb) pb.addEventListener('click', () => togglePreview(pb, s));
-        it.querySelector('.ns-pick').addEventListener('click', () => { stopAudio(); draft.song = s; sheet.querySelector('#nsMusic').hidden = true; paintDraft(); startAutoSync(s); showLyrics(true); });
+        it.querySelector('.ns-pick').addEventListener('click', () => { stopAudio(); draft.song = s; draft.clip = null; sheet.querySelector('#nsMusic').hidden = true; paintDraft(); startAutoSync(s); showLyrics(true); });
         res.appendChild(it);
       });
     } catch (e) { if (e && e.name === 'AbortError') return; res.innerHTML = '<p class="ns-msg">No se pudo buscar música. Revisa tu conexión</p>'; }
@@ -440,13 +449,14 @@
   async function publish() {
     const body = draft.body.trim().slice(0, MAX); let song = draft.song || null;
     const media = draft.media && mediaOk(draft.media) ? cleanMedia(draft.media) : null;
-    if (!body && !song && !media) { toast('Escribe algo, añade una canción o un sticker'); return; }
+    const clip = goodClip(draft.clip) ? draft.clip : null;
+    if (!body && !song && !media && !clip) { toast('Escribe algo, añade una canción o un sticker'); return; }
     stopAudio(); audio.loop = false; const btn = sheet.querySelector('#nsShare'); btn.disabled = true;
     if (draft.syncP && draft.sync && draft.sync.state === 'run') { btn.textContent = 'Sincronizando la letra…'; await Promise.race([draft.syncP, new Promise((r) => setTimeout(r, 12000))]); btn.textContent = 'Compartir'; song = draft.song || null; }
     try {
       if (B && B.enabled) {
         /* Servidores sin migracion32.sql rechazan `off`; sin migracion36.sql rechazan `media`. En ambos casos se publica igual, sin esa parte, y se dice por qué. */
-        const send = (sg, md) => { const p = { body: body || null, song: sg }; if (md) p.media = md; else if (mine && mine.media) p.media = null; return B.setNote(p); };
+        const send = (sg, md) => { const p = { body: body || null, song: sg }; if (md) p.media = md; else if (mine && mine.media) p.media = null; if (clip) p.clip = clip; else if (mine && mine.clip) p.clip = null; return B.setNote(p); };
         let sg = song, md = media;
         for (let k = 0; ; k++) {
           try { await send(sg, md); break; }
@@ -462,7 +472,8 @@
           }
         }
       }
-      else writeLocal({ body: body || null, song, media, created_at: new Date().toISOString() });
+      else writeLocal({ body: body || null, song, media, clip, created_at: new Date().toISOString() });
+      if (clip && B && B.enabled && B.clipCol && !B.clipCol()) toast('Nota publicada SIN música: falta ejecutar migracion41.sql en Supabase');
       if (song && song.off !== undefined && song.id && B && B.enabled && B.songSyncVote && window.svAutoSync) {     // un ajuste manual es el mejor dato: se guarda junto a lo que calculó la app
         const auto = draft.syncInfo ? draft.syncInfo.auto : null, mv = parseFloat(song.off);
         if (auto === null || Math.abs(mv - auto) > 0.15) B.songSyncVote({ track_id: song.id, preview_key: window.svAutoSync.previewKey(song.preview), off: mv, method: 'manual', auto_off: auto }).catch(() => {});
@@ -494,7 +505,7 @@
       (sg && (sg.preview || sg.id) ? '<button type="button" class="nv-pp ns-play" aria-label="Pausar o reproducir"></button>' : '') +
       (md ? '<div class="nv-media ' + md.k + '"><img draggable="false" alt="" src="' + esc(md.u) + '"></div>' : '') +
       (n.body ? '<div class="nv-txt' + (art || md ? '' : ' big') + '">' + esc(n.body) + '</div>' : '') +
-      '<div class="nv-ly" aria-live="off"></div>' + (sg ? '<div class="nv-lyhint" hidden></div>' : '') +
+      '<div class="nv-ly" aria-live="off"></div>' + (sg ? '<div class="nv-lyhint" hidden></div>' : '') + (!sg && goodClip(n.clip) ? '<div class="nv-clip"></div>' : '') +
       '<img class="nv-av" draggable="false" src="' + esc(a.avatar_url || 'source/imgs/user-default.png') + '" alt="">' +
       (sg ? '<div class="nv-chip"><b>' + esc(sg.title) + '</b><small>' + esc(sg.artist) + '</small></div>' : '') +
       '</div></div>';
@@ -508,7 +519,7 @@
   const OP_AFTER = [1, .5, .3, .14, 0], OP_BEFORE = [1, .26, .08, 0], LY_GAP = 10;
   const curve = (arr, x) => { const i = Math.min(arr.length - 1, Math.floor(x)), f = x - i; return i >= arr.length - 1 ? arr[arr.length - 1] : arr[i] + (arr[i + 1] - arr[i]) * f; };
   /* UN solo rAF por visor: lyStop lo cancela SIEMPRE antes de empezar otra letra, al cambiar de nota y al cerrar el visor (y desconecta el ResizeObserver). */
-  function lyStop() { if (ly) { cancelAnimationFrame(ly.raf); if (ly.ro) { ly.ro.disconnect(); ly.ro = null; } ly = null; } }
+  function lyStop() { if (window.SvMusicPlayer) window.SvMusicPlayer.stop(); if (ly) { cancelAnimationFrame(ly.raf); if (ly.ro) { ly.ro.disconnect(); ly.ro = null; } ly = null; } }
   /* Medición de alturas (las líneas largas ocupan varias filas): al montar y cuando cambia el tamaño/orientación, NUNCA dentro del rAF. */
   function lyMeasure(L) {
     const Y = []; let acc = 0; L.els.forEach((el) => { Y.push(acc); acc += el.offsetHeight + LY_GAP; }); Y.push(acc);
@@ -684,6 +695,7 @@
       '<div class="nv-react" id="nvReact">' + REACTIONS.map((r) => '<button type="button" data-r="' + r + '" aria-label="Reaccionar ' + r + '">' + r + '</button>').join('') +
       '<button type="button" class="more" id="nvMore" aria-label="Escribir respuesta">+</button></div>' +
       '<div class="nv-reply"><input type="text" id="nvReply" maxlength="500" autocomplete="off"><button type="button" class="nv-heart" id="nvHeart" aria-label="Me gusta"></button></div>';
+    nv.querySelectorAll('.nv-slide').forEach((sl) => { const h = sl.querySelector('.nv-clip'), n = nvList[Number(sl.dataset.i)]; if (h && n && window.SvMusica) h.appendChild(window.SvMusica.chip(n.clip, { ctx: 'note', owner: h, lyricStyle: 'enfoque' })); });   // v85
     // Animación «punch»: el visor sale desde la nota que tocaste
     const o = originEl && originEl.getBoundingClientRect ? originEl.getBoundingClientRect() : null;
     nv.style.transformOrigin = o ? (o.left + o.width / 2) + 'px ' + (o.top + o.height / 2) + 'px' : '50% 60%';

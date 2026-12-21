@@ -8,5 +8,8 @@ window.SOCIALINV_CONFIG = {
   iceServers: [],  // OPCIONAL (v72): servidores TURN para llamadas en redes móviles estrictas, p. ej. [{ urls: 'turn:HOST:3478', username: '…', credential: '…' }]. Vacío = solo STUN público de Google. Ver docs/GUIA_LLAMADAS.md
   syncTools: '',   // OPCIONAL (v73): URL de tu Worker backend/cloudflare/sync-tools.js. Activa la sincronización automática por reconocimiento de voz y lectura del audio sin CORS. Ver docs/GUIA_SINCRONIZACION_AUTOMATICA.md
   giphyKey: '',   // OPCIONAL: clave gratuita de GIPHY (developers.giphy.com) para el buscador de GIF del chat. Vacío = sin buscador (los stickers propios siguen funcionando)
+  jamendoClientId: '',   // OPCIONAL (v85): client_id GRATUITO de developer.jamendo.com. Activa Jamendo (música Creative Commons) en el selector de música
+  musicProxy: '',   // OPCIONAL (v85): URL de tu Worker backend/cloudflare/music-proxy.js. Necesario para Audius y Deezer
+  musicDeezer: false,   // OPCIONAL (v85): true activa Deezer (apagado: lee antes sus condiciones de uso). Ver docs/GUIA_MUSICA_PROVEEDORES.md
   turnstileSiteKey: ''   // clave PÚBLICA de Cloudflare Turnstile (opcional; ver backend/README.md, paso 7)
 };

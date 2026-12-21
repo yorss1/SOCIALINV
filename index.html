@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="source/css/stickers.css">
     <link rel="stylesheet" href="source/css/arco-historias.css">
     <link rel="stylesheet" href="source/css/notas.css">
+    <link rel="stylesheet" href="source/css/musica.css">
     <link rel="stylesheet" href="source/css/chispas.css">
     <link rel="stylesheet" href="source/css/llamadas.css">
     <link rel="stylesheet" href="source/css/salas.css">
@@ -793,6 +794,11 @@
       </div>
     </div>
 
+    <div class="composer-music-row" id="composerMusicRow">
+      <button class="composer-location-btn" id="composerMusicBtn" type="button"><span id="composerMusicText">Música</span></button>
+      <div class="mu-slot" id="composerMusicSlot"></div>
+    </div>
+
     <div class="composer-toolbar" id="composerFormatBar">
       <div class="composer-format-bar">
         <button class="fmt-btn" id="fmtUnderline" title="Subrayar selección" data-act="exec" data-cmd="underline"><u>S</u></button>
@@ -870,6 +876,12 @@
 <script src="source/js/38-autosync.js"></script>
 <script src="source/js/39-llamadas.js"></script>
 <script src="source/js/40-chat-fx.js"></script>
+<script src="source/js/lib/musica-nucleo.js"></script>
+<script src="source/js/lib/musica-proveedores.js"></script>
+<script src="source/js/lib/musica-reproductor.js"></script>
+<script src="source/js/lib/musica-letras.js"></script>
+<script src="source/js/50-musica.js"></script>
+<script src="source/js/51-musica-puente.js"></script>
 <script src="source/js/37-notas.js"></script>
 <script src="source/js/41-cubo-historias.js"></script>
 <script src="source/js/42-chispas.js"></script>
