@@ -41,41 +41,50 @@
   /* ¿Se puede mostrar letra para este fragmento? Previsualizaciones: solo si ya se calculó el desfase (o). Pistas completas: desfase 0. */
   function eligible(clip) { return clip.pv ? isFinite(clip.o) : true; }
 
-  /* bind(box, clip, {style}) → { start(), stop() }   box = contenedor donde se dibuja; se vacía solo al parar. */
-  function bind(box, clip, o) {
-    o = o || {}; var style = o.style || 'karaoke', raf = 0, lines = null, wrap = null, els = [], active = -1, run = 0, myRun = 0;
-    function build() {
-      wrap = document.createElement('div'); wrap.className = 'mu-ly ' + style + (lite() ? ' calm' : ''); wrap.setAttribute('aria-live', 'off');
-      els = lines.map(function (l) {
-        var row = document.createElement('p'); row.className = 'mu-ly-l';
-        l.words.forEach(function (w, i) { var s = document.createElement('span'); s.className = 'mu-ly-w'; s.textContent = w.text + (i < l.words.length - 1 ? ' ' : ''); row.appendChild(s); });
-        wrap.appendChild(row); return row;
+  /* Animación: letra grande, relleno letra por letra y las demás líneas desenfocadas. mount(box, lines, reloj) → stop() */
+  function mount(box, lines, time) {
+    var calm = lite(), raf = 0, active = -2, wrap = document.createElement('div'), col = document.createElement('div');
+    wrap.className = 'mu-ly kar' + (calm ? ' calm' : ''); col.className = 'mu-ly-col'; wrap.appendChild(col);
+    var rows = lines.map(function (l) {
+      var row = document.createElement('p'); row.className = 'mu-ly-l'; row.letters = [];
+      var words = l.words && l.words.length ? l.words : estimateWords(l.x, l.t, l.t + 4);
+      words.forEach(function (w, i) {
+        var span = document.createElement('span'), chars = Array.from(w.text), d = (w.end - w.start) / chars.length; span.className = 'mu-ly-w';
+        chars.forEach(function (ch, k) { var c = document.createElement('i'); c.textContent = ch; span.appendChild(c); row.letters.push({ el: c, at: w.start + d * k, d: Math.max(0.05, d), p: -1 }); });
+        row.appendChild(span); if (i < words.length - 1) row.appendChild(document.createTextNode(' '));
       });
-      box.appendChild(wrap);
-    }
+      col.appendChild(row); return row;
+    });
+    box.appendChild(wrap);
     function frame() {
-      if (myRun !== run) return;
-      var t = P.time() + (isFinite(clip.o) ? clip.o : 0), idx = root.svLyrics.find(lines, t);
+      var t = time(), idx = -1; while (idx + 1 < lines.length && lines[idx + 1].t <= t) idx++;
       if (idx !== active) {
-        active = idx;
-        els.forEach(function (e, i) {
-          e.classList.toggle('on', i === idx); e.classList.toggle('past', i < idx); e.classList.toggle('next', idx >= 0 ? i === idx + 1 : i === 0);
-          e.hidden = !(i === idx || i === idx + 1 || (idx < 0 && i === 0));          // solo la línea activa y la siguiente
-        });
+        active = idx; var cur = Math.max(0, idx);
+        rows.forEach(function (r, i) { var dist = Math.abs(i - cur); r.classList.toggle('on', i === idx); r.style.filter = calm || !dist ? '' : 'blur(' + Math.min(5, dist * 1.6) + 'px)'; r.style.opacity = i === idx ? '1' : String(Math.max(0.12, 0.42 - dist * 0.08)); });
+        if (rows[cur]) col.style.transform = 'translateY(' + -rows[cur].offsetTop + 'px)';
       }
-      if (idx >= 0) { var ws = lines[idx].words, sp = els[idx].children; for (var k = 0; k < ws.length; k++) { var st = t >= ws[k].end ? 'done' : t >= ws[k].start ? 'now' : ''; if (sp[k].dataset.s !== st) { sp[k].dataset.s = st; sp[k].className = 'mu-ly-w' + (st ? ' ' + st : ''); } } }
+      if (idx >= 0) rows[idx].letters.forEach(function (c) {
+        var p = Math.round(Math.max(0, Math.min(1, (t - c.at) / c.d)) * 20) / 20; if (p === c.p) return; c.p = p;
+        c.el.style.opacity = String(0.4 + 0.6 * p);
+        if (!calm) { c.el.style.transform = 'translateY(' + (-0.06 * p) + 'em)'; c.el.style.textShadow = p > 0 && p < 1 ? '0 0 .35em currentColor' : ''; }
+      });
       raf = requestAnimationFrame(frame);
     }
+    raf = requestAnimationFrame(frame);
+    return function () { cancelAnimationFrame(raf); wrap.remove(); };
+  }
+  function bind(box, clip) {
+    var run = 0, off = null;
+    function stop() { run++; if (off) { off(); off = null; } }
     function start() {
-      var my = ++run; myRun = my; cancelAnimationFrame(raf);
+      stop(); var my = run;
       if (!eligible(clip) || !root.svLyrics) return Promise.resolve(false);
       return load(clip).then(function (all) {
         if (my !== run || !all) return false;
-        lines = windowLines(all, clip); if (!lines.length) return false;
-        if (wrap) wrap.remove(); active = -1; build(); raf = requestAnimationFrame(frame); return true;
+        var lines = windowLines(all, clip); if (!lines.length) return false;
+        off = mount(box, lines, function () { return P.time() + (isFinite(clip.o) ? clip.o : 0); }); return true;
       });
     }
-    function stop() { run++; cancelAnimationFrame(raf); if (wrap) { wrap.remove(); wrap = null; } els = []; active = -1; }
     return { start: start, stop: stop };
   }
 
@@ -88,6 +97,6 @@
     }).catch(function () { return { ok: false, reason: 'no se pudo analizar el audio' }; });
   }
 
-  root.SvMusicLyrics = { load: load, windowLines: windowLines, estimateWords: estimateWords, eligible: eligible, bind: bind, syncOffset: syncOffset };
+  root.SvMusicLyrics = { load: load, windowLines: windowLines, estimateWords: estimateWords, eligible: eligible, bind: bind, mount: mount, syncOffset: syncOffset };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SvMusicLyrics;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -60,7 +60,7 @@
     if (open) return Promise.resolve(null); open = true;
     return new Promise(function (resolve) {
       var owner = h('span'), sel = null, selStart = 0, selDur = M.CTX[ctx].defSec, tmr = 0, ctl = null, last = { results: [], status: {} };
-      var on = enabledSet(), isOn = function (id) { return on ? on.indexOf(id) >= 0 : true; };
+      var busy = false, isOn = function (id) { return id === 'itunes'; };
 
       var ov = h('div', { class: 'mu-overlay' }), sheet = h('div', { class: 'mu-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Elegir música' });
       var title = h('h3', { text: ctx === 'story' ? 'Música para tu historia' : ctx === 'note' ? 'Música para tu nota' : 'Elegir música' });
@@ -68,10 +68,10 @@
       var q = h('input', { type: 'search', class: 'mu-q', placeholder: 'Canción o artista', autocomplete: 'off', 'aria-label': 'Buscar canción o artista', maxlength: '100' });
       var chips = h('div', { class: 'mu-chips' }), why = h('details', { class: 'mu-why' }), list = h('div', { class: 'mu-list', 'aria-live': 'polite' }), cut = h('div', { class: 'mu-cut' });
       sheet.appendChild(h('div', { class: 'mu-handle' })); sheet.appendChild(h('div', { class: 'mu-head' }, [title, closeB]));
-      [q, chips, list, cut, why].forEach(function (n) { sheet.appendChild(n); });
+      [q, list].forEach(function (n) { sheet.appendChild(n); });
       ov.appendChild(sheet); document.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add('open'); });
 
-      var done = function (v) { clearTimeout(tmr); if (ctl) ctl.abort(); P.stop(owner); ov.classList.remove('open'); setTimeout(function () { ov.remove(); }, 220); open = false; resolve(v); };
+      var done = function (v) { sel = false; clearTimeout(tmr); if (ctl) ctl.abort(); P.stop(owner); ov.classList.remove('open'); setTimeout(function () { ov.remove(); }, 220); open = false; resolve(v); };
       closeB.addEventListener('click', function () { done(null); });
       ov.addEventListener('click', function (e) { if (e.target === ov) done(null); });
       document.addEventListener('keydown', function esc(e) { if (!open) return document.removeEventListener('keydown', esc); if (e.key === 'Escape') { document.removeEventListener('keydown', esc); done(null); } });
@@ -94,11 +94,10 @@
 
       function row(t) {
         var play = h('button', { type: 'button', class: 'mu-play sm', 'aria-label': 'Escuchar previsualización' }, [t.art ? h('img', { src: t.art, alt: '' }) : h('span', { class: 'mu-art-ph' }), h('i', { class: 'mu-ic' })]);
-        var meta = h('div', { class: 'mu-meta' }, [h('b', { text: t.title }), h('small', { text: t.artist + ' · ' + provName(t.provider) + (t.alts.length ? ' +' + t.alts.length : '') })]);
-        var use = h('button', { type: 'button', class: 'mu-pickb', text: 'Elegir' });
-        var r = h('div', { class: 'mu-row' + (sel && sel.key === t.key ? ' sel' : '') }, [play, meta, use]);
+        var meta = h('div', { class: 'mu-meta' }, [h('b', { text: t.title }), h('small', { text: t.artist })]);
+                var r = h('div', { class: 'mu-row' + (sel && sel.key === t.key ? ' sel' : '') }, [play, meta]);
         play.addEventListener('click', function () { var c = M.makeClip(t, 0, 12, 'picker'); P.toggle(c, { ctx: 'picker', owner: owner, onState: function (s, i) { play.classList.toggle('on', s === 'playing'); play.classList.toggle('load', s === 'loading'); if (s === 'error') toast(i || 'No se pudo reproducir'); } }); });
-        use.addEventListener('click', function () { P.stop(owner); choose(t); });
+        meta.addEventListener('click', function () { choose(t, r); });
         return r;
       }
 
@@ -110,52 +109,38 @@
           return;
         }
         res.filter(function (t) { return isOn(t.provider) || t.alts.some(function (a) { return isOn(a.provider); }); }).forEach(function (t) { list.appendChild(row(t)); });
-        var e = Object.keys(errors || {}).filter(isOn); if (e.length) list.appendChild(h('p', { class: 'mu-sub', text: 'Sin respuesta de: ' + e.map(provName).join(', ') }));
+        
       }
-      var SvDukeEmpty = function (usable) { return root.SvDuke ? root.SvDuke.empty({ pose: 'peek', compact: true, title: usable ? 'Sin resultados' : 'Ninguna fuente disponible', sub: usable ? 'Prueba con otro título o con el nombre del artista' : 'Activa otra fuente arriba o inténtalo en un rato' }) : ''; };
+      var SvDukeEmpty = function (usable) { return root.SvDuke ? root.SvDuke.empty({ pose: 'peek', compact: true, title: usable ? 'Sin resultados' : 'Ninguna fuente disponible', sub: usable ? 'Prueba con otro título o con el nombre del artista' : 'Inténtalo en un rato' }) : ''; };
 
       function run() {
         clearTimeout(tmr); if (ctl) ctl.abort(); var term = q.value.trim();
         if (term.length < 2) { last = { results: [], status: {} }; paintChips(null); paintList([], {}, {}); return; }
         tmr = setTimeout(function () {
           ctl = typeof AbortController === 'function' ? new AbortController() : null;
-          var only = M.providers().map(function (p) { return p.id; }).filter(isOn);
+          var only = ['itunes'];
           list.textContent = ''; list.appendChild(h('p', { class: 'mu-sub', text: 'Buscando…' }));
-          M.search(term, { cfg: cfg(), only: only, signal: ctl && ctl.signal, onPartial: function (r, st) { last = { results: r, status: st }; paintChips(st); if (r.length) paintList(r, st, {}, true); } }).then(function (r) {
+          M.search(term, { cfg: cfg(), only: only, signal: ctl && ctl.signal, onPartial: function (r, st) { last = { results: r, status: st }; paintChips(st); if (r.length && !busy) paintList(r, st, {}, true); } }).then(function (r) {
             if (ctl && ctl.signal.aborted) return; last = r; paintChips(r.status); paintList(r.results, r.status, r.errors, false);
           });
         }, 400);
       }
       q.addEventListener('input', run);
 
-      /* Paso 2: elegir el fragmento */
-      function choose(t) {
-        sel = t; cut.textContent = ''; var w = M.windowOf(t), opts = DUR[ctx].filter(function (d) { return d <= w.total; });
-        selDur = opts.indexOf(M.CTX[ctx].defSec) >= 0 ? M.CTX[ctx].defSec : opts[opts.length - 1]; selStart = 0;
-        var range = h('input', { type: 'range', class: 'mu-range', min: '0', max: String(Math.max(0, Math.floor(w.total - selDur))), step: '1', value: '0', 'aria-label': 'Inicio del fragmento' });
-        var lab = h('div', { class: 'mu-lab' }), durs = h('div', { class: 'mu-durs', role: 'group', 'aria-label': 'Duración' });
-        var hear = h('button', { type: 'button', class: 'mu-btn ghost', text: 'Escuchar fragmento' }), use = h('button', { type: 'button', class: 'mu-btn', text: 'Usar este fragmento' });
-        var fresh = function () { var c = M.clampClip(t, selStart, selDur, ctx); selStart = c.s; selDur = c.d; range.max = String(Math.max(0, Math.floor(w.total - selDur))); range.value = String(selStart); lab.textContent = mmss(selStart) + ' – ' + mmss(selStart + selDur) + ' · ' + Math.round(selDur) + ' s'; };
-        opts.forEach(function (d) { var b = h('button', { type: 'button', class: 'mu-dur' + (d === selDur ? ' sel' : ''), text: d + ' s', 'aria-pressed': d === selDur ? 'true' : 'false' }); b.addEventListener('click', function () { selDur = d; Array.prototype.forEach.call(durs.children, function (x) { var s = x === b; x.classList.toggle('sel', s); x.setAttribute('aria-pressed', s ? 'true' : 'false'); }); fresh(); if (P.isPlaying(owner)) playSel(); }); durs.appendChild(b); });
-        var playSel = function () { P.play(M.makeClip(t, selStart, selDur, ctx), { ctx: 'picker', owner: owner, onState: function (s, i) { hear.textContent = s === 'playing' ? 'Detener' : 'Escuchar fragmento'; if (s === 'error') toast(i || 'No se pudo reproducir'); } }); };
-        range.addEventListener('input', function () { selStart = Number(range.value); fresh(); });
-        range.addEventListener('change', playSel);
-        hear.addEventListener('click', function () { if (P.isPlaying(owner)) P.stop(owner); else playSel(); });
-        cut.appendChild(h('div', { class: 'mu-sel' }, [t.art ? h('img', { src: t.art, alt: '' }) : h('span', { class: 'mu-art-ph' }), h('div', { class: 'mu-meta' }, [h('b', { text: t.title }), h('small', { text: t.artist })])]));
-        if (t.audioKind === 'preview') cut.appendChild(h('p', { class: 'mu-sub', text: 'Esta fuente solo ofrece una previsualización de ' + Math.round(w.total) + ' s: eliges qué parte de ella suena.' }));
-        var lyr = h('p', { class: 'mu-sub', text: '' }), skip = h('button', { type: 'button', class: 'mu-skip', text: 'Omitir letra', hidden: 'hidden' }), off = null, pending = false, release = null;
-        if (root.SvMusicLyrics) {
-          var L = root.SvMusicLyrics, live = function () { return sel === t; };
-          lyr.textContent = 'Buscando letra…'; pending = true;
-          var pr = t.audioKind === 'preview' ? L.syncOffset(t) : L.load({ p: t.provider, i: t.pid, t: t.title, a: t.artist }).then(function (all) { return all ? { ok: true, off: 0 } : { ok: false, reason: 'sin letra sincronizada' }; });
-          pr.then(function (r) { pending = false; skip.hidden = true; if (!live()) return; if (r.ok) { off = r.off; lyr.textContent = '✓ Letra sincronizada: se verá solo la de tu fragmento'; } else lyr.textContent = r.reason === 'sin letra sincronizada' ? 'Esta canción no tiene letra sincronizada' : 'No pude sincronizar la letra: se publicará sin letra'; if (release) release(); });
-          skip.addEventListener('click', function () { off = null; pending = false; lyr.textContent = 'Sin letra'; if (release) release(); });
-          skip.hidden = false; cut.appendChild(lyr); cut.appendChild(skip);
-        }
-        var give = function () { var c = M.makeClip(t, selStart, selDur, ctx, off); if (!M.clipOk(c)) { toast('Esta canción no se puede adjuntar'); return; } done(c); };
-        [range, lab, durs, h('div', { class: 'mu-btns' }, [hear, use])].forEach(function (n) { cut.appendChild(n); });
-        use.addEventListener('click', function () { if (!pending) return give(); use.disabled = true; use.textContent = 'Sincronizando letra…'; new Promise(function (res) { release = res; setTimeout(res, 30000); }).then(function () { pending = false; give(); }); });
-        fresh(); cut.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      /* Tocar la canción la adjunta; la letra se sincroniza sola, sin avisos. */
+      function choose(t, r) {
+        if (busy) return; busy = true; P.stop(owner); r.classList.add('sel', 'wait');
+        var L = root.SvMusicLyrics, song = { p: t.provider, i: t.pid, t: t.title, a: t.artist };
+        var job = L ? L.syncOffset(t).then(function (res) {
+          return res.ok ? L.load(song).then(function (all) { return { off: res.off, all: all }; }) : null;
+        }).catch(function () { return null; }) : Promise.resolve(null);
+        Promise.race([job, new Promise(function (res) { setTimeout(res, 20000); })]).then(function (x) {
+          if (sel === false) return;
+          var d = M.clampClip(t, 0, M.CTX[ctx].maxSec, ctx).d, first = x && (x.all || []).filter(function (l) { return l.t >= x.off; })[0];
+          var c = M.makeClip(t, first ? first.t - x.off - 0.3 : 0, d, ctx, x ? x.off : null);
+          if (!M.clipOk(c)) { busy = false; r.classList.remove('wait'); toast('Esta canción no se puede adjuntar'); return; }
+          done(c);
+        });
       }
 
       paintChips(null); q.focus();

@@ -235,16 +235,14 @@
       '<div class="ns-field"><textarea id="nsText" rows="2" maxlength="' + MAX + '" placeholder="Comparte lo que piensas…"></textarea><span class="ns-count" id="nsCount"></span></div>' +
       '<div id="nsMediaBox"></div><div id="nsSongBox"></div>' +
       '<div class="ns-btnrow"><button type="button" class="ns-btn ghost" id="nsMediaBtn">' + SVG_STICKER + '<span>Sticker o GIF</span></button>' +
-      '<button type="button" class="ns-btn ghost" id="nsMusicBtn">' + SVG_NOTE + '<span>Añadir música</span></button>' + (window.SvMusica ? '<button type="button" class="ns-btn ghost" id="nsMoreBtn">' + SVG_NOTE + '<span>Más fuentes</span></button>' : '') + '</div>' +
+      '<button type="button" class="ns-btn ghost" id="nsMusicBtn">' + SVG_NOTE + '<span>Añadir música</span></button>' + '</div>' +
       '<div class="ns-music" id="nsPicker" hidden></div><div class="ns-music" id="nsMusic" hidden></div>' +
       '<p class="ns-hint">Tu nota la ven durante 24 h las personas que te siguen.</p>' +
       '<button type="button" class="ns-btn primary" id="nsShare">Compartir</button>' +
-      (mine ? '<button type="button" class="ns-btn danger" id="nsDelete">Eliminar nota</button>' : '') +
-      '<p class="ns-credit">Música: iTunes Search · Letras: LRCLIB</p>';
+      (mine ? '<button type="button" class="ns-btn danger" id="nsDelete">Eliminar nota</button>' : '');
     const ta = sheet.querySelector('#nsText'); ta.value = draft.body;
     ta.addEventListener('input', () => { draft.body = ta.value.slice(0, MAX); paintDraft(); });
     sheet.querySelector('#nsMusicBtn').addEventListener('click', toggleMusic);
-    const more = sheet.querySelector('#nsMoreBtn'); if (more) more.addEventListener('click', () => { stopAudio(); window.SvMusica.pick({ ctx: 'note' }).then((c) => { if (!c) return; draft.song = null; draft.sync = null; draft.syncP = null; draft.syncInfo = null; draft.clip = c; sheet.querySelector('#nsMusic').hidden = true; paintDraft(); }); });   // v85: música de cualquier fuente
     sheet.querySelector('#nsMediaBtn').addEventListener('click', togglePicker);
     sheet.querySelector('#nsShare').addEventListener('click', publish);
     const del = sheet.querySelector('#nsDelete'); if (del) del.addEventListener('click', removeNote);
@@ -263,8 +261,6 @@
       box.innerHTML = songCardHtml(draft.song, true);
       box.querySelector('.ns-play').addEventListener('click', (e) => togglePreview(e.currentTarget, draft.song));
       box.querySelector('.ns-x').addEventListener('click', () => { stopAudio(); draft.song = null; draft.sync = null; draft.syncP = null; draft.syncInfo = null; paintDraft(); });
-      box.querySelector('.ns-verse').addEventListener('click', () => showLyrics());
-      const sbx = document.createElement('div'); sbx.id = 'nsSyncBox'; box.appendChild(sbx); paintSyncBox();
     } else {
       box.innerHTML = '';
       if (draft.clip && window.SvMusica) {   // v85: fragmento de otra fuente
@@ -278,7 +274,7 @@
     const art = ART_OK.test(s.art || '') ? '<img src="' + esc(s.art) + '" alt="">' : '<div class="ns-art-ph">' + SVG_NOTE + '</div>';
     return '<div class="ns-song">' + art + '<div class="ns-song-t"><b>' + esc(s.title) + '</b><small>' + esc(s.artist) + '</small></div>' +
       ((s.preview || s.id) ? playBtnHtml() : '') +
-      (editable ? '<button type="button" class="ns-verse">Verso</button><button type="button" class="ns-x" aria-label="Quitar canción">×</button>' : '') + '</div>';
+      (editable ? '<button type="button" class="ns-x" aria-label="Quitar canción">×</button>' : '') + '</div>';
   }
 
   /* ---------- Buscador de música (iTunes) y letras (LRCLIB) ---------- */
@@ -307,9 +303,9 @@
       }));
       res.innerHTML = list.length ? '' : '<p class="ns-msg">Sin resultados</p>';
       list.forEach((s) => {
-        const it = document.createElement('div'); it.className = 'ns-res'; it.innerHTML = songCardHtml(s, false) + '<button type="button" class="ns-pick">Elegir</button>';
+        const it = document.createElement('div'); it.className = 'ns-res'; it.innerHTML = songCardHtml(s, false) ;
         const pb = it.querySelector('.ns-play'); if (pb) pb.addEventListener('click', () => togglePreview(pb, s));
-        it.querySelector('.ns-pick').addEventListener('click', () => { stopAudio(); draft.song = s; draft.clip = null; sheet.querySelector('#nsMusic').hidden = true; paintDraft(); startAutoSync(s); showLyrics(true); });
+        it.querySelector('.ns-song-t').addEventListener('click', () => { stopAudio(); draft.song = s; draft.clip = null; sheet.querySelector('#nsMusic').hidden = true; paintDraft(); startAutoSync(s); });
         res.appendChild(it);
       });
     } catch (e) { if (e && e.name === 'AbortError') return; res.innerHTML = '<p class="ns-msg">No se pudo buscar música. Revisa tu conexión</p>'; }
@@ -452,7 +448,7 @@
     const clip = goodClip(draft.clip) ? draft.clip : null;
     if (!body && !song && !media && !clip) { toast('Escribe algo, añade una canción o un sticker'); return; }
     stopAudio(); audio.loop = false; const btn = sheet.querySelector('#nsShare'); btn.disabled = true;
-    if (draft.syncP && draft.sync && draft.sync.state === 'run') { btn.textContent = 'Sincronizando la letra…'; await Promise.race([draft.syncP, new Promise((r) => setTimeout(r, 12000))]); btn.textContent = 'Compartir'; song = draft.song || null; }
+    if (draft.syncP && draft.sync && draft.sync.state === 'run') { btn.textContent = 'Compartiendo…'; await Promise.race([draft.syncP, new Promise((r) => setTimeout(r, 20000))]); btn.textContent = 'Compartir'; song = draft.song || null; }
     try {
       if (B && B.enabled) {
         /* Servidores sin migracion32.sql rechazan `off`; sin migracion36.sql rechazan `media`. En ambos casos se publica igual, sin esa parte, y se dice por qué. */
@@ -519,7 +515,8 @@
   const OP_AFTER = [1, .5, .3, .14, 0], OP_BEFORE = [1, .26, .08, 0], LY_GAP = 10;
   const curve = (arr, x) => { const i = Math.min(arr.length - 1, Math.floor(x)), f = x - i; return i >= arr.length - 1 ? arr[arr.length - 1] : arr[i] + (arr[i + 1] - arr[i]) * f; };
   /* UN solo rAF por visor: lyStop lo cancela SIEMPRE antes de empezar otra letra, al cambiar de nota y al cerrar el visor (y desconecta el ResizeObserver). */
-  function lyStop() { if (window.SvMusicPlayer) window.SvMusicPlayer.stop(); if (ly) { cancelAnimationFrame(ly.raf); if (ly.ro) { ly.ro.disconnect(); ly.ro = null; } ly = null; } }
+  let lyOff = null;
+  function lyStop() { if (lyOff) { lyOff(); lyOff = null; } if (window.SvMusicPlayer) window.SvMusicPlayer.stop(); if (ly) { cancelAnimationFrame(ly.raf); if (ly.ro) { ly.ro.disconnect(); ly.ro = null; } ly = null; } }
   /* Medición de alturas (las líneas largas ocupan varias filas): al montar y cuando cambia el tamaño/orientación, NUNCA dentro del rAF. */
   function lyMeasure(L) {
     const Y = []; let acc = 0; L.els.forEach((el) => { Y.push(acc); acc += el.offsetHeight + LY_GAP; }); Y.push(acc);
@@ -724,7 +721,7 @@
   const OFFC_KEY = 'socialinv_lyoff_v1';
   const offCache = { get(id) { try { const m = JSON.parse(localStorage.getItem(OFFC_KEY) || '{}'); return m[id] !== undefined ? m[id] : null; } catch (e) { return null; } },
     set(id, v) { try { const m = JSON.parse(localStorage.getItem(OFFC_KEY) || '{}'); m[id] = v; const k = Object.keys(m); if (k.length > 150) delete m[k[0]]; localStorage.setItem(OFFC_KEY, JSON.stringify(m)); } catch (e) { /* sin acceso */ } } };
-  function lyHint(card, text) { const h = card.querySelector('.nv-lyhint'); if (h) { h.textContent = text; h.hidden = !text; } }
+  function lyHint(card, text) { return; const h = card.querySelector('.nv-lyhint'); if (h) { h.textContent = text; h.hidden = !text; } }
   async function lyBegin(i, card, sg) {
     if (lyAbort) lyAbort.abort(); const ac = lyAbort = new AbortController();      // una nota nueva cancela las peticiones y el análisis de la anterior
     const alive = () => nvIdx === i && nv && nvOpen && !ac.signal.aborted;
@@ -734,12 +731,12 @@
     if (off === null) { off = normalizeOffset(offCache.get(key)); }
     if (off === null) {
       if (!sg.preview || !window.svAutoSync) { lyHint(card, 'Letra sin sincronizar'); return; }
-      lyHint(card, 'Sincronizando la letra…'); const r = await window.svAutoSync.pipeline(sg, L.synced, { B, asr: false, signal: ac.signal }); if (!alive()) return;
+      lyHint(card, 'Sincronizando la letra…'); const r = await window.svAutoSync.pipeline(sg, L.synced, { B, token: B && B.enabled && B.accessToken ? await B.accessToken().catch(() => null) : null, signal: ac.signal }); if (!alive()) return;
       const ro = r.ok ? normalizeOffset(r.off) : null;
       if (!r.ok || ro === null) { lyHint(card, r.reason === 'cors' ? 'Letra no disponible: el navegador no puede analizar el audio' : 'La letra de esta nota no está sincronizada'); return; }
       off = ro; offCache.set(key, off);
     }
-    lyHint(card, ''); lyStart(card, L.synced, off);
+    const host = card.querySelector('.nv-ly'); if (!host || !window.SvMusicLyrics) return; host.innerHTML = ''; card.classList.add('ly-on'); lyOff = window.SvMusicLyrics.mount(host, L.synced, () => audio.currentTime + off);
   }
   function nvActivate(i) {
     i = Math.max(0, Math.min(nvList.length - 1, i)); if (i === nvIdx || !nv) return; nvIdx = i;
