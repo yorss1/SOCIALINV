@@ -67,9 +67,32 @@ html[data-sv-mode="dark"] #chatWindow{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c
 /* Menú «+» */
 #mediaUploadSheet{border-radius:28px 28px 0 0!important}
 #mediaUploadSheet [id^="mus"]:not(#musCancel){font-weight:800;border-radius:18px}
-#musShareSong{padding:14px 20px;cursor:pointer}
+#musShareSong{cursor:pointer}
 #mediaUploadSheet #musCancel{background:var(--nu-ink,#000)!important;color:var(--nu-bg,#fff)!important;border-radius:30px;margin:10px auto;width:220px;text-align:center;font-weight:800}
 /* Nuevo chat */
 #messengerComposeBtn{position:fixed!important;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;width:auto!important;height:50px!important;padding:0 26px!important;border-radius:30px!important;display:flex!important;align-items:center;gap:8px;white-space:nowrap;background:var(--nu-ink,#000)!important;color:var(--nu-bg,#fff)!important}
 #messengerComposeBtn svg{color:var(--nu-bg,#fff);stroke:currentColor;width:20px;height:20px}
 .cn-new{font-weight:800;color:var(--nu-bg,#fff)}
+/* v1.3.1: barra igual que el encabezado, campo transparente, menú, avisos y grabación */
+#chatWindow .chat-input-wrap{margin:8px 12px 12px!important;padding:0!important}
+#chatWindow .chat-input-bar,#chatRecIndicator{box-sizing:border-box;min-height:56px!important;margin:0!important;padding:7px 8px!important;border-radius:28px!important;background:var(--cn-bg)!important;align-items:center!important}
+#chatWindow .chat-textarea,#chatWindow .chat-textarea-mirror{box-sizing:border-box!important;min-height:42px!important;margin:0!important;padding:11px 46px 11px 8px!important;line-height:20px!important;font-size:16px!important;border:0!important}
+#chatWindow .chat-textarea{background:transparent!important;box-shadow:none!important}
+#chatWindow .cn-infield{margin-left:-52px;margin-right:2px}
+#chatWindow .chat-to-bottom{left:auto!important;right:18px!important;transform:none;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;background:var(--cn-ink)!important;color:var(--cn-bg)!important}
+.cn-menu{--cn-bg:#fff;--cn-ink:#000;--cn-soft:#efefef;position:fixed!important;top:70px;z-index:100000}
+html[data-sv-mode="dark"] .cn-menu{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c1c}
+#chatWindow .chat-bubble-row .chat-bubble:is(.cn-event,.is-call){display:flex;align-items:center;gap:10px;padding:9px 16px 9px 9px!important;background:var(--cn-bg)!important;color:var(--cn-ink)!important;border:2px solid var(--cn-ink)!important;font-weight:800}
+.cn-event i{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--cn-ink);color:var(--cn-bg)}
+#chatRecIndicator.active{display:flex!important;gap:10px;height:56px;margin:8px 12px 12px!important;color:var(--cn-ink);position:relative;left:auto;right:auto;bottom:auto;width:auto}
+#chatRecIndicator .rec-cancel,#chatRecIndicator .rec-send-btn{width:42px;height:42px;flex:none;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--cn-ink)!important;color:var(--cn-bg)!important}
+#chatRecIndicator .rec-send-btn svg{stroke:currentColor;color:var(--cn-bg)}
+#chatRecIndicator .rec-dot{flex:none;background:#f00}
+#chatRecIndicator .rec-timer{flex:none;margin:0;color:var(--cn-ink)}
+.cn-wave{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;height:30px;overflow:hidden}
+.cn-wave i{width:3px;height:26px;flex:none;border-radius:2px;background:currentColor;animation:cn-wave .9s ease-in-out infinite}
+@keyframes cn-wave{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+#chatWindow .cwh-back svg{color:var(--cn-ink)!important;stroke:var(--cn-ink)!important}
+#chatWindow .chat-send-btn:not(.disabled) svg{opacity:1!important;color:var(--cn-bg)!important;stroke:var(--cn-bg)!important}
+#chatWindow .chat-send-btn svg,#chatWindow .chat-send-btn svg path{fill:var(--cn-bg)!important;stroke:var(--cn-bg)!important}
+#chatWindow .chat-search-bar{margin-left:12px;margin-right:12px;border:0!important;border-radius:28px;background:var(--cn-bg)!important;color:var(--cn-ink)}

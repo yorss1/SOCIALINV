@@ -18,7 +18,7 @@
   if (more) more.addEventListener('click', (ev) => {
     if (direct) return;
     ev.stopImmediatePropagation();
-    const old = win.querySelector('.cn-menu'); if (old) { old.remove(); return; }
+    const old = document.querySelector('.cn-menu'); if (old) { old.remove(); return; }
     const m = el('div', 'cn-menu');
     Array.from(more.parentElement.children).filter((b) => !keep.includes(b.id)).concat(more).forEach((b) => {
       const name = b === more ? 'Ajustes del chat' : b.id === 'chatSearchBtn' ? 'Buscar' : b.title || b.getAttribute('aria-label') || 'Grupo';
@@ -26,9 +26,13 @@
       o.onclick = (e) => { e.stopPropagation(); m.remove(); direct = true; b.click(); direct = false; };
       m.appendChild(o);
     });
-    win.appendChild(m);
+    document.body.appendChild(m);
+    const r = more.getBoundingClientRect(); m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px';
   }, true);
-  win.addEventListener('click', (e) => { const m = win.querySelector('.cn-menu'); if (m && !m.contains(e.target) && !(more && more.contains(e.target))) m.remove(); });
+  const closeMenu = () => { const m = document.querySelector('.cn-menu'); if (m) m.remove(); };
+  document.addEventListener('click', (e) => { if (!e.target.closest('.cn-menu') && !(more && more.contains(e.target))) closeMenu(); }, true);
+  window.addEventListener('popstate', closeMenu);
+  new MutationObserver(() => { if (!win.classList.contains('open')) closeMenu(); }).observe(win, { attributes: true, attributeFilter: ['class'] });
 
   /* Galería: varias fotos a la vez */
   const file = $('chatFileInput'), gallery = $('musPickGallery');
@@ -40,7 +44,7 @@
       if (files.length < 2) return;
       ev.stopImmediatePropagation();
       for (const f of files.slice(0, 10)) if (f.type.startsWith('image/')) {
-        try { sendMediaMsg('image', await compressImageSmart(f, 1600, 0.82)); } catch (e) { showAppToast('No se pudo enviar una foto'); }
+        try { await window.svSendImageFile(f); } catch (e) { showAppToast('No se pudo enviar una foto'); }
       }
       file.value = '';
     }, true);
@@ -49,16 +53,32 @@
   /* Música: envía el fragmento de 30 s como audio */
   const cancel = $('musCancel');
   if (cancel && window.SvMusica) {
-    const b = el('div', '', 'Música'); b.id = 'musShareSong'; b.className = ($('musPickGallery') || {}).className || '';
-    b.onclick = () => { closeTopNavView(); setTimeout(() => window.SvMusica.pick({ ctx: 'story' }).then((c) => { if (c && c.u) sendMediaMsg('audio', c.u, 30); }), 120); };
+    const b = el('div', 'mus-option'); b.id = 'musShareSong';
+    b.innerHTML = '<div class="mus-option-icon"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg></div><div><div class="mus-option-label">Música</div><div class="mus-option-sub">Fragmento de 30 s</div></div>';
+    b.onclick = () => { closeTopNavView(); setTimeout(() => window.SvMusica.pick({ ctx: 'story' }).then((c) => { if (c && c.u) window.sendMediaMsg('audio', c.u, 30); }), 120); };
     cancel.parentElement.insertBefore(b, cancel);
   }
 
   /* 2 o más fotos seguidas de la misma persona se ven en abanico; al tocar se despliegan */
   const opened = new Set();
+
+  /* Llamadas y avisos: tarjeta propia con icono SVG, sin emojis (el mensaje guardado no cambia) */
+  const ICON = { v: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>', c: '<path d="M5 4h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c-9 1-17-7-16-16z"/>', s: '<path d="M13 2L4 14h7l-1 8 10-13h-7z"/>' };
+  function events() {
+    list.querySelectorAll('.msg-text').forEach((t) => {
+      const text = t.textContent.trim(), call = text.match(/^(\u{1F4F9}|\u{1F4DE})\s*((?:Video)?[Ll]lamada.*)$/u), spark = /^Reaccionó a tu chispa/.test(text);
+      if (!call && !spark) return;
+      const bubble = t.closest('.chat-bubble'); if (!bubble || bubble.classList.contains('cn-event')) return;
+      bubble.classList.add('cn-event');
+      const icon = el('i'); icon.innerHTML = svg(ICON[spark ? 's' : call[1] === '\u{1F4F9}' ? 'v' : 'c']);
+      t.textContent = spark ? 'Reaccionó a tu chispa' : call[2];
+      t.before(icon);
+    });
+  }
   const obs = new MutationObserver(() => fan());
   function fan() {
     obs.disconnect();
+    events();
     let run = [];
     const flush = () => {
       if (run.length > 1 && !opened.has(run[0].dataset.i) && !run[0].previousElementSibling?.classList.contains('cn-fan')) {
@@ -80,8 +100,22 @@
     flush();
     obs.observe(list, { childList: true });
   }
-  list.addEventListener('scroll', () => { const m = win.querySelector('.cn-menu'); if (m) m.remove(); });
+  list.addEventListener('scroll', closeMenu);
   fan();
+
+  /* Grabación: ✕, punto, tiempo, onda y enviar */
+  const rx = $('chatRecCancel'), time = $('chatRecTimer');
+  if (rx && time) {
+    rx.innerHTML = svg('<path d="M6 6l12 12M18 6L6 18"/>'); rx.setAttribute('aria-label', 'Cancelar grabación');
+    rx.parentElement.prepend(rx);
+    const wave = el('div', 'cn-wave');
+    for (let n = 0; n < 22; n++) { const i = el('i'); i.style.animationDelay = -((n * 137) % 900) + 'ms'; wave.appendChild(i); }
+    time.after(wave);
+  }
+
+  /* La lista de conversaciones también sin emojis de llamada */
+  const clean = () => document.querySelectorAll('.cl-preview').forEach((p) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const v = n.nodeValue.replace(/(\u{1F4F9}|\u{1F4DE})\s*/gu, ''); if (v !== n.nodeValue) n.nodeValue = v; } });
+  new MutationObserver(clean).observe(document.body, { childList: true, subtree: true }); clean();
 
   const compose = $('messengerComposeBtn');
   if (compose && !compose.querySelector('.cn-new')) compose.appendChild(el('span', 'cn-new', 'Nuevo chat'));

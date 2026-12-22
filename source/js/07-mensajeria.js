@@ -995,6 +995,7 @@ function sendMediaMsg(kind,url,dur){if(!activeChatUsername)return;(conversations
 function svSendRich(extra){if(!activeChatUsername)return;(conversations[activeChatUsername]||(conversations[activeChatUsername]=[])).push(Object.assign({from:myUsername,time:nowTime(),fullTime:nowFull(),status:'sent'},extra));renderChatMessages();renderChatList();persistConversation(activeChatUsername);const box=document.getElementById('chatMessages');if(box)box.scrollTop=box.scrollHeight;}
 window.svSendRich=svSendRich;
 /* Imagen que llega pegada / desde el teclado (Gboard, SwiftKey…): misma ruta que elegirla de la galería */
+window.sendMediaMsg=sendMediaMsg;
 window.svSendImageFile=async function(f){try{sendMediaMsg('image',await compressImageSmart(f,1600,0.82));}catch(err){sendMediaMsg('image',URL.createObjectURL(f));}};
 const CHAT_VIDEO_MAX_S=120;
 /* ---- Live video (with camera access attempt) ---- */
