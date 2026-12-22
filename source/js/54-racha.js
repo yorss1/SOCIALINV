@@ -10,6 +10,28 @@
   const save = () => { try { localStorage.setItem('sv_chat_extra_v1', JSON.stringify(data)); } catch (e) { /* sin espacio */ } };
   const of = (u) => data[(typeof myUsername === 'string' ? myUsername : '') + '|' + u] || (data[(typeof myUsername === 'string' ? myUsername : '') + '|' + u] = { days: [] });
 
+  /* ---------- Base de datos (migracion43.sql). Sin backend o sin conexión se usa la copia del teléfono ---------- */
+  const B = window.SvBackend; let remote = {}, asked = 0;
+  async function sync(force) {
+    if (!B || !B.enabled || (!force && Date.now() - asked < 8000)) return;
+    asked = Date.now();
+    try {
+      const { data: rows, error } = await B.client.rpc('get_chat_state'); if (error || !rows) return;
+      remote = {}; const me = (await B.session()).user.id;
+      for (const x of rows) {
+        remote[x.username] = x; const r = of(x.username), empty = !x.nickname && !x.pinned && !x.text_size;
+        if (empty && !r.synced && (r.nick || r.pin || r.size)) push(x.username);   // sube una vez lo guardado antes
+        else { r.nick = x.nickname || ''; r.pin = x.pinned; r.size = x.text_size; }
+        r.synced = me;
+      }
+      save(); paint();
+    } catch (e) { /* se reintenta en el siguiente cambio */ }
+  }
+  async function push(u) {
+    const x = remote[u], r = of(u); if (!x) return;
+    try { const s = await B.session(); await B.client.from('chat_prefs').upsert({ user_id: s.user.id, conversation_id: x.conversation_id, nickname: r.nick || null, pinned: !!r.pin, text_size: r.size || '' }); } catch (e) { /* queda en el teléfono */ }
+  }
+
   /* ---------- Racha: días seguidos en los que escribieron las dos personas ---------- */
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const num = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
@@ -20,6 +42,7 @@
     return num(d);
   }
   function streak(u) {
+    if (remote[u]) return { n: remote[u].days, done: remote[u].done };
     const who = {}, rec = of(u), days = new Set(rec.days), today = num(new Date());
     (conversations[u] || []).forEach((m) => { const d = dayOf(m); if (d != null) who[d] = (who[d] || 0) | (m.from === myUsername ? 1 : 2); });
     Object.keys(who).forEach((d) => { if (who[d] === 3) days.add(+d); });
@@ -69,7 +92,7 @@
     items.filter((it) => of(it.dataset.u || '').pin).reverse().forEach((it) => { if (it.parentElement.firstElementChild !== it) it.parentElement.prepend(it); });
     watch.forEach((o) => o[0].observe(o[1], o[2]));
   }
-  let wait = 0; const later = () => { cancelAnimationFrame(wait); wait = requestAnimationFrame(paint); };
+  let wait = 0; const later = () => { cancelAnimationFrame(wait); wait = requestAnimationFrame(paint); sync(); setTimeout(() => sync(), 9000); };
   [[title, { childList: true, characterData: true, subtree: true }], [list, { childList: true }], [document.body, { childList: true, subtree: true }]].forEach((t) => {
     if (t[0] === document.body) { const host = document.querySelector('.chat-list-item'); t[0] = (host && host.parentElement) || $('chatList') || document.body; }
     const o = new MutationObserver(later); o.observe(t[0], t[1]); watch.push([o, t[0], t[1]]);
@@ -84,11 +107,11 @@
     if (!user) return; box.textContent = ''; const r = of(user); if ($('cspName')) $('cspName').textContent = r.nick || user;
     box.appendChild(card(user));
     const nick = el('input', 'rc-nick'); nick.value = r.nick || ''; nick.maxLength = 30; nick.placeholder = 'Apodo para ' + user; nick.setAttribute('aria-label', 'Apodo');
-    nick.onchange = () => { r.nick = nick.value.trim(); save(); title.textContent = r.nick || user; paint(); options(); };
+    nick.onchange = () => { r.nick = nick.value.trim(); save(); push(user); title.textContent = r.nick || user; paint(); options(); };
     box.appendChild(nick);
-    row(r.pin ? 'Quitar de fijados' : 'Fijar chat', 'Se queda arriba en tu lista', () => { r.pin = !r.pin; save(); paint(); options(); if (!r.pin && window.svRenderChatList) window.svRenderChatList(); });
+    row(r.pin ? 'Quitar de fijados' : 'Fijar chat', 'Se queda arriba en tu lista', () => { r.pin = !r.pin; save(); push(user); paint(); options(); if (!r.pin && window.svRenderChatList) window.svRenderChatList(); });
     const sizes = ['', 'grande', 'chica'], names = { '': 'Normal', grande: 'Grande', chica: 'Pequeña' };
-    row('Tamaño de letra', names[r.size || ''], () => { r.size = sizes[(sizes.indexOf(r.size || '') + 1) % 3]; save(); paint(); options(); });
+    row('Tamaño de letra', names[r.size || ''], () => { r.size = sizes[(sizes.indexOf(r.size || '') + 1) % 3]; save(); push(user); paint(); options(); });
     const media = (conversations[user] || []).filter((m) => m.kind === 'image' && m.url && !m.deleted);
     row('Fotos compartidas', media.length + (media.length === 1 ? ' foto' : ' fotos'), () => {
       const old = box.querySelector('.rc-media'); if (old) { old.remove(); return; }
@@ -97,5 +120,6 @@
     });
   }
   new MutationObserver(() => { if (panel.classList.contains('open') && !box.contains(document.activeElement)) options(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
-  paint();
+  paint(); sync(true);
+  if (B && B.onAuth) B.onAuth(() => { remote = {}; sync(true); });
 })();

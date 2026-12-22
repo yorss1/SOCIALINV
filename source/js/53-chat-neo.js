@@ -114,7 +114,7 @@
   }
 
   /* La lista de conversaciones también sin emojis de llamada */
-  const clean = () => document.querySelectorAll('.cl-preview').forEach((p) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const v = n.nodeValue.replace(/(\u{1F4F9}|\u{1F4DE})\s*/gu, ''); if (v !== n.nodeValue) n.nodeValue = v; } });
+  const clean = () => document.querySelectorAll('.cl-preview').forEach((p) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const v = n.nodeValue.replace(/(\u{1F4F9}|\u{1F4DE})\s*/gu, '').replace(/sv-evento:[0-9a-f-]*…?/g, 'Evento'); if (v !== n.nodeValue) n.nodeValue = v; } });
   new MutationObserver(clean).observe(document.body, { childList: true, subtree: true }); clean();
 
   /* Deslizar para responder: el icono crece con el dedo y se llena al llegar al punto */

@@ -40,7 +40,7 @@
       else rows = (await B.myEventRsvps()).filter((r) => r.event && new Date(r.event.starts_at) > new Date(Date.now() - 3 * 3600 * 1000)).map((r) => Object.assign({}, r.event, { _rsvp: r.status })).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
       rows.forEach((e) => { cache[e.id] = e; });
       list.innerHTML = rows.length ? rows.map((e) =>
-        '<button class="cm-item" type="button" data-id="' + e.id + '">' + day(e.starts_at) + '<span class="cm-info"><b>' + esc(e.title) + '</b><small>' + esc(fmt(e.starts_at)) + (e.location ? ' · ' + esc(e.location) : '') + '</small></span><span class="cm-badge">' + e.going_count + ' van</span></button>').join('')
+        '<button class="cm-item" type="button" data-id="' + e.id + '"><img class="ev-cover" alt="" src="' + esc(e.cover_url || 'source/imgs/hs-collage.webp') + '">' + day(e.starts_at) + '<span class="cm-info"><b>' + esc(e.title) + '</b><small>' + esc(fmt(e.starts_at)) + (e.location ? ' · ' + esc(e.location) : '') + '</small></span><span class="cm-badge">' + e.going_count + ' van</span></button>').join('')
         : SvDuke.empty({ pose: 'curious', compact: true, title: next ? 'No hay eventos próximos' : 'Aún no has marcado ningún evento', sub: next ? 'Crea el primero' : 'Los que marques aparecerán aquí' });
       list.querySelectorAll('.cm-item').forEach((b) => { b.onclick = () => detail(b.dataset.id, tab); });
     } catch (err) { list.innerHTML = '<p class="cm-empty">' + esc(err.message) + '</p>'; }
@@ -72,10 +72,10 @@
     const mine = e.creator_id === myId;
     const paint = () => {
       shell(e.title,
-        '<div class="cm-head">' + day(e.starts_at) + '<h2>' + esc(e.title) + '</h2><p class="cm-meta">' + esc(fmt(e.starts_at)) + (e.location ? ' · ' + esc(e.location) : '') + '</p>' +
+        '<div class="cm-head ev-head"><img class="ev-cover" alt="" src="' + esc(e.cover_url || 'source/imgs/hs-collage.webp') + '">' + day(e.starts_at) + '<h2>' + esc(e.title) + '</h2><p class="cm-meta">' + esc(fmt(e.starts_at)) + (e.location ? ' · ' + esc(e.location) : '') + '</p>' +
         '<p class="cm-meta">Organiza ' + esc((e.creator && (e.creator.display_name || e.creator.username)) || '') + ' · ' + e.going_count + ' van · ' + e.interested_count + ' interesados</p>' +
         (e.description ? '<p class="cm-desc">' + esc(e.description) + '</p>' : '') +
-        '<div class="ev-rsvp"><button class="ev-btn' + (rsvp === 'going' ? ' on' : '') + '" data-s="going">Asistiré</button><button class="ev-btn' + (rsvp === 'interested' ? ' on' : '') + '" data-s="interested">Me interesa</button></div>' +
+        '<div class="ev-rsvp"><button class="ev-btn' + (rsvp === 'going' ? ' on' : '') + '" data-s="going">Voy</button><button class="ev-btn' + (rsvp === 'interested' ? ' on' : '') + '" data-s="interested">Me interesa</button></div>' +
         (mine ? '<button class="cm-mini cm-mini-o ev-del" type="button">Eliminar evento</button>' : '') + '</div>', () => home(tab || 'next'));
       root.querySelectorAll('.ev-btn').forEach((b) => { b.onclick = async () => {
         const target = rsvp === b.dataset.s ? null : b.dataset.s;

@@ -29,16 +29,16 @@
 
   const item = (c, extra) =>
     '<button class="cm-item" type="button" data-id="' + c.id + '"><span class="cm-av">' + esc(c.name.slice(0, 1).toUpperCase()) + '</span>' +
-    '<span class="cm-info"><b>' + esc(c.name) + '</b><small>' + c.members_count + (c.members_count === 1 ? ' miembro' : ' miembros') + ' · ' + (c.is_private ? 'Privada' : 'Pública') + '</small></span>' + (extra || '') + '</button>';
+    '<span class="cm-info"><b>' + esc(c.name) + '</b><small>' + c.members_count + (c.members_count === 1 ? ' miembro' : ' miembros') + ' · ' + (c.is_private ? 'Privado' : 'Público') + '</small></span>' + (extra || '') + '</button>';
 
   /* ---------- Inicio: mis comunidades / descubrir ---------- */
   const cache = {};
   async function home(tab) {
     const mine = tab === 'mine';
-    shell('Comunidades',
-      '<div class="cm-tabs"><button class="cm-tab' + (mine ? ' on' : '') + '" data-t="mine">Mis comunidades</button><button class="cm-tab' + (mine ? '' : ' on') + '" data-t="all">Descubrir</button></div>' +
-      (mine ? '' : '<input class="cm-search" id="cmSearch" placeholder="Buscar comunidades" autocomplete="off">') +
-      '<div id="cmList" class="cm-list"><p class="cm-empty">Cargando…</p></div><button class="cm-fab" type="button" id="cmCreate">Crear comunidad</button>');
+    shell('Grupos',
+      '<div class="cm-tabs"><button class="cm-tab' + (mine ? ' on' : '') + '" data-t="mine">Mis grupos</button><button class="cm-tab' + (mine ? '' : ' on') + '" data-t="all">Descubrir</button></div>' +
+      (mine ? '' : '<input class="cm-search" id="cmSearch" placeholder="Buscar grupos" autocomplete="off">') +
+      '<div id="cmList" class="cm-list"><p class="cm-empty">Cargando…</p></div><button class="cm-fab" type="button" id="cmCreate">Crear grupo</button>');
     root.querySelectorAll('.cm-tab').forEach((b) => { b.onclick = () => home(b.dataset.t); });
     root.querySelector('#cmCreate').onclick = createForm;
     const list = root.querySelector('#cmList');
@@ -48,7 +48,7 @@
       list.querySelectorAll('.cm-item').forEach((b) => { b.onclick = () => detail(b.dataset.id); });
     };
     try {
-      if (mine) paint((await B.myCommunities()).filter((r) => r.community).map((r) => Object.assign({ _pending: r.status === 'pending', _role: r.role }, r.community)), 'Todavía no estás en ninguna comunidad. Descubre una o crea la tuya.');
+      if (mine) paint((await B.myCommunities()).filter((r) => r.community).map((r) => Object.assign({ _pending: r.status === 'pending', _role: r.role }, r.community)), 'Todavía no estás en ningún grupo. Descubre uno o crea el tuyo.');
       else {
         const run = async (q) => paint(await B.discoverCommunities(q), 'No encontramos comunidades.');
         await run('');
@@ -63,7 +63,7 @@
       '<form class="auth-form cm-form" novalidate><label class="auth-field"><span>Nombre</span><input id="cmName" maxlength="60" required></label>' +
       '<label class="auth-field"><span>Descripción</span><input id="cmDesc" maxlength="500"></label>' +
       '<label class="auth-check"><input id="cmPriv" type="checkbox"><span>Privada: solo los miembros la ven y unirse requiere aprobación</span></label>' +
-      '<p class="auth-msg" role="alert"></p><button class="auth-primary" type="submit">Crear comunidad</button></form>', () => home('mine'));
+      '<p class="auth-msg" role="alert"></p><button class="auth-primary" type="submit">Crear grupo</button></form>', () => home('mine'));
     const f = root.querySelector('form'), msg = root.querySelector('.auth-msg');
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -86,12 +86,12 @@
       : pending ? '<button class="auth-primary cm-act" disabled>Solicitud enviada</button>'
       : '<button class="auth-primary cm-act" data-a="join">' + (c.is_private ? 'Solicitar unirme' : 'Unirme') + '</button>';
     shell(c.name,
-      '<div class="cm-head"><span class="cm-av cm-av-lg">' + esc(c.name.slice(0, 1).toUpperCase()) + '</span><h2>' + esc(c.name) + '</h2>' +
-      '<p class="cm-meta">' + c.members_count + (c.members_count === 1 ? ' miembro' : ' miembros') + ' · ' + (c.is_private ? 'Privada' : 'Pública') + '</p>' +
+      '<div class="cm-head gr-head"><img class="ev-cover" alt="" src="' + esc(c.avatar_url || 'source/imgs/hs-plantillas.webp') + '"><span class="cm-av cm-av-lg">' + esc(c.name.slice(0, 1).toUpperCase()) + '</span><h2>' + esc(c.name) + '</h2>' +
+      '<p class="cm-meta">' + c.members_count + (c.members_count === 1 ? ' miembro' : ' miembros') + ' · ' + (c.is_private ? 'Privado' : 'Público') + '</p>' +
       (c.description ? '<p class="cm-desc">' + esc(c.description) + '</p>' : '') + action + '</div>' +
       (admin && c.is_private ? '<div id="cmPending"></div>' : '') +
-      (active ? '<div class="cm-composer"><textarea id="cmText" maxlength="2200" placeholder="Escribe algo para la comunidad"></textarea><div class="cm-comp-row"><label class="cm-photo" aria-label="Añadir foto">' + IMG + '<input id="cmFile" type="file" accept="image/*" hidden></label><span id="cmFileName"></span><button class="auth-primary cm-pub" id="cmPub" type="button">Publicar</button></div></div>' : '') +
-      (active || !c.is_private ? '<div id="cmPosts" class="cm-posts"></div>' : '<p class="cm-empty">Esta comunidad es privada. Pide unirte para ver sus publicaciones.</p>'),
+      (active ? '<div class="cm-composer"><textarea id="cmText" maxlength="2200" placeholder="Escribe algo para el grupo"></textarea><div class="cm-comp-row"><label class="cm-photo" aria-label="Añadir foto">' + IMG + '<input id="cmFile" type="file" accept="image/*" hidden></label><span id="cmFileName"></span><button class="auth-primary cm-pub" id="cmPub" type="button">Publicar</button></div></div>' : '') +
+      (active || !c.is_private ? '<div id="cmPosts" class="cm-posts"></div>' : '<p class="cm-empty">Este grupo es privado. Pide unirte para ver sus publicaciones.</p>'),
       () => home('mine'));
     const act = root.querySelector('.cm-act[data-a]');
     if (act) act.onclick = async () => {
@@ -153,7 +153,7 @@
     if (!dv || document.getElementById('dvCommunities')) return;
     const b = document.createElement('button');
     b.id = 'dvCommunities'; b.type = 'button'; b.className = 'cm-entry';
-    b.innerHTML = '<span><b>Comunidades</b><small>Únete a grupos o crea el tuyo</small></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+    b.innerHTML = '<span><b>Grupos</b><small>Únete a grupos o crea el tuyo</small></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
     b.onclick = open;
     dv.insertBefore(b, dv.querySelector('.dv-sec') || null);
   }
