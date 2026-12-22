@@ -18,18 +18,18 @@
   if (more) more.addEventListener('click', (ev) => {
     if (direct) return;
     ev.stopImmediatePropagation();
-    const old = document.querySelector('.cn-menu'); if (old) { old.remove(); return; }
+    if (document.querySelector('.cn-menu:not(.out)')) { closeMenu(); return; }
     const m = el('div', 'cn-menu');
     Array.from(more.parentElement.children).filter((b) => !keep.includes(b.id)).concat(more).forEach((b) => {
       const name = b === more ? 'Ajustes del chat' : b.id === 'chatSearchBtn' ? 'Buscar' : b.title || b.getAttribute('aria-label') || 'Grupo';
       const o = el('button', '', name); o.type = 'button';
-      o.onclick = (e) => { e.stopPropagation(); m.remove(); direct = true; b.click(); direct = false; };
+      o.onclick = (e) => { e.stopPropagation(); closeMenu(); direct = true; b.click(); direct = false; };
       m.appendChild(o);
     });
     document.body.appendChild(m);
     const r = more.getBoundingClientRect(); m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px';
   }, true);
-  const closeMenu = () => { const m = document.querySelector('.cn-menu'); if (m) m.remove(); };
+  const closeMenu = () => { document.querySelectorAll('.cn-menu:not(.out)').forEach((m) => { m.classList.add('out'); setTimeout(() => m.remove(), 160); }); };
   document.addEventListener('click', (e) => { if (!e.target.closest('.cn-menu') && !(more && more.contains(e.target))) closeMenu(); }, true);
   window.addEventListener('popstate', closeMenu);
   new MutationObserver(() => { if (!win.classList.contains('open')) closeMenu(); }).observe(win, { attributes: true, attributeFilter: ['class'] });
@@ -87,7 +87,7 @@
         rows.slice(0, 3).forEach((r) => { const src = r.querySelector('.chat-media-img'), i = el('img'); i.src = src.getAttribute('src') || src.dataset.src; i.alt = ''; box.appendChild(i); });
         box.appendChild(el('span', '', rows.length + ' fotos'));
         rows[0].before(box); rows.forEach((r) => r.classList.add('cn-hidden'));
-        box.onclick = () => { opened.add(rows[0].dataset.i); rows.forEach((r) => r.classList.remove('cn-hidden')); box.remove(); };
+        box.onclick = () => { opened.add(rows[0].dataset.i); box.classList.add('out'); setTimeout(() => { rows.forEach((r, k) => { r.style.animationDelay = k * 60 + 'ms'; r.classList.remove('cn-hidden'); r.classList.add('cn-pop'); }); box.remove(); }, 170); };
       }
       run = [];
     };
@@ -116,6 +116,32 @@
   /* La lista de conversaciones también sin emojis de llamada */
   const clean = () => document.querySelectorAll('.cl-preview').forEach((p) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const v = n.nodeValue.replace(/(\u{1F4F9}|\u{1F4DE})\s*/gu, ''); if (v !== n.nodeValue) n.nodeValue = v; } });
   new MutationObserver(clean).observe(document.body, { childList: true, subtree: true }); clean();
+
+  /* Deslizar para responder: el icono crece con el dedo y se llena al llegar al punto */
+  let held = null;
+  list.addEventListener('touchstart', (e) => { held = e.target.closest('.chat-bubble-row'); }, { passive: true });
+  list.addEventListener('contextmenu', (e) => { held = e.target.closest('.chat-bubble-row'); });
+  list.addEventListener('mousedown', (e) => { held = e.target.closest('.chat-bubble-row'); });
+  list.addEventListener('touchmove', () => {
+    if (!held) return;
+    const m = /translateX\(([\d.]+)px\)/.exec(held.style.transform), icon = held.querySelector('.row-reply-icon');
+    if (!m || !icon) return;
+    const p = Math.min(1, m[1] / 46);
+    held.classList.add('cn-swiping'); icon.style.opacity = p; icon.style.transform = 'translateY(-50%) scale(' + (0.4 + 0.6 * p) + ') rotate(' + (1 - p) * 60 + 'deg)';
+  }, { passive: true });
+  const release = () => { if (!held) return; const icon = held.querySelector('.row-reply-icon'), row = held; if (icon) { icon.style.opacity = ''; icon.style.transform = ''; } setTimeout(() => row.classList.remove('cn-swiping'), 260); };
+  list.addEventListener('touchend', release); list.addEventListener('touchcancel', release);
+
+  /* Borrar: el mensaje se encoge antes de desaparecer */
+  let passing = false;
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[id^="bctxDelete"], #bctxUnsend');
+    if (!b || passing || !held || !held.isConnected) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const row = held;
+    const a = row.animate([{ height: row.offsetHeight + 'px', opacity: 1, transform: 'scale(1)' }, { height: '0px', opacity: 0, transform: 'scale(.7)', marginTop: 0, marginBottom: 0 }], { duration: 240, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    a.onfinish = () => { passing = true; b.click(); passing = false; if (row.isConnected) a.cancel(); };
+  }, true);
 
   const compose = $('messengerComposeBtn');
   if (compose && !compose.querySelector('.cn-new')) compose.appendChild(el('span', 'cn-new', 'Nuevo chat'));

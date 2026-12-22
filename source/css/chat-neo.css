@@ -96,3 +96,25 @@ html[data-sv-mode="dark"] .cn-menu{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c1c}
 #chatWindow .chat-send-btn:not(.disabled) svg{opacity:1!important;color:var(--cn-bg)!important;stroke:var(--cn-bg)!important}
 #chatWindow .chat-send-btn svg,#chatWindow .chat-send-btn svg path{fill:var(--cn-bg)!important;stroke:var(--cn-bg)!important}
 #chatWindow .chat-search-bar{margin-left:12px;margin-right:12px;border:0!important;border-radius:28px;background:var(--cn-bg)!important;color:var(--cn-ink)}
+
+/* v1.4.0: movimiento */
+@keyframes cn-pop{from{opacity:0;transform:translateY(10px) scale(.9)}}
+@keyframes cn-up{from{opacity:0;transform:translateY(100%)}}
+@keyframes cn-menu{from{opacity:0;transform:translateY(-8px) scale(.85)}}
+@keyframes cn-btn{from{transform:scale(.4) rotate(-45deg);opacity:0}}
+@keyframes cn-l{from{left:68px;transform:none}}
+@keyframes cn-r{from{right:68px;transform:none}}
+.cn-menu{transform-origin:top right;animation:cn-menu .26s cubic-bezier(.2,1.3,.4,1);transition:opacity .15s,transform .15s}
+.cn-menu.out{opacity:0;transform:scale(.9);pointer-events:none}
+.cn-fan{animation:cn-pop .3s cubic-bezier(.2,1.3,.4,1);transition:opacity .16s,transform .16s}
+.cn-fan img:nth-of-type(1){animation:cn-l .45s cubic-bezier(.2,1.3,.4,1)}
+.cn-fan img:nth-of-type(2){animation:cn-r .45s cubic-bezier(.2,1.3,.4,1)}
+.cn-fan.out{opacity:0;transform:scale(1.12)}
+.cn-pop{animation:cn-pop .32s cubic-bezier(.2,1.3,.4,1) backwards}
+#chatWindow .chat-bubble-row.cn-swiping{animation:none!important}
+#chatWindow .chat-reply-preview.show{animation:cn-pop .28s cubic-bezier(.2,1.3,.4,1)}
+#chatWindow .record-btn,#chatWindow .chat-send-btn:not(.disabled){animation:cn-btn .24s cubic-bezier(.2,1.4,.4,1)}
+#chatRecIndicator.active{animation:cn-up .28s cubic-bezier(.2,1.2,.4,1)}
+#chatWindow :is(.cib-btn,.chat-send-btn,.cwh-action-btn,.cwh-back,.rec-cancel,.rec-send-btn),.cn-menu button,.cn-fan{transition:transform .12s,opacity .16s}
+#chatWindow :is(.cib-btn,.chat-send-btn,.cwh-action-btn,.cwh-back,.rec-cancel,.rec-send-btn):active,.cn-menu button:active{transform:scale(.86)}
+@media (prefers-reduced-motion:reduce){.cn-menu,.cn-fan,.cn-fan img,.cn-pop,#chatWindow .chat-reply-preview.show,#chatWindow .record-btn,#chatWindow .chat-send-btn,#chatRecIndicator.active{animation:none!important}}
