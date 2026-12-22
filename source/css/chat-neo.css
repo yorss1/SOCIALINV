@@ -1,0 +1,35 @@
+/* SOCIALINV v1.2.0 · Rediseño del chat. Las pastillas no se tocan. Los fondos personalizados conservan sus colores. */
+#chatWindow{--cn-bg:#fff;--cn-ink:#000;--cn-soft:#efefef}
+html[data-sv-mode="dark"] #chatWindow{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c1c}
+#chatWindow.bg-default{background:var(--cn-bg)!important}
+#chatWindow.bg-default .chat-window-header,#chatWindow.bg-default .chat-input-wrap,#chatWindow.bg-default .chat-input-bar{background:var(--cn-bg)!important;color:var(--cn-ink);border:0!important}
+#chatWindow .cw-username{font-weight:800;font-size:18px}
+#chatWindow .cwh-action-btn{width:36px;height:36px;border-radius:50%!important;background:var(--cn-ink)!important;color:var(--cn-bg)!important;display:grid;place-items:center}
+#chatWindow .cwh-action-btn svg{width:18px;height:18px;color:var(--cn-bg);stroke:currentColor}
+#chatWindow .chat-bubble{border-radius:20px!important;font-weight:500;border:0!important;box-shadow:none!important}
+#chatWindow .chat-bubble-row.theirs .chat-bubble{border-bottom-left-radius:6px!important}
+#chatWindow .chat-bubble-row.mine .chat-bubble{border-bottom-right-radius:6px!important}
+#chatWindow.bg-default .chat-bubble-row.theirs .chat-bubble{background:var(--cn-soft)!important;color:var(--cn-ink)!important}
+#chatWindow.bg-default .chat-bubble-row.mine .chat-bubble{background:var(--cn-ink)!important;color:var(--cn-bg)!important}
+/* Fotos, videos, GIF y stickers: sin burbuja */
+#chatWindow .chat-bubble-row .chat-bubble.is-media,#chatWindow .chat-bubble-row .chat-bubble.is-gif,#chatWindow .chat-bubble-row .chat-bubble.is-sticker{background:transparent!important;padding:0!important}
+#chatWindow .chat-media-wrap,#chatWindow .chat-media-img,#chatWindow .chat-media-video,#chatWindow .chat-gif-img{border-radius:20px!important;overflow:hidden}
+#chatWindow .chat-media-play{width:48px;height:48px;inset:0;margin:auto;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}
+#chatWindow .chat-media-play svg{width:22px;height:22px}
+/* Audios */
+#chatWindow .audio-play-btn{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--cn-bg)!important;color:var(--cn-ink)!important}
+#chatWindow .chat-bubble-row .audio-waveform>*{background-color:currentColor;border-radius:2px}
+#chatWindow .audio-dur{color:inherit;opacity:.65}
+/* Respuestas, compartidos y llamadas */
+#chatWindow .msg-quote{border-radius:10px;background:transparent!important;color:inherit}
+#chatWindow .msg-quote-bar{background:currentColor!important}
+#chatWindow .chat-shared-card,#chatWindow .call-card{border-radius:16px}
+/* Escritura y grabación */
+#chatWindow .cib-btn,#chatWindow .chat-send-btn{width:46px;height:46px;flex:none;border-radius:50%!important;background:var(--cn-ink)!important;color:var(--cn-bg)!important;display:grid;place-items:center}
+#chatWindow .cib-btn svg,#chatWindow .chat-send-btn svg{color:var(--cn-bg);stroke:currentColor}
+#chatWindow .chat-send-btn.disabled{opacity:.35}
+#chatWindow .chat-textarea,#chatWindow .chat-textarea-mirror{border-radius:24px!important}
+#chatWindow .chat-textarea{background:var(--cn-soft)!important;color:var(--cn-ink)!important;border:0!important}
+#chatWindow .chat-reply-preview{border-radius:18px;margin:0 10px;background:var(--cn-soft);color:var(--cn-ink)}
+#chatWindow .chat-rec-indicator{border-radius:30px;background:var(--cn-soft);color:var(--cn-ink);font-weight:800}
+.bubble-ctx-panel{border-radius:28px 28px 0 0!important}
