@@ -65,9 +65,9 @@
         var base = rows[cur].offsetTop - wrap.clientHeight * 0.08;
         rows.forEach(function (r, i) {
           var dist = Math.abs(i - cur);
-          r.classList.toggle('on', i === idx); r.style.transform = 'translateY(' + -base + 'px)';
-          r.style.transitionDelay = calm ? '0s' : Math.min(4, Math.max(0, i - cur)) * 0.05 + 's';
-          r.style.filter = calm || !dist ? '' : 'blur(' + Math.min(4, dist * 0.9) + 'px)';
+          r.classList.toggle('on', i === idx); r.style.transform = 'translateY(' + -base + 'px) scale(' + (dist ? 0.92 : 1) + ')';
+          r.style.transitionDelay = calm ? '0s' : Math.min(4, Math.max(0, i - cur)) * 0.08 + 's';
+          r.style.filter = calm || !dist ? '' : 'blur(' + Math.min(5, dist * 1.4) + 'px)';
           r.style.opacity = !dist ? '1' : i < cur ? '.14' : String(Math.max(0.16, 0.5 - dist * 0.1));
         });
       }
@@ -75,8 +75,9 @@
         var p = Math.round(Math.max(0, Math.min(1, (tt - c.at) / c.d)) * 50) / 50; if (p === c.p) return; c.p = p;
         c.el.style.opacity = String(0.38 + 0.62 * p);
         if (!calm) {
-          c.el.style.transform = 'translateY(' + (-(c.held ? 0.1 : 0.05) * p).toFixed(3) + 'em) scale(' + (c.held ? 1 + 0.1 * p : 1).toFixed(3) + ')';
-          c.el.style.textShadow = c.held && p > 0 ? '0 0 .3em rgba(255,255,255,' + (0.7 * p).toFixed(2) + ')' : '';
+          var hop = Math.sin(Math.PI * p);
+          c.el.style.transform = 'translateY(' + (-(c.held ? 0.18 : 0.09) * p - 0.07 * hop).toFixed(3) + 'em) scale(' + (1 + (c.held ? 0.11 * p : 0.05 * hop)).toFixed(3) + ')';
+          c.el.style.textShadow = c.held && p > 0 ? '0 0 .45em rgba(255,255,255,' + (0.9 * p).toFixed(2) + ')' : hop > 0.05 ? '0 0 .3em rgba(255,255,255,' + (0.6 * hop).toFixed(2) + ')' : '';
         }
       }); }
       raf = requestAnimationFrame(frame);
