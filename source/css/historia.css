@@ -1,0 +1,24 @@
+.hs{position:fixed;inset:0;z-index:calc(var(--z-sheet-create-overlay,1000) - 1);display:flex;flex-direction:column;background:var(--hs-bg);color:var(--hs-ink);--hs-bg:#fff;--hs-ink:#000;padding-top:env(safe-area-inset-top,0px)}
+html[data-sv-mode="dark"] .hs{--hs-bg:#000;--hs-ink:#fff}
+.hs *{box-sizing:border-box}
+.hs button{border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.hs h2{margin:14px 0 12px;text-align:center;font-size:1.2rem}
+.hs-x{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 8px);font-size:1.8rem!important;width:40px}
+.hs-scroll{flex:1;overflow-y:auto;padding:0 8px 130px}
+.hs-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hs .hs-card{position:relative;height:84px;border-radius:14px;overflow:hidden;background:var(--hs-bg)}
+.hs-card img{width:100%;height:100%;object-fit:cover}
+.hs-card span{position:absolute;inset:30% 0 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-weight:800;background:linear-gradient(transparent,var(--hs-bg) 85%)}
+.hs .hs-drafts{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;background:var(--hs-ink);color:var(--hs-bg);font-weight:800}
+.hs .hs-recent{display:block;margin:14px 12px 14px auto;font-weight:800}
+.hs-grid{columns:3;column-gap:9px}
+.hs .hs-cell{position:relative;display:block;width:100%;margin-bottom:9px;border-radius:16px;overflow:hidden;break-inside:avoid;min-height:80px}
+.hs-cell img,.hs-cell video{display:block;width:100%}
+.hs-empty{column-span:all;text-align:center;opacity:.6;padding:30px}
+.hs-bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:16px;padding:30px 0 calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--hs-bg));pointer-events:none}
+.hs .hs-bar button{pointer-events:auto;width:46px;height:46px;border-radius:50%;background:var(--hs-ink);color:var(--hs-bg);display:grid;place-items:center}
+.hs .hs-bar .big{width:66px;height:66px}
+.hs-bar svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:2}
+.hs-rec{width:24px;height:24px;border-radius:50%;background:#f00}
+.hs-menu{position:absolute;left:12px;right:12px;bottom:110px;display:grid;gap:8px;padding:12px;border-radius:18px;background:var(--hs-ink);color:var(--hs-bg)}
+.hs .hs-menu button{padding:12px;font-weight:700}
