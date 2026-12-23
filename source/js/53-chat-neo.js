@@ -43,6 +43,7 @@
       const files = Array.from(file.files || []);
       if (files.length < 2) return;
       ev.stopImmediatePropagation();
+      if (files.some((f) => !f.type.startsWith('image/'))) showAppToast('Los videos se envían de uno en uno');
       for (const f of files.slice(0, 10)) if (f.type.startsWith('image/')) {
         try { await window.svSendImageFile(f); } catch (e) { showAppToast('No se pudo enviar una foto'); }
       }

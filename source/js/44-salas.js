@@ -88,12 +88,13 @@
       '<div class="rm-sheet" id="rmSheet" role="dialog" aria-modal="true" hidden><div class="rm-sheet-back"></div><div class="rm-sheet-card"><div class="rm-grip"></div><div class="rm-sheet-body"></div></div></div>' +
       '<div class="rm-room" id="rmRoom" role="dialog" aria-label="Sala de videollamada" aria-modal="true"><div class="rm-top"><div class="rm-title"><b id="rmTitle"></b><small id="rmSub"></small></div></div><div class="rm-grid" id="rmGrid"></div><div class="rm-reacts" id="rmReacts" aria-hidden="true"></div>' +
       '<div class="rm-btns"><button type="button" class="rm-btn" id="rmMic" aria-label="Micrófono">' + IC.mic + '<span>Micrófono</span></button><button type="button" class="rm-btn" id="rmCam" aria-label="Cámara">' + IC.cam + '<span>Cámara</span></button>' +
-      '<button type="button" class="rm-btn" id="rmInvite" aria-label="Invitar">' + IC.user + '<span>Invitar</span></button><button type="button" class="rm-btn" id="rmMore" aria-label="Más opciones">' + IC.more + '<span>Más</span></button>' +
+      '<button type="button" class="rm-btn" id="rmFlipQ" aria-label="Girar cámara">' + IC.flip + '<span>Girar</span></button><button type="button" class="rm-btn" id="rmInvite" aria-label="Invitar">' + IC.user + '<span>Invitar</span></button><button type="button" class="rm-btn" id="rmMore" aria-label="Más opciones">' + IC.more + '<span>Más</span></button>' +
       '<button type="button" class="rm-btn rm-leave" id="rmLeave" aria-label="Salir de la sala">' + IC.leave + '<span>Salir</span></button></div></div>';
     document.body.appendChild(root); ui.root = root; ui.room = root.querySelector('#rmRoom'); ui.grid = root.querySelector('#rmGrid'); ui.sheet = root.querySelector('#rmSheet'); ui.body = root.querySelector('.rm-sheet-body');
     ui.mic = root.querySelector('#rmMic'); ui.cam = root.querySelector('#rmCam'); ui.reacts = root.querySelector('#rmReacts');
     root.querySelector('.rm-sheet-back').addEventListener('click', closeSheet);
     ui.mic.addEventListener('click', toggleMic); ui.cam.addEventListener('click', toggleCam);
+    root.querySelector('#rmFlipQ').addEventListener('click', () => { if (R && R.rawTrack && !R.screen) flipCamera(); else toast(R && R.screen ? 'Deja de compartir para girar' : 'La cámara está apagada'); });
     root.querySelector('#rmInvite').addEventListener('click', openInvite); root.querySelector('#rmMore').addEventListener('click', openMore); root.querySelector('#rmLeave').addEventListener('click', () => leave('Saliste de la sala'));
     ui.room.addEventListener('pointerdown', () => { ui.room.classList.remove('idle'); clearTimeout(idleT); if (R) idleT = setTimeout(() => { if (ui.sheet.hidden) ui.room.classList.add('idle'); }, 6000); }, true);
   }
@@ -155,6 +156,16 @@
     const old = R.local.getVideoTracks()[0]; if (old && old !== nt) R.local.removeTrack(old); nt.enabled = !R.camOff; if (!R.local.getVideoTracks().includes(nt)) R.local.addTrack(nt);
     for (const p of R.peers.values()) { const snd = p.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); if (snd) await snd.replaceTrack(nt); }
     attach(R.me);
+  }
+  async function shareScreen() {
+    const r = R; if (!r) return; closeSheet();
+    const back = async () => { const t = r.screen; if (!t || R !== r) return; r.screen = null; t.stop(); const cam = r.pipe ? r.pipe.out : r.rawTrack; if (cam) await setVideo(cam); else r.local.removeTrack(t); attach(r.me); };
+    if (r.screen) return back();
+    try {
+      const t = (await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })).getVideoTracks()[0];
+      if (!r.local.getVideoTracks().length) { t.stop(); toast('Enciende la cámara para compartir pantalla'); return; }
+      r.screen = t; t.onended = back; await setVideo(t); attach(r.me);
+    } catch (e) { /* la persona canceló */ }
   }
   async function flipCamera() {
     if (!R || !R.rawTrack) return;
@@ -293,9 +304,10 @@
   }
   function openMore() {
     if (!R) return; const host = R.host === R.me, camBtn = R.local.getVideoTracks().length && R.rawTrack;
-    const b = openSheet('<div class="rm-opts">' + (camBtn ? '<button type="button" class="rm-opt" id="rmFx">' + IC.fx + 'Efectos</button><button type="button" class="rm-opt" id="rmFlip">' + IC.flip + 'Girar cámara</button>' : '') + '<button type="button" class="rm-opt" id="rmReact">' + IC.react + 'Reacciones</button>' +
+    const b = openSheet('<div class="rm-opts">' + (camBtn ? '<button type="button" class="rm-opt" id="rmFx">' + IC.fx + 'Efectos</button><button type="button" class="rm-opt" id="rmFlip">' + IC.flip + 'Girar cámara</button>' : '') + (navigator.mediaDevices.getDisplayMedia && !/Android|iPhone|iPad/i.test(navigator.userAgent) ? '<button type="button" class="rm-opt" id="rmScreen">' + IC.cam + (R.screen ? 'Dejar de compartir' : 'Compartir pantalla') + '</button>' : '') + '<button type="button" class="rm-opt" id="rmReact">' + IC.react + 'Reacciones</button>' +
       (host ? '<button type="button" class="rm-opt" id="rmLock">' + (R.locked ? IC.unlock + 'Abrir sala' : IC.lock + 'Bloquear sala') + '</button><button type="button" class="rm-opt danger" id="rmEnd">' + IC.end + 'Terminar para todos</button>' : '') + '</div><div class="rm-reactstrip" id="rmStrip" hidden></div>');
     const f = b.querySelector('#rmFlip'); if (f) f.addEventListener('click', flipCamera);
+    const sc = b.querySelector('#rmScreen'); if (sc) sc.addEventListener('click', shareScreen);
     const fxb = b.querySelector('#rmFx'); if (fxb) fxb.addEventListener('click', () => {
       const bd = openSheet('<button type="button" class="rm-row" id="rmFxBack">‹ Volver</button><h4>Efectos de cara</h4><div id="rmFxPick"></div>');
       bd.querySelector('#rmFxBack').addEventListener('click', openMore);

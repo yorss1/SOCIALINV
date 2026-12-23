@@ -77,9 +77,11 @@
   function rawFace(video) {
     const f = window.__svFakeFace; if (f) { const r = typeof f === 'function' ? f(video) : f; return r ? { lm: r.lm || sampleLandmarks(r.cx != null ? r.cx : .5, r.cy != null ? r.cy : .5, r.fw || .38, r.roll || 0), bs: r.bs || {} } : null; }
     if (tr.state === 'idle') { loadMediaPipe(); return null; } if (tr.state !== 'ready') return null;
-    const now = performance.now(); if (now - tr.t < 55) return tr.lm ? { lm: tr.lm, bs: tr.bs } : null; tr.t = now;
+    const now = performance.now(); if (now - tr.t < (document.documentElement.classList.contains('lite') ? 66 : 33)) return tr.lm ? { lm: tr.lm, bs: tr.bs } : null; tr.t = now;
     try {
-      const r = tr.fl.detectForVideo(video, now); tr.lm = r.faceLandmarks && r.faceLandmarks[0] || null; tr.bs = {}; (r.faceBlendshapes && r.faceBlendshapes[0] ? r.faceBlendshapes[0].categories : []).forEach((c) => { tr.bs[c.categoryName] = c.score; });
+      const r = tr.fl.detectForVideo(video, now); const nw = r.faceLandmarks && r.faceLandmarks[0] || null, old = tr.lm;
+      if (nw && old) { const move = Math.hypot(nw[1].x - old[1].x, nw[1].y - old[1].y), k = Math.min(1, .35 + move * 40); tr.lm = nw.map((p, i) => ({ x: old[i].x + (p.x - old[i].x) * k, y: old[i].y + (p.y - old[i].y) * k, z: (old[i].z || 0) + ((p.z || 0) - (old[i].z || 0)) * k })); }
+      else tr.lm = nw; tr.bs = {}; (r.faceBlendshapes && r.faceBlendshapes[0] ? r.faceBlendshapes[0].categories : []).forEach((c) => { tr.bs[c.categoryName] = c.score; });
     } catch (e) { tr.lm = null; }
     return tr.lm ? { lm: tr.lm, bs: tr.bs } : null;
   }
@@ -89,7 +91,10 @@
     const ea = mid(P(33), P(133)), eb = mid(P(362), P(263)), fw = dist(P(234), P(454)), fh = dist(P(10), P(152)), roll = Math.atan2(eb.y - ea.y, eb.x - ea.x);
     const mouth = mid(P(13), P(14)), forehead = P(10), chin = P(152), c = mid(forehead, chin), up = { x: Math.sin(roll), y: -Math.cos(roll) };
     const head = { x: forehead.x + up.x * fh * .3, y: forehead.y + up.y * fh * .3 }, bs = raw.bs || {};
-    return { fw, fh, roll, c, anchors: { frente: forehead, cabeza: head, ojos: mid(ea, eb), nariz: P(1), boca: mouth, barbilla: chin, cara: c, pantalla: { x: W / 2, y: H / 2 }, mejL: P(234), mejR: P(454) },
+    const dz = (a, b) => ((lm[a].z || 0) - (lm[b].z || 0)) * W;
+    const yaw = Math.atan2(dz(454, 234), fw), pitch = Math.atan2(dz(152, 10), fh), sx = Math.max(.45, Math.cos(yaw)), sy = Math.max(.6, Math.cos(pitch));
+    const fw3 = Math.hypot(fw, dz(454, 234));
+    return { sx, sy, fw: fw3, fh, roll, c, anchors: { frente: forehead, cabeza: head, ojos: mid(ea, eb), nariz: P(1), boca: mouth, barbilla: chin, cara: c, pantalla: { x: W / 2, y: H / 2 }, mejL: P(234), mejR: P(454) },
       jaw: bs.jawOpen || Math.min(1, Math.max(0, (dist(P(14), P(13)) / fh - .02) * 6)), smile: ((bs.mouthSmileLeft || 0) + (bs.mouthSmileRight || 0)) / 2, blinkL: bs.eyeBlinkLeft || 0, blinkR: bs.eyeBlinkRight || 0 };
   }
 
@@ -120,18 +125,40 @@
   const imgCache = new Map();
   function imgOf(src) { let e = imgCache.get(src); if (!e) { e = { im: new Image(), ok: false }; e.im.onload = () => { e.ok = true; }; e.im.src = src; imgCache.set(src, e); if (imgCache.size > 40) imgCache.delete(imgCache.keys().next().value); } return e.ok ? e.im : null; }
 
+  /* ---------- Piel: máscara con la malla de la cara (sigue gestos y perspectiva) ---------- */
+  const OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+  const HOLES = [[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246], [362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398],
+    [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185], [70,63,105,66,107,55,65,52,53,46], [336,296,334,293,300,276,283,282,295,285]];
+  const mask = document.createElement('canvas');
+  function skin(g, l, raw, face, W, H) {
+    if (mask.width !== W || mask.height !== H) { mask.width = W; mask.height = H; }
+    const m = mask.getContext('2d'), lm = raw.lm, P = (i) => [lm[i].x * W, lm[i].y * H];
+    const path = (pts) => { m.beginPath(); pts.forEach((p, i) => (i ? m.lineTo(p[0], p[1]) : m.moveTo(p[0], p[1]))); m.closePath(); };
+    m.clearRect(0, 0, W, H); m.save();
+    const c = face.c, oval = OVAL.map(P).map(([x, y]) => { const up = Math.max(0, ((c.x - x) * -Math.sin(face.roll) + (c.y - y) * Math.cos(face.roll)) / (face.fh * .5)), k = 1.005 + .035 * Math.min(1, up); return [c.x + (x - c.x) * k, c.y + (y - c.y) * k]; });
+    const real = new Set(oval.map((p) => Math.round(p[0]) + ',' + Math.round(p[1]))).size > 20;   // la cara de muestra trae pocos puntos
+    m.filter = 'blur(' + Math.max(2, face.fw * .025) + 'px)'; m.fillStyle = l.color;
+    if (real) {
+      path(oval); m.fill(); m.globalCompositeOperation = 'destination-out'; m.filter = 'blur(' + Math.max(1, face.fw * .01) + 'px)'; m.fillStyle = '#000';
+      HOLES.forEach((h, n) => { m.globalAlpha = n > 2 ? .6 : 1; path(h.map(P)); m.fill(); });
+    } else { m.beginPath(); m.ellipse(c.x, c.y, face.fw * .5 * l.w, face.fh * .56 * l.w, face.roll, 0, 7); m.fill(); }
+    m.restore();
+    g.save(); g.globalCompositeOperation = 'color'; g.globalAlpha = Math.min(1, l.alpha * 1.5); g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.globalAlpha = l.alpha * .85; g.drawImage(mask, 0, 0); g.restore();
+  }
   /* ---------- Dibujo de un efecto sobre el fotograma ---------- */
   function drawEffect(g, fx, raw, W, H) {
     const face = raw ? geometry(raw, W, H) : null;
     fx.layers.forEach((l) => {
       if (l.anchor !== 'pantalla' && !face) return;
+      if (l.type === 'piel') { if (face) skin(g, l, raw, face, W, H); return; }
       const fw = face ? face.fw : W * .5, pts = []; let react = 1;
       if (face) { if (l.react === 'boca') react = 1 + face.jaw * 1.2; else if (l.react === 'sonrisa') react = 1 + face.smile * .8; }
       const base = face ? (l.anchor === 'mejillas' ? face.anchors.nariz : face.anchors[l.anchor]) : { x: W / 2, y: H / 2 }, roll = face && l.follow ? face.roll : 0, r = { x: Math.cos(roll), y: Math.sin(roll) }, dn = { x: -Math.sin(roll), y: Math.cos(roll) };
       const size = l.w * fw * react, at = (dx, dy) => ({ x: base.x + r.x * dx * fw + dn.x * dy * fw, y: base.y + r.y * dx * fw + dn.y * dy * fw });
       pts.push(at(l.dx, l.dy));
       pts.forEach((p) => {
-        g.save(); g.translate(p.x, p.y); g.rotate(roll + l.rot * Math.PI / 180); g.globalAlpha = l.alpha;
+        g.save(); g.translate(p.x, p.y); g.rotate(roll); if (face && l.anchor !== 'pantalla') g.scale(face.sx, face.sy); g.rotate(l.rot * Math.PI / 180); g.globalAlpha = l.alpha;
         if (l.type === 'piel') { const gr = face ? face.fh : H * .5; g.fillStyle = l.color; g.globalCompositeOperation = 'multiply'; g.beginPath(); g.ellipse(0, 0, size * .5, gr * .56 * l.w, 0, 0, 7); g.fill(); }
         else if (l.type === 'emoji') { g.font = Math.round(size) + 'px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l.text, 0, 0); }
         else if (l.type === 'image') { const im = imgOf(l.src); if (im) g.drawImage(im, -size / 2, -size * l.ratio / 2, size, size * l.ratio); }
@@ -204,6 +231,7 @@
     // cámara de vista previa: se reutiliza la pista de la llamada (clone) para no abrir la cámara dos veces
     let track = null; try { if (o.track) { track = o.track.clone(); s.own = track; } else { const ms = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }); track = ms.getVideoTracks()[0]; s.own = track; } } catch (e) { /* sin cámara: se diseña con la cara de muestra */ }
     const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; if (track) { vid.srcObject = new MediaStream([track]); vid.play().catch(() => {}); }
+    if (track && window.svFlip) window.svFlip.button(root.querySelector('.fxs-stage'), () => track, (nt) => { track = nt; s.own = nt; vid.srcObject = new MediaStream([nt]); vid.play().catch(() => {}); });
     s.loop = setInterval(() => {
       g.clearRect(0, 0, cv.width, cv.height); let raw = null;
       if (track && vid.videoWidth) { const k = Math.max(cv.width / vid.videoWidth, cv.height / vid.videoHeight), dw = vid.videoWidth * k, dh = vid.videoHeight * k; g.save(); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(vid, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh); g.restore(); }

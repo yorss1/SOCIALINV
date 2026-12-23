@@ -162,6 +162,7 @@
       if (window.__svArenaTrack) a.track = window.__svArenaTrack; else { a.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }); a.track = a.cam.getVideoTracks()[0]; }
     } catch (e) { toast('Necesito la cámara para jugar'); close(); return; }
     a.proc = new svAR.Processor(a.track, { lite: document.documentElement.classList.contains('lite') }); stage.appendChild(a.proc.cv); a.proc.cv.className = 'gm-cv';
+      if (a.cam && window.svFlip) window.svFlip.button(stage, () => a.track, (nt) => { a.track = nt; a.cam = new MediaStream([nt]); a.proc.setSource(nt); });
     const finish = (r) => {
       if (o.record) { a.result = r; record(r.id, r.score); return; }   // v82: al grabar un reel, el panel sale cuando termina la grabación
       const isBest = record(r.id, r.score), ch = o.challenge; let res = '';

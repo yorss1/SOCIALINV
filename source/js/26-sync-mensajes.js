@@ -71,6 +71,19 @@
     return p.id;
   }
 
+  /* Los envíos fallidos se quedan quietos hasta que la persona toque «Reintentar» */
+  const box = document.getElementById('chatMessages');
+  function markFailed() {
+    const u = openUser(); if (!u || !box) return;
+    const list = conversations[u] || conversations[(document.getElementById('chatWindowUsername').dataset.u || '')] || [];
+    box.querySelectorAll('.chat-bubble-row[data-i]').forEach((r) => {
+      const m = list[+r.dataset.i]; if (!m || m.status !== 'failed' || r.querySelector('.sv-retry')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sv-retry'; b.textContent = 'No enviado · Reintentar';
+      b.onclick = (e) => { e.stopPropagation(); b.remove(); m.status = 'pending'; m._tries = 0; m._retryAt = 0; if (!m._busy) send(u, m); };
+      (r.querySelector('.cb-col') || r).appendChild(b);
+    });
+  }
+  if (box) new MutationObserver(markFailed).observe(box, { childList: true });
   async function send(u, m) {
     m._busy = true;
     try {
@@ -79,7 +92,7 @@
       let kind = 'text', body = m.text || '', media = null;
       if (m.storyReply) { kind = 'story_reply'; body = JSON.stringify({ t: String(m.text || '').slice(0, 500), i: m.storyReply.image, k: m.storyReply.kind === 'video' ? 'video' : 'image' }); }
       else if (m.shared) { kind = 'post'; body = JSON.stringify(m.shared); }
-      else if (m.kind === 'audio') { kind = 'voice'; body = m.duration || ''; media = await B.upload('chat-media', await U.file(m.url, 'voz')); }
+      else if (m.kind === 'audio') { kind = 'voice'; body = m.duration || ''; media = await B.uploadChatFile(await U.file(m.url, 'voz')); }
       else if (m.kind === 'sticker') { kind = 'sticker'; body = m.url; }
       else if (m.kind === 'gif') { kind = 'gif'; body = JSON.stringify({ u: m.gif.u, p: m.gif.p, w: m.gif.w, h: m.gif.h }); }
       else if (m.kind === 'video') {   // v60: máx. 2 min, se optimiza y va al disco de chat (o a chat-media si no hay discos)
@@ -88,14 +101,19 @@
         const r = await B.uploadChatVideo(f, (ph, p) => U.toast(ph === 'opt' ? 'Optimizando vídeo… ' + Math.round(p * 100) + '%' : 'Enviando vídeo… ' + Math.round(p * 100) + '%'));
         kind = 'video'; media = r.path; m._ref = media;
       }
-      else if (m.kind === 'image') { kind = m.kind; media = await B.upload('chat-media', await U.file(m.url, 'archivo')); }
+      else if (m.kind === 'image') { kind = m.kind; media = await B.uploadChatFile(await U.file(m.url, 'foto.jpg')); }
       else if (!body) { m.sid = 'local'; return; }
       const row = await B.sendMessage(cid, body, kind, media);
       m.sid = row.id; m.status = 'sent'; m.created = row.created_at; m._srvText = m.text; lastTs[u] = row.created_at; U.clearToast();
     } catch (err) {
       /* Una miniatura que el servidor rechaza no se reintenta eternamente: se envía solo el texto en el siguiente ciclo */
       if (m.storyReply && /respuesta no v/i.test(String(err && err.message))) { m.storyReply = null; m._retryAt = 0; }
-      else { m.status = 'pending'; m._retryAt = Date.now() + 10000; U.toast('Mensaje no enviado: ' + err.message); }
+      else {
+        const why = String((err && err.message) || ''); m._tries = (m._tries || 0) + 1;
+        const final = m._tries >= 5 || /pesa|máximo|no válid|no permitid|demasiado|too large|mime|row-level|policy|no existe|no se pudo leer|failed to load blob/i.test(why);
+        m.status = final ? 'failed' : 'pending'; m._retryAt = Date.now() + 10000 * Math.pow(2, m._tries - 1);
+        if (final || m._tries === 1) U.toast('No se envió: ' + why);
+      }
     }
     finally { m._busy = false; rerender(u); }
   }
@@ -137,7 +155,7 @@
         }
         if (!m || m.from !== myUsername || m.sid || m._busy || m.deleted) return;
         if (m.kind === 'call' || m.kind === 'videocall') { m.sid = 'local'; return; }       // las llamadas aún no existen en el servidor
-        if (m._retryAt && Date.now() < m._retryAt) return;
+        if (m.status === 'failed' || (m._retryAt && Date.now() < m._retryAt)) return;
         send(u, m);
       });
     });

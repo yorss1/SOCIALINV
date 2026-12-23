@@ -21,7 +21,7 @@
 
   async function toFile(src, name) {
     const b = await window.svBlobOf(src);
-    return new File([b], name, { type: b.type || 'image/jpeg' });
+    return new File([b], name, { type: b.type || (/^voz/.test(name) ? 'audio/mp4' : 'image/jpeg') });
   }
   function swapSrc(oldSrc, newSrc) {
     document.querySelectorAll('img').forEach((i) => { if (i.getAttribute('src') === oldSrc) i.src = newSrc; });

@@ -101,6 +101,7 @@
     QUICK.forEach((t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', () => quickReply(t)); ql.appendChild(b); });
     ui.quick.querySelector('.call-quick-open').addEventListener('click', () => ui.quick.classList.toggle('open'));
     ov.appendChild(ui.quick);
+    const quickFlip = document.createElement('button'); quickFlip.type = 'button'; quickFlip.className = 'sv-flip vid-only'; quickFlip.setAttribute('aria-label', 'Girar cámara'); quickFlip.innerHTML = ICON.flip; quickFlip.addEventListener('click', () => { flipCamera(); }); ov.appendChild(quickFlip);
     /* Hoja «Más» */
     ui.back = document.createElement('div'); ui.back.className = 'call-sheet-back'; ov.appendChild(ui.back);
     ui.sheet = document.createElement('div'); ui.sheet.className = 'call-sheet'; ui.sheet.id = 'callSheet';

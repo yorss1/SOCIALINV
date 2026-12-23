@@ -201,8 +201,9 @@
     });
   }
   async function uploadR2(f, onProgress, signal, purpose) {
-    if (r2Off || !enabled || !isVideoFile(f)) return null;
-    const type = /webm/i.test(f.type) || /\.webm$/i.test(f.name || '') ? 'video/webm' : 'video/mp4';
+    const video = isVideoFile(f), extra = purpose === 'chat' && CHAT_EXTRA.test(f.type || '');
+    if (r2Off || !enabled || !(video || extra)) return null;
+    const type = extra ? f.type.split(';')[0] : /webm/i.test(f.type) || /\.webm$/i.test(f.name || '') ? 'video/webm' : 'video/mp4';
     let s;
     try { s = await fn('r2-sign', { action: 'sign', type, size: f.size, purpose: purpose === 'chat' ? 'chat' : undefined }); }
     catch (e) { if (e.code === 'off') { r2Off = true; r2Info.off = 'Discos no configurados'; } r2Info.last = e.message; return null; }   // sin R2 / demasiado grande / lleno: se usa Supabase
@@ -211,7 +212,7 @@
       try { await putXhr(s.putUrl, s.headers, f, onProgress, signal, s.form ? { type } : null); lastErr = null; break; }
       catch (e) { lastErr = e; if (/cancelado/.test(e.message) || (e.http && e.http < 500)) break; await new Promise((r) => setTimeout(r, 800 * (n + 1))); }
     }
-    if (lastErr) { if (/cancelado/.test(lastErr.message)) throw lastErr; r2Info.last = lastErr.message; if (lastErr.net || (lastErr.http && lastErr.http < 500 && lastErr.http !== 413 && lastErr.http !== 429)) { r2Off = true; r2Info.off = lastErr.message; } return null; }   // CORS/permisos de R2 mal: se usa Supabase y se recuerda en la sesión
+    if (lastErr) { if (/cancelado/.test(lastErr.message)) throw lastErr; r2Info.last = lastErr.message; if (video && (lastErr.net || (lastErr.http && lastErr.http < 500 && lastErr.http !== 413 && lastErr.http !== 429))) { r2Off = true; r2Info.off = lastErr.message; } return null; }   // CORS/permisos de R2 mal: se usa Supabase y se recuerda en la sesión
     const c = await fn('r2-sign', { action: 'confirm', key: s.key });   // si el archivo no es de verdad un vídeo, el servidor lo borra y esto lanza el error
     return { url: c.publicUrl, type: 'video' };
   }
@@ -219,6 +220,12 @@
      (referencia «s<n>:<uid>/<uuid>.mp4»); si no hay discos o fallan, al bucket chat-media del Supabase principal como siempre. */
   const CHAT_VIDEO_MAX_S = 120;
   const CHAT_PLAN = { shortSide: 540, maxBps: 1.6e6, minBps: 450e3, minBytes: 1.5 * 1048576, minSaving: 0.08 };
+  const CHAT_EXTRA = /^(image\/(jpeg|png|webp)|audio\/(mp4|x-m4a|webm|ogg|mpeg))/;
+  /* Fotos y audios del chat: primero a los discos; si no se puede (sin discos, bucket sin ese tipo), al proyecto principal */
+  async function uploadChatFile(file) {
+    try { const d = await uploadR2(file, null, null, 'chat'); if (d) return d.url; } catch (e) { /* al principal */ }
+    return upload('chat-media', file);
+  }
   async function uploadChatVideo(file, onProgress) {
     let f = file, opt = null;
     try {
@@ -650,7 +657,7 @@
       return (j.data || []).map((g) => { const im = g.images || {}, a = im.fixed_width || im.downsized || {}, p = im.fixed_width_small || a;
         return { id: g.id, u: a.url, p: (p.url || a.url), w: Number(a.width) || 200, h: Number(a.height) || 200 }; }).filter((g) => ok(g.u) && ok(g.p));
     },
-    uploadChatVideo, chatVideoMaxS: CHAT_VIDEO_MAX_S,
+    uploadChatFile, uploadChatVideo, chatVideoMaxS: CHAT_VIDEO_MAX_S,
     async sendMessage(convId, body, kind, mediaUrl) {
       need(); const u = (await sb.auth.getUser()).data.user;
       return run(sb.from('messages').insert({ conversation_id: convId, sender_id: u.id, body: body || '', kind: kind || 'text', media_url: mediaUrl || null }).select().single());
