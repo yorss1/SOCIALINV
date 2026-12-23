@@ -54,7 +54,6 @@
       rows.filter((r) => r.author.username !== myUsername && !(window.SocialInv && (SocialInv.isBlocked(r.author.username) || SocialInv.isMuted(r.author.username)))).forEach((r) => { if (!by.has(r.author.id)) by.set(r.author.id, { author: r.author, items: [] }); by.get(r.author.id).items.push(r); });
       groups = [...by.values()].sort((a, b) => (unseenIn(b) - unseenIn(a)) || (a.items[a.items.length - 1].created_at < b.items[b.items.length - 1].created_at ? 1 : -1));
       const keep = vOpen && cards[ci] && !cards[ci].own && cards[ci].item ? cards[ci].item.id : null; pruneSeen(keep);
-      if (!refresh.purged) { refresh.purged = true; B.purgeMyChispas().catch(() => {}); }
     } catch (e) { loadErr = /relation|schema cache|does not exist|chispas/i.test(String(e && e.message)) ? 'Falta ejecutar migracion37.sql en Supabase' : 'No se pudieron cargar las chispas'; }
     loaded = true; render();
   }

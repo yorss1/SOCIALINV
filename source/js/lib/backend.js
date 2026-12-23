@@ -480,7 +480,11 @@
     },
     async chispaUrls(paths) { need(); if (!paths.length) return {}; const { data, error } = await sb.storage.from('chispas').createSignedUrls(paths, 3600); if (error) throw error; const m = {}; (data || []).forEach((d) => { if (d && d.signedUrl && d.path) m[d.path] = d.signedUrl; }); return m; },
     async deleteChispa(c) { need(); try { await sb.storage.from('chispas').remove([c.path]); } catch (e) { /* si falla el archivo, igualmente se borra la fila */ } return run(sb.from('chispas').delete().eq('id', c.id)); },
-    async purgeMyChispas() { need(); const rows = await run(sb.rpc('my_expired_chispas')); if (!rows || !rows.length) return 0; try { await sb.storage.from('chispas').remove(rows.map((r) => r.path)); } catch (e) { return 0; } await run(sb.from('chispas').delete().in('id', rows.map((r) => r.id))); return rows.length; },
+    async chispaHistory(before) {   // tus chispas de más de 24 h (solo tuyas)
+      need(); const uid = (await sb.auth.getUser()).data.user.id; let q = sb.from('chispas').select('id,path,caption,created_at').eq('author_id', uid).lte('expires_at', new Date().toISOString());
+      if (before) q = q.lt('created_at', before);
+      return run(q.order('created_at', { ascending: false }).limit(60));
+    },
     async deleteNote() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('notes').delete().eq('author_id', u.id)); },
     async postById(id) {   // v63: abrir un enlace compartido (#post-<id>). La visibilidad la decide RLS: si no puedes verlo, devuelve null
       need(); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) return null;

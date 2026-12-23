@@ -122,3 +122,26 @@ html[data-sv-mode="dark"] .chm { --cm-bg: #000; --cm-ink: #fff; }
 .ch-file input { display: none; }
 .ch-cam.noshot .ch-shut, .ch-cam.noshot .ch-flip { display: none; }
 .ch-cam button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* v1.13.0 · historial */
+.chm-top { gap: 10px; }
+.chm .chm-hist { width: 33px; height: 33px; border-radius: 50%; background: var(--cm-ink); color: var(--cm-bg); display: grid; place-items: center; }
+.chm-hist svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.chh { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; --cm-bg: #fff; --cm-ink: #000; --cm-soft: #efefef; background: var(--cm-bg); color: var(--cm-ink); padding-top: env(safe-area-inset-top, 0px); }
+html[data-sv-mode="dark"] .chh { --cm-bg: #000; --cm-ink: #fff; --cm-soft: #1c1c1c; }
+.chh button { font: inherit; border: 0; cursor: pointer; }
+.chh-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.chh-head b { display: block; font-size: 20px; font-weight: 800; }
+.chh-head small { display: block; opacity: .6; font-size: 12px; }
+.chh .chh-back { width: 40px; height: 40px; border-radius: 50%; background: var(--cm-soft); color: var(--cm-ink); font-size: 24px; }
+.chh-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 24px; }
+.chh h3 { margin: 12px 4px 8px; font-size: 15px; }
+.chh h3::first-letter { text-transform: uppercase; }
+.chh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.chh .chh-tile { position: relative; aspect-ratio: 2 / 3; padding: 0; border-radius: 18px; overflow: hidden; background: var(--cm-soft); }
+.chh-tile img { width: 100%; height: 100%; object-fit: cover; }
+.chh-tile span { position: absolute; left: 7px; bottom: 7px; padding: 4px 9px; border-radius: 12px; background: #000c; color: #fff; font-size: 11px; font-weight: 800; }
+.chh .chh-btn { display: block; margin: 14px auto; padding: 14px 28px; border-radius: 30px; background: var(--cm-ink); color: var(--cm-bg); font-weight: 800; }
+.chh-view img { flex: 1; min-height: 0; margin: 0 12px; border-radius: 28px; object-fit: contain; background: var(--cm-soft); }
+.chh-view p { margin: 10px 16px 0; text-align: center; font-weight: 700; }
+.chh-empty { margin-top: 18vh; text-align: center; }
