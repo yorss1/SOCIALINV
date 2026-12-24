@@ -157,3 +157,11 @@ html[data-sv-mode="dark"] .gr-chat{--rd-bg:#000;--rd-ink:#fff;--rd-soft:#1c1c1c}
 .gr-msgs>div.mine{align-self:flex-end;background:var(--rd-ink);color:var(--rd-bg)}
 .gr-msgs small{display:block;opacity:.6}
 .cm-view #evGroup{width:100%;margin:8px 0}
+
+/* v1.14.0 · correcciones: texto de subida en oscuro, Duke más grande y «Nuevo chat» sin tapar avisos */
+#composer:not(.composer-story) .composer-dropzone-text{color:var(--rd-ink)}
+#composer .composer-dropzone-mascot{width:92px;height:92px}
+#composer .composer-dropzone-mascot *{max-width:92px;max-height:92px}
+.ml-empty .duke-empty{padding-top:0}
+.ml-empty .duke-empty .duke-art{width:108px;height:108px;margin-bottom:6px}
+#messengerView:has(.ml-empty .duke-cta) #messengerComposeBtn{display:none!important}

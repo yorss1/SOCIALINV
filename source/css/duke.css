@@ -1,5 +1,5 @@
 /* DUKE · estados vacíos premium (arte en source/js/lib/duke.js).
-   El gato es siempre negro; solo el disco de fondo y los detalles cambian entre modo claro y oscuro. */
+   El gato 3D trae su propio fondo de color; textos y botones siguen el modo claro u oscuro. */
 :root {
   /* Textos y botones de los estados vacíos (claro) */
   --duke-ink: #111118; --duke-sub: #7a7a88; --duke-btn: #111118; --duke-btn-fg: #ffffff; --duke-btn2: #efeff3; --duke-btn2-fg: #111118;
@@ -8,16 +8,6 @@
 :root[data-sv-mode="dark"] {
   --duke-ink: #f4f4f8; --duke-sub: #a2a2b2; --duke-btn: #f4f4f8; --duke-btn-fg: #111118; --duke-btn2: rgba(255, 255, 255, .12); --duke-btn2-fg: #f4f4f8;
 }
-/* Tema Interactivo (color): el disco de fondo es un pastel plano distinto por pose, también en modo oscuro (efecto «sticker») */
-.duke-art.duke-loaf { --duke-disc: #e4dcff; }
-.duke-art.duke-sleep { --duke-disc: #d6eaff; }
-.duke-art.duke-box { --duke-disc: #ffe2d2; }
-.duke-art.duke-peek { --duke-disc: #d4f4e2; }
-.duke-art.duke-curious { --duke-disc: #fff0bf; }
-.duke-art.duke-face { --duke-disc: #e4dcff; }
-/* Tema Sólido: solo blanco y negro, y respeta claro/oscuro (como el resto de la app) */
-html[data-sv-type="solid"][data-sv-mode="light"] .duke-art { --duke-disc: #efefef; --duke-spark: #ffffff; }
-html[data-sv-type="solid"][data-sv-mode="dark"] .duke-art { --duke-disc: #3a3a3a; --duke-spark: #777777; --duke-z: #ffffff; }
 html[data-sv-type="solid"] .duke-btn-solid, html[data-sv-type="solid"][data-sv-mode="light"] .duke-cta { background: #000; color: #fff; }
 html[data-sv-type="solid"][data-sv-mode="dark"] .duke-cta { background: #fff; color: #000; }
 .duke-art { display: block; flex: none; overflow: visible; }
@@ -59,4 +49,8 @@ html[data-sv-type="solid"][data-sv-mode="dark"] .duke-cta { background: #fff; co
 .fee-btn-friends { background: var(--duke-btn); color: var(--duke-btn-fg); }
 .fee-btn-reels { background: var(--duke-btn2); color: var(--duke-btn2-fg); }
 
-/* El compositor es siempre crema (no sigue el modo oscuro): su Duke conserva el pastel; el del tema Sólido se ajusta arriba */
+/* v1.14.0 · parpadeo de Duke 3D */
+.duke-art .duke-blink { opacity: 0; animation: dukeBlink 4.6s linear infinite; }
+@keyframes dukeBlink { 0%, 92%, 97%, 100% { opacity: 0; } 93%, 96% { opacity: 1; } }
+html.lite .duke-art .duke-blink { animation: none; }
+@media (prefers-reduced-motion: reduce) { .duke-art .duke-blink { animation: none; } }

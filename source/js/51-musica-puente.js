@@ -15,7 +15,7 @@
   function sync() {
     if (!btn || !slot) return;
     P.stop(slot); slot.textContent = '';
-    btn.firstElementChild.textContent = compClip ? 'Cambiar' : 'Música';
+    (btn.querySelector('span') || btn.firstElementChild).textContent = compClip ? 'Cambiar' : 'Música';
     if (compClip) {
       slot.appendChild(U.chip(compClip, { ctx: compType, compact: true, owner: slot }));
       var x = el('button', 'mu-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Quitar música');
