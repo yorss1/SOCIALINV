@@ -1,10 +1,12 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v1.14.0';
+const VERSION = 'socialinv-v1.15.0';
+const VENDOR_CACHE = 'socialinv-vendor-v1';   // modelos y wasm pesados: se bajan una sola vez
 /* Caché PERSISTENTE de imágenes remotas (fotos de perfil, pulsos, historias, portadas…). Tiene nombre propio y NO se borra al
    actualizar la app (VERSION sí cambia en cada entrega): así las imágenes ya vistas siguen disponibles sin conexión. */
 const IMG_CACHE = 'socialinv-img-v1';
 const IMG_MAX = 300;      // máximo de imágenes guardadas; al pasarse se borran las más antiguas
 const SHELL = [
+  './source/js/59-editor-historias.js', './source/css/editor-historias.css',
   './', './index.html', './styles.css', './manifest.json',
   './source/css/social.css', './source/css/polish.css', './source/css/Generales.css',
   './source/fonts/Paloseco-Medium.ttf',
@@ -21,7 +23,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VERSION)
       // allSettled-like: un archivo faltante no debe impedir la instalación
-      .then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null))))
+      .then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'no-cache' })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -30,7 +32,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => {
-        const old = keys.filter((k) => k !== VERSION && k !== IMG_CACHE);
+        const old = keys.filter((k) => k !== VERSION && k !== IMG_CACHE && k !== VENDOR_CACHE);
         return Promise.all(old.map((k) => caches.delete(k))).then(() => old.length > 0);
       })
       .then((wasUpdate) => self.clients.claim().then(() => wasUpdate))
@@ -45,10 +47,13 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = new URL(req.url).origin === self.location.origin;
   if (req.headers.has('range')) return; // el streaming de video lo maneja el navegador
   if (sameOrigin) {
-    // Red primero para el HTML (siempre fresco si hay conexión), caché primero para el resto
+    // Todo desde caché (abre al instante); las novedades llegan al cambiar VERSION
     if (req.mode === 'navigate') {
-      e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(VERSION).then((x) => x.put('./index.html', c)); return r; })
-        .catch(() => caches.match('./index.html')));
+      e.respondWith(caches.open(VERSION).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req).catch(() => caches.match('./index.html'))));
+      return;
+    }
+    if (req.url.includes('/source/vendor/')) {
+      e.respondWith(caches.open(VENDOR_CACHE).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
       return;
     }
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => {

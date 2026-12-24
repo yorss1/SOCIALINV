@@ -608,10 +608,10 @@
     async deleteEvent(id) { need(); return run(sb.from('events').delete().eq('id', id)); },
 
     /* ----- Historias ----- */
-    async createStory({ file, text, hiddenText, clip }) {
+    async createStory({ file, text, hiddenText, clip, edit }) {
       need(); const u = (await sb.auth.getUser()).data.user;
       const url = file ? await upload('stories', file) : null;
-      const srow = { author_id: u.id, media_url: url, media_type: file ? (file.type.startsWith('video') ? 'video' : 'image') : 'text', text: text || null, hidden_text: hiddenText || null }; return withClip((r) => run(sb.from('stories').insert(r).select().single()), srow, clip);   // v85
+      const srow = { author_id: u.id, media_url: url, media_type: file ? (file.type.startsWith('video') ? 'video' : 'image') : 'text', text: text || null, hidden_text: hiddenText || null }; if (edit) srow.edit = edit; return withClip((r) => run(sb.from('stories').insert(r).select().single()), srow, clip);   // v85
     },
     async stories() { need(); return run(sb.from('stories').select('*, author:profiles!stories_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at')); },
     async markStorySeen(id) { need(); const u = (await sb.auth.getUser()).data.user; await sb.from('story_views').upsert({ story_id: id, viewer_id: u.id }, { ignoreDuplicates: true }); },

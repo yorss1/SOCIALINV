@@ -26,7 +26,7 @@
         if (u !== myUsername && !followingState.has(u)) return;      // solo las de tu gente
         U.ensureUser(r.author);
         (groups[u] = groups[u] || { username: u, avatar: r.author.avatar_url || 'source/imgs/user-default.png', stories: [] })
-          .stories.push({ sid: r.id, image: r.media_url, kind: r.media_type === 'video' ? 'video' : 'image', time: U.rel(r.created_at), seen: seen.has(r.id) || u === myUsername, liked: likedSet.has(r.id), clip: r.clip || null });
+          .stories.push({ sid: r.id, image: r.media_url, kind: r.media_type === 'video' ? 'video' : 'image', time: U.rel(r.created_at), seen: seen.has(r.id) || u === myUsername, liked: likedSet.has(r.id), clip: r.clip || null, edit: r.edit || null });
       });
       const pending = (storyUsers.find((s) => s.username === myUsername) || { stories: [] }).stories.filter((s) => !s.sid);   // las que se están subiendo
       storyUsers.length = 0;
@@ -45,7 +45,7 @@
       if (s.sid && s.seen && g.username !== myUsername && !marked.has(s.sid)) { marked.add(s.sid); B.markStorySeen(s.sid).catch(() => marked.delete(s.sid)); }
       if (g.username === myUsername && !s.sid && /^(blob:|data:)/.test(s.image || '') && !uploading.has(s.image) && !failed.has(s.image)) {
         uploading.add(s.image);
-        try { const row = await B.createStory({ file: await U.file(s.image, 'story'), clip: s.clip || null }); s.sid = row.id; }
+        try { const row = await B.createStory({ file: await U.file(s.image, 'story'), clip: s.clip || null, edit: s.edit || null }); s.sid = row.id; }
         catch (err) { failed.add(s.image); U.toast('No se pudo publicar la historia: ' + err.message); }
         finally { uploading.delete(s.image); }
       }
