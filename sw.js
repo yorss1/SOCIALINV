@@ -1,6 +1,6 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v1.15.0';
-const VENDOR_CACHE = 'socialinv-vendor-v1';   // modelos y wasm pesados: se bajan una sola vez
+const VERSION = 'socialinv-v1.16.0';
+const VENDOR_CACHE = 'socialinv-vendor-v1';   // archivos pesados: se bajan una sola vez
 /* Caché PERSISTENTE de imágenes remotas (fotos de perfil, pulsos, historias, portadas…). Tiene nombre propio y NO se borra al
    actualizar la app (VERSION sí cambia en cada entrega): así las imágenes ya vistas siguen disponibles sin conexión. */
 const IMG_CACHE = 'socialinv-img-v1';
@@ -47,13 +47,21 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = new URL(req.url).origin === self.location.origin;
   if (req.headers.has('range')) return; // el streaming de video lo maneja el navegador
   if (sameOrigin) {
-    // Todo desde caché (abre al instante); las novedades llegan al cambiar VERSION
+    // HTML: red primero. Si falla (sin red o error del servidor) se abre la copia guardada, nunca la pantalla de error.
     if (req.mode === 'navigate') {
-      e.respondWith(caches.open(VERSION).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req).catch(() => caches.match('./index.html'))));
+      const esApp = /\/(index(\.html)?)?$/.test(new URL(req.url).pathname);
+      // El navegador rechaza en una navegación las respuestas que vienen de una redirección: se reconstruyen.
+      const limpia = async (r) => (r && r.redirected ? new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
+      const guardada = () => caches.open(VERSION).then(async (c) => limpia((!esApp && await c.match(req, { ignoreSearch: true })) || await c.match('./index.html')));
+      e.respondWith(fetch(req).then(async (r) => {
+        if (r.status >= 400) return (await guardada()) || r;
+        if (r.ok && esApp) { const copia = r.clone(); e.waitUntil(caches.open(VERSION).then((c) => c.put('./index.html', copia))); }
+        return r;
+      }).catch(guardada));
       return;
     }
     if (req.url.includes('/source/vendor/')) {
-      e.respondWith(caches.open(VENDOR_CACHE).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
+      e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) { const copia = r.clone(); caches.open(VENDOR_CACHE).then((c) => c.put(req, copia)); } return r; })));
       return;
     }
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => {

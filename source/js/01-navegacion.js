@@ -34,7 +34,15 @@ function closeTopNavView() {
   history.back();
 }
 
+// Colchón para que «atrás» no saque de la app: entrada raíz + entrada de guarda, creadas con un toque del usuario.
+window.addEventListener('pointerdown', () => {
+  if (history.state !== null || navStack.length) return;
+  history.replaceState({ svRoot: true }, '');
+  history.pushState({ svGuard: true }, '');
+}, true);
+
 window.addEventListener('popstate', () => {
+  if (history.state && history.state.svRoot) history.pushState({ svGuard: true }, '');   // se rearma al llegar al fondo
   if (suppressNextPopstate) {
     suppressNextPopstate = false;
     return; // este retroceso ya fue procesado por closeTopNavView/silentlyCloseNavView
