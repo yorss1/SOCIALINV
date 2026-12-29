@@ -480,8 +480,8 @@
     },
     async chispaUrls(paths) { need(); if (!paths.length) return {}; const { data, error } = await sb.storage.from('chispas').createSignedUrls(paths, 3600); if (error) throw error; const m = {}; (data || []).forEach((d) => { if (d && d.signedUrl && d.path) m[d.path] = d.signedUrl; }); return m; },
     async deleteChispa(c) { need(); try { await sb.storage.from('chispas').remove([c.path]); } catch (e) { /* si falla el archivo, igualmente se borra la fila */ } return run(sb.from('chispas').delete().eq('id', c.id)); },
-    async chispaHistory(before) {   // tus chispas de más de 24 h (solo tuyas)
-      need(); const uid = (await sb.auth.getUser()).data.user.id; let q = sb.from('chispas').select('id,path,caption,created_at').eq('author_id', uid).lte('expires_at', new Date().toISOString());
+    async chispaHistory(before, todas) {   // tus chispas de más de 24 h (solo tuyas)
+      need(); const uid = (await sb.auth.getUser()).data.user.id; let q = sb.from('chispas').select('id,path,caption,created_at').eq('author_id', uid); if (!todas) q = q.lte('expires_at', new Date().toISOString());
       if (before) q = q.lt('created_at', before);
       return run(q.order('created_at', { ascending: false }).limit(60));
     },
@@ -612,6 +612,11 @@
       need(); const u = (await sb.auth.getUser()).data.user;
       const url = file ? await upload('stories', file) : null;
       const srow = { author_id: u.id, media_url: url, media_type: file ? (file.type.startsWith('video') ? 'video' : 'image') : 'text', text: text || null, hidden_text: hiddenText || null }; if (edit) srow.edit = edit; return withClip((r) => run(sb.from('stories').insert(r).select().single()), srow, clip);   // v85
+    },
+    async myStories() { need(); const uid = (await sb.auth.getUser()).data.user.id; return run(sb.from('stories').select('*').eq('author_id', uid).order('created_at', { ascending: false }).limit(90)); },
+    async deleteStory(id, url) {
+      need(); await run(sb.from('stories').delete().eq('id', id));
+      const m = /\/object\/public\/stories\/(.+)$/.exec(url || ''); if (m) await sb.storage.from('stories').remove([decodeURIComponent(m[1])]);
     },
     async stories() { need(); return run(sb.from('stories').select('*, author:profiles!stories_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at')); },
     async markStorySeen(id) { need(); const u = (await sb.auth.getUser()).data.user; await sb.from('story_views').upsert({ story_id: id, viewer_id: u.id }, { ignoreDuplicates: true }); },

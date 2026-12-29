@@ -73,3 +73,51 @@
   };
   if (!add()) { const o = new MutationObserver(() => { if (add()) o.disconnect(); }); o.observe(document.body, { childList: true }); }
 })();
+
+// Archivo: tus historias (guardadas en el servidor) y tus chispas
+(function () {
+  const base = window.renderArchiveGrid; let turno = 0;
+  function borrar(it, celda) {   // dos toques: ✕ y «¿Borrar?»
+    const b = document.createElement('button'); b.textContent = '✕'; b.setAttribute('aria-label', 'Eliminar historia');
+    b.style.cssText = 'position:absolute;top:6px;right:6px;border:0;border-radius:20px;padding:5px 10px;background:#000b;color:#fff;font:inherit;font-size:12px';
+    celda.style.position = 'relative';
+    b.onclick = async (e) => {
+      e.stopPropagation();
+      if (b.textContent === '✕') { b.textContent = '¿Borrar?'; setTimeout(() => { b.textContent = '✕'; }, 3000); return; }
+      b.disabled = true;
+      try {
+        await window.SvBackend.deleteStory(it.id, it.url); celda.remove();
+        storyUsers.forEach((u) => { u.stories = u.stories.filter((x) => x.sid !== it.id); });
+        for (let i = storyUsers.length - 1; i >= 0; i--) if (!storyUsers[i].stories.length) storyUsers.splice(i, 1);
+        renderStoriesHeader();
+      } catch (err) { b.disabled = false; if (window.showAppToast) showAppToast('No se pudo eliminar'); }
+    };
+    return b;
+  }
+  window.renderArchiveGrid = async function (tab) {
+    const n = ++turno;
+    if (tab !== 'chispas' && tab !== 'stories') return base(tab);
+    const grid = document.getElementById('archiveGrid');
+    const nota = (t) => { grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;padding:32px;opacity:.6">${t}</p>`; };
+    nota('Cargando…');
+    try {
+      let items;
+      if (tab === 'stories') {
+        const rows = (await window.SvBackend.myStories()) || []; if (n !== turno) return;
+        items = rows.map((x) => ({ id: x.id, url: x.media_url, video: x.media_type === 'video' }));
+      } else {
+        const B = window.SvBackend, rows = (await B.chispaHistory(undefined, true)) || [], urls = rows.length ? await B.chispaUrls(rows.map((x) => x.path)) : {};
+        if (n !== turno) return;
+        items = rows.filter((x) => urls[x.path]).map((x) => ({ url: urls[x.path] }));
+      }
+      if (!items.length) return nota(tab === 'stories' ? 'Aquí aparecerán tus historias' : 'Aún no tienes chispas');
+      grid.replaceChildren(...items.map((it) => {
+        const d = document.createElement('div'); d.className = 'settings-media-item';
+        if (it.video) { const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'metadata', src: it.url + '#t=0.1' }); v.style.cssText = 'width:100%;height:100%;object-fit:cover'; d.appendChild(v); }
+        else d.style.backgroundImage = `url("${it.url}")`;
+        if (it.id) d.appendChild(borrar(it, d));
+        return d;
+      }));
+    } catch (e) { console.error(e); if (n === turno) nota('No se pudo cargar el archivo'); }
+  };
+})();

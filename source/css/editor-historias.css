@@ -34,5 +34,17 @@
 .ed-root .ed-seg button{flex:1;padding:10px;border-radius:40px}
 .ed-root .ed-seg .on{background:#161816;color:#fff;font-weight:700}
 .ed-root .ed-link{display:block;margin:6px auto 0;color:#777;font-size:13px}
-.ed-view{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:2}
+.ed-view{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2}
 #composer.ed-panel .ed-rail,#composer.ed-panel .ed-x{display:none}
+/* el selector de música va por ENCIMA de «Nueva Historia / Pulso» */
+body:has(#composer.open) .mu-overlay{z-index:calc(var(--z-sheet-composer) + 1)}
+body:has(#composer.open) .mu-sheet{z-index:calc(var(--z-sheet-composer) + 2)}
+@keyframes edUp{from{transform:translateY(100%)}}
+@keyframes edIn{from{opacity:0;transform:scale(.96)}}
+.ed-sheet{animation:edUp .24s cubic-bezier(.2,.8,.2,1)}
+.ed-stage,.ed-txt{animation:edIn .2s ease-out}
+.ed-root button:active{transform:scale(.92)}
+/* visor: la canción va pequeña bajo el nombre, sin tapar portada, letra ni descripción */
+#storyFs .mu-story{top:calc(env(safe-area-inset-top,0px) + 70px);bottom:auto;right:auto;justify-content:flex-start}
+#storyFs .mu-story .mu-chip{max-width:260px}
+#storyFs .mu-story .mu-chip{transform:scale(.76);transform-origin:top left}

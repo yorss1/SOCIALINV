@@ -53,7 +53,7 @@
     var key = clip ? u.username + '|' + (st.sid || st.image) + '|' + clip.i : null;
     if (key === lastKey) return;
     stopStory(); lastKey = key; if (!clip) return;
-    box = el('div', 'mu-story'); var chip = U.chip(clip, { ctx: 'story', owner: fs, lyricStyle: 'enfoque' }); box.appendChild(chip); fs.appendChild(box);
+    box = el('div', 'mu-story'); var chip = U.chip(clip, { ctx: 'story', owner: fs, noLyrics: true }); box.appendChild(chip); fs.appendChild(box);
     P.duck(st.kind === 'video');
     var play = chip.querySelector('.mu-play'); if (play) play.click();
   }

@@ -43,7 +43,7 @@
     if (!ok) { el.appendChild(h('span', { class: 'mu-sub', text: 'Canción no disponible' })); return el; }
     var btn = h('button', { type: 'button', class: 'mu-play', 'aria-label': 'Escuchar fragmento' }, [M.artOf(clip, cfg()) ? h('img', { src: M.artOf(clip, cfg()), alt: '' }) : h('span', { class: 'mu-art-ph' })]);
     btn.appendChild(h('i', { class: 'mu-ic' }));
-    var lyBox = h('div', { class: 'mu-ly-box' }), ly = root.SvMusicLyrics && !o.compact ? root.SvMusicLyrics.bind(lyBox, clip, { style: o.lyricStyle || 'karaoke' }) : null;
+    var lyBox = h('div', { class: 'mu-ly-box' }), ly = root.SvMusicLyrics && !o.compact && !o.noLyrics ? root.SvMusicLyrics.bind(lyBox, clip, { style: o.lyricStyle || 'karaoke' }) : null;
     var st = function (s) { btn.classList.toggle('on', s === 'playing'); btn.classList.toggle('load', s === 'loading'); if (ly) { if (s === 'playing') ly.start(); else ly.stop(); } if (s === 'error') toast('No se pudo reproducir este fragmento'); };
     btn.addEventListener('click', function (e) { e.stopPropagation(); P.toggle(clip, { ctx: o.ctx || 'post', owner: owner, onState: st }); });
     el.appendChild(btn);

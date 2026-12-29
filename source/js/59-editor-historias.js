@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const W = 1080, H = 1920, FONT = 'Roboto, system-ui, sans-serif';
-  const F = [['Normal',1,1,1,0],['Vivo',1.05,1.1,1.4,0],['Cálido',1.05,1,1.1,.3],['Suave',1.1,.9,.9,0],['B/N',1,1.1,0,0],['Retro',1,.9,.8,.5],['Drama',.9,1.35,1.1,0]];
+  const F = [['Normal',1,1,1,0],['Vivo',1.08,1.18,1.65,0],['Cálido',1.06,1,1.25,.45],['Suave',1.16,.82,.82,0],['B/N',1.02,1.2,0,0],['Retro',1.04,.9,.7,.7],['Drama',.85,1.5,1.2,0]];
   const css = (i) => { const f = F[i] || F[0]; return `brightness(${f[1]}) contrast(${f[2]}) saturate(${f[3]}) sepia(${f[4]})`; };
   const load = (src, cors) => new Promise((ok) => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   const cvs = (w = W, h = H) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -13,7 +13,14 @@
 
   function wrap(g, t, max) { const out = []; for (const p of String(t).split('\n')) { let l = ''; for (const w of p.split(' ')) { const n = l ? l + ' ' + w : w; if (l && g.measureText(n).width > max) { out.push(l); l = w; } else l = n; } out.push(l); } return out; }
   function box(g, x, y, w, h, r) { g.beginPath(); g[g.roundRect ? 'roundRect' : 'rect'](x, y, w, h, r); }
+  function describe(g, text) {
+    g.save(); g.font = `500 44px ${FONT}`; g.textBaseline = 'middle';
+    const L = wrap(g, text, 940).slice(0, 4), top = H - 260 - L.length * 58, gr = g.createLinearGradient(0, top - 160, 0, H);
+    gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#000c'); g.fillStyle = gr; g.fillRect(0, top - 160, W, H - top + 160);
+    g.fillStyle = '#fff'; L.forEach((l, i) => g.fillText(l, 70, top + i * 58)); g.restore();
+  }
   function draw(g, ed, art) {
+    if (ed.d) describe(g, ed.d);   // debajo de lo que coloque la persona
     for (const it of ed.o) {
       const x = it.x * W, y = it.y * H, s = it.s; g.save(); g.textBaseline = 'middle';
       if (it.k === 'c') {
@@ -29,11 +36,6 @@
       }
       g.restore();
     }
-    if (!ed.d) return;
-    g.save(); g.font = `500 44px ${FONT}`; g.textBaseline = 'middle';
-    const L = wrap(g, ed.d, 940).slice(0, 4), top = H - 260 - L.length * 58, gr = g.createLinearGradient(0, top - 160, 0, H);
-    gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#000c'); g.fillStyle = gr; g.fillRect(0, top - 160, W, H - top + 160);
-    g.fillStyle = '#fff'; L.forEach((l, i) => g.fillText(l, 70, top + i * 58)); g.restore();
   }
   async function bake(url, ed, art) {
     const i = await load(url); if (!i) return null;
@@ -85,17 +87,18 @@
     }
     async function sticker(k) {   // k: 'c' portada · 'l' letra · 'n' solo audio
       const clip = compClip; let it = null;
-      if (clip && k === 'c') { me.art = clip.c ? await load(clip.c, true) : null; it = { k, x: .4, y: .8, s: 1, text: clip.t, a: clip.a }; }
+      if (clip && k === 'c') { me.art = clip.c ? await load(clip.c, true) : null; it = { k, x: .4, y: .66, s: 1, text: clip.t, a: clip.a }; }
       if (clip && k === 'l') {
         const all = await SvMusicLyrics.load(clip);
         const text = all ? SvMusicLyrics.windowLines(all, clip).slice(0, 5).map((l) => l.x).join('\n') : '';
         if (!text) { say('Esta canción no tiene letra sincronizada'); return false; }
-        it = { k, x: .5, y: .6, s: 1, c: '#ffffff', text };
+        it = { k, x: .5, y: .55, s: 1, c: '#ffffff', text };
       }
       ed.o = ed.o.filter((i) => i.k === 't'); if (it) ed.o.push(it); me.mode = k; redraw(); return true;
     }
     async function choose() {
       const c = await SvMusica.pick({ ctx: 'story' }); if (!c) return false;
+      await new Promise((ok) => setTimeout(ok, 160));
       compClip = c; if (window.svComposerMusic) svComposerMusic.sync();
       if (!(await sticker(me.mode || 'c'))) await sticker('c');
       return true;
@@ -120,8 +123,8 @@
     function filters() {
       let thumb = f.url;
       if (video) { const c = cvs(108, 192); try { c.getContext('2d').drawImage(media, 0, 0, 108, 192); thumb = c.toDataURL('image/jpeg'); } catch (e) { /* sin fotograma */ } }
-      const p = el(`<div class="ed-sheet"><b>Filtros</b><div class="ed-row">${F.map((x, i) => `<button data-f="${i}" class="${i === ed.f ? 'on' : ''}"><i style="background-image:url('${thumb}');filter:${css(i)}"></i>${x[0]}</button>`).join('')}</div><button class="ed-ok">Listo</button></div>`);
-      p.querySelector('.ed-row').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; ed.f = +b.dataset.f; media.style.filter = css(ed.f); p.querySelectorAll('[data-f]').forEach((n) => n.classList.toggle('on', n === b)); };
+      const p = el(`<div class="ed-sheet"><b>Filtros</b><div class="ed-row">${F.map((x, i) => `<button data-f="${i}" class="${i === ed.f ? 'on' : ''}"><i style="background-image:url('${thumb}');filter:${css(i)}!important"></i>${x[0]}</button>`).join('')}</div><button class="ed-ok">Listo</button></div>`);
+      p.querySelector('.ed-row').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; ed.f = +b.dataset.f; media.style.setProperty('filter', css(ed.f), 'important'); p.querySelectorAll('[data-f]').forEach((n) => n.classList.toggle('on', n === b)); };
       panel(p, root);
     }
     q('.ed-rail').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (a === 't') textMode(); else if (a === 'f') filters(); else music(a === 'l' ? 'l' : null); };
@@ -187,7 +190,7 @@
       fs.querySelectorAll('.story-slide-video').forEach((v) => { v.style.filter = ''; });
       const s = currentSortedList[curUserIdx].stories[curStoryIdx], ed = s.edit;
       if (ed && Array.isArray(ed.o)) {
-        const v = storySlideEls.current.querySelector('.story-slide-video'); if (v) v.style.filter = css(ed.f);
+        const v = storySlideEls.current.querySelector('.story-slide-video'); if (v) v.style.setProperty('filter', css(ed.f), 'important');
         const c = cvs(), g = c.getContext('2d'); c.className = 'ed-view'; fs.appendChild(c);
         const paint = (art) => { g.clearRect(0, 0, W, H); draw(g, { o: ed.o.slice(0, 12).map((i) => Object.assign({}, i)), d: ed.d }, art); };
         paint(null); if (s.clip && s.clip.c) load(s.clip.c, true).then(paint);
