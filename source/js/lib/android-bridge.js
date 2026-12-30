@@ -29,7 +29,7 @@
       else if (local && complete(local)) app.saveSession(local);
     } catch (e) { /* sin almacenamiento */ }
   }
-  /* Al volver desde el inicio nativo: toma la sesión más reciente; si cambió de cuenta, recarga. */
+  /* Al volver de la entrada nativa: toma la sesión más reciente; si cambió de cuenta, recarga. */
   window.svSync = function () {
     if (!KEY) return;
     var native = app.session(), local = localStorage.getItem(KEY);
@@ -38,22 +38,6 @@
       if (userOf(native) !== userOf(local)) location.reload();
     }
   };
-  /* Abre la sección pedida desde el inicio nativo, cuando la app web ya está lista. */
-  window.svOpen = function (section) {
-    var go = function () {
-      var tab = function (t) { var el = document.querySelector('.navbar .nav-icon[data-tab="' + t + '"]'); if (el) el.click(); };
-      if (/^post-/.test(section)) { history.replaceState(history.state, '', location.pathname); location.hash = section; }
-      else if (section === 'profile') { if (typeof openProfile === 'function') openProfile(myUsername); }
-      else if (section === 'create') { var c = document.getElementById('navCreate'); if (c) c.click(); }
-      else tab(section);
-    };
-    setTimeout(go, Math.max(0, 1500 - performance.now()));
-  };
-  /* El botón Inicio de la parte web vuelve a la pantalla nativa. */
-  document.addEventListener('click', function (e) {
-    var home = e.isTrusted && e.target.closest && e.target.closest('.navbar .nav-icon[data-tab="home"]');
-    if (home && app.session()) { e.preventDefault(); e.stopImmediatePropagation(); app.home(); }
-  }, true);
   /* v1.19 · Barras del teléfono transparentes: la web dibuja por debajo y usa estas medidas (--sv-top / --sv-bottom). */
   var html = document.documentElement;
   html.classList.add('sv-apk');

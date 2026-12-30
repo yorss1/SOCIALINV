@@ -53,12 +53,11 @@ public class WebActivity extends Activity {
 
     private FrameLayout root, fullscreen;
     private WebView web;
+    private boolean loaded;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private String csp = "";
-    private String pendingOpen;
-    private boolean loaded, fromLogin;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -92,7 +91,6 @@ public class WebActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 loaded = true;
-                openPending();
             }
 
             @Override
@@ -114,8 +112,6 @@ public class WebActivity extends Activity {
         });
         web.setWebChromeClient(new Chrome());
 
-        pendingOpen = getIntent().getStringExtra("open");
-        fromLogin = "login".equals(pendingOpen);
         if (state == null || web.restoreState(state) == null) web.loadUrl(startUrl(getIntent()));
     }
 
@@ -185,17 +181,7 @@ public class WebActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        pendingOpen = intent.getStringExtra("open");
-        fromLogin = "login".equals(pendingOpen);
         if (intent.getData() != null) { loaded = false; web.loadUrl(startUrl(intent)); }
-        else openPending();
-    }
-
-    /** Lleva la parte web a la sección pedida desde el inicio nativo. */
-    private void openPending() {
-        if (!loaded || pendingOpen == null || !SHARE_LINK.matcher(pendingOpen).matches()) return;
-        web.evaluateJavascript("window.svOpen&&svOpen('" + pendingOpen + "')", null);
-        pendingOpen = null;
     }
 
     @Override
@@ -331,7 +317,8 @@ public class WebActivity extends Activity {
     public void onBackPressed() {
         if (fullscreen != null) leaveFullscreen();
         else if (web.canGoBack()) web.goBack();
-        else goHome();
+        else if (Api.get(this).session().isEmpty()) goHome();   // sin sesión: volver a la bienvenida
+        else moveTaskToBack(true);
     }
 
     @Override
@@ -366,11 +353,7 @@ public class WebActivity extends Activity {
             boolean signedOut = json.isEmpty() && had;
             Api.get(WebActivity.this).saveSession(json);
             if (signedOut) runOnUiThread(() -> { web.clearHistory(); goHome(); finish(); });
-            else if (!had && !json.isEmpty()) runOnUiThread(() -> { if (fromLogin) { fromLogin = false; goHome(); } });
         }
-
-        @JavascriptInterface
-        public void home() { runOnUiThread(WebActivity.this::goHome); }
 
         @JavascriptInterface
         public void share(String text) {

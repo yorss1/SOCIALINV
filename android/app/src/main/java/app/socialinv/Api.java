@@ -26,11 +26,9 @@ final class Api {
         HttpError(int code, String message) { super(message); this.code = code; }
     }
 
-    private static final String SELECT = "*,author:profiles!posts_author_id_fkey(id,username,display_name,avatar_url)";
     private static Api instance;
     private final SharedPreferences prefs;
     private String url = "", key = "";
-    String publicUrl = "";
 
     static synchronized Api get(Context c) {
         if (instance == null) instance = new Api(c.getApplicationContext());
@@ -44,7 +42,6 @@ final class Api {
             String js = read(in);
             url = find(js, "supabaseUrl:\\s*'([^']*)'");
             key = find(js, "supabaseAnonKey:\\s*'([^']*)'");
-            publicUrl = find(js, "publicUrl:\\s*'([^']*)'");
         } catch (IOException ignored) { }
     }
 
@@ -65,15 +62,10 @@ final class Api {
         return host == null ? "" : "sb-" + host.split("\\.")[0] + "-auth-token";
     }
 
-    String userId() {
-        try { return new JSONObject(session()).getJSONObject("user").getString("id"); }
-        catch (JSONException e) { return ""; }
-    }
-
     /** Devuelve false si la cuenta usa verificación en dos pasos: entonces se entra por la parte web. */
     boolean login(String email, String password) throws IOException, JSONException {
         JSONObject body = new JSONObject().put("email", email).put("password", password);
-        JSONObject s = new JSONObject(send("POST", "/auth/v1/token?grant_type=password", body.toString(), null));
+        JSONObject s = new JSONObject(send("/auth/v1/token?grant_type=password", body.toString()));
         JSONArray factors = s.getJSONObject("user").optJSONArray("factors");
         for (int i = 0; factors != null && i < factors.length(); i++)
             if ("verified".equals(factors.getJSONObject(i).optString("status"))) return false;
@@ -81,63 +73,18 @@ final class Api {
         return true;
     }
 
-    private synchronized String token() throws IOException, JSONException {
-        String raw = session();
-        if (raw.isEmpty()) throw new HttpError(401, "Sin sesión");
-        JSONObject s = new JSONObject(raw);
-        if (s.optLong("expires_at") > System.currentTimeMillis() / 1000 + 60) return s.getString("access_token");
-        try {
-            JSONObject body = new JSONObject().put("refresh_token", s.getString("refresh_token"));
-            JSONObject fresh = new JSONObject(send("POST", "/auth/v1/token?grant_type=refresh_token", body.toString(), null));
-            saveSession(fresh.toString());
-            return fresh.getString("access_token");
-        } catch (HttpError e) {
-            if (e.code == 400 || e.code == 401 || e.code == 403) {
-                if (raw.equals(session())) saveSession("");
-                throw new HttpError(401, "La sesión caducó");
-            }
-            throw e;
-        }
-    }
-
-    /* ---------- Feed ---------- */
-
-    JSONArray posts(String rpc, String before) throws IOException, JSONException {
-        JSONObject body = new JSONObject().put("p_limit", 10);
-        if (before != null) body.put("p_before", before);
-        return new JSONArray(send("POST", "/rest/v1/rpc/" + rpc + "?select=" + Uri.encode(SELECT), body.toString(), token()));
-    }
-
-    /** Ids (separados por comas) de los pulsos a los que ya di me gusta. */
-    JSONArray myLikes(String ids) throws IOException, JSONException {
-        return new JSONArray(send("GET", "/rest/v1/likes?select=post_id&user_id=eq." + userId() + "&post_id=in.(" + ids + ")", null, token()));
-    }
-
-    void like(String postId, boolean on) throws IOException, JSONException {
-        if (on) send("POST", "/rest/v1/likes", new JSONObject().put("user_id", userId()).put("post_id", postId).toString(), token());
-        else send("DELETE", "/rest/v1/likes?user_id=eq." + userId() + "&post_id=eq." + Uri.encode(postId), null, token());
-    }
-
-    void archive(String postId) throws IOException, JSONException {
-        String now = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US).format(new java.util.Date());
-        send("PATCH", "/rest/v1/posts?id=eq." + Uri.encode(postId), new JSONObject().put("archived_at", now).toString(), token());
-    }
-
     /* ---------- HTTP ---------- */
 
-    private String send(String method, String path, String body, String token) throws IOException {
+    private String send(String path, String body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url + path).openConnection();
         c.setConnectTimeout(12000);
         c.setReadTimeout(20000);
-        c.setRequestMethod(method);   // en Android también admite PATCH
+        c.setRequestMethod("POST");
         c.setRequestProperty("apikey", key);
-        if (token != null) c.setRequestProperty("Authorization", "Bearer " + token);
         try {
-            if (body != null) {
-                c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json");
-                try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
-            }
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
             int code = c.getResponseCode();
             InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
             String text = in == null ? "" : read(in);
