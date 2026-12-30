@@ -54,7 +54,7 @@ function updateFeedEmptyState() {
 
 document.getElementById('postOptionsCopyLink').addEventListener('click', () => {
   const postId = activeOptionsPostId;
-  const shareText = `${svShareBase()}#${postId}`;
+  const shareText = `${svShareBase()}#post-${postId}`;
   const finish = () => closeTopNavView();
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(shareText).then(finish).catch(finish);

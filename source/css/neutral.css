@@ -161,16 +161,16 @@ html, body { background: var(--nu-bg); }
    ===================================================================== */
 .story-fs-overlay { background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .story-fs { top: 0; bottom: 0; left: 0; right: 0; width: min(100%, 480px); margin: 0 auto; border-radius: 0; box-shadow: none; transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
-.story-fs .story-progress { padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 0; gap: 3px; }
+.story-fs .story-progress { padding: calc(10px + var(--sv-top, env(safe-area-inset-top, 0px))) 10px 0; gap: 3px; }
 .story-fs .story-progress .bar { height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .35); }
-.story-fs-header { top: calc(18px + env(safe-area-inset-top, 0px)); padding: 10px 12px; }
+.story-fs-header { top: calc(18px + var(--sv-top, env(safe-area-inset-top, 0px))); padding: 10px 12px; }
 .story-fs-header .avatar { width: 32px; height: 32px; border: 0; }
 .story-fs-header .username { font-weight: 600; }
 .story-fs-header .close-btn { width: 36px; height: 36px; }
 .story-fs-header .close-btn svg { width: 22px; height: 22px; stroke-width: 1.8; }
 .story-fs-body { background: #000; touch-action: none; }
 .story-slide img, .story-slide video { user-select: none; -webkit-user-drag: none; }
-.story-fs-footer { left: 0; right: 0; width: auto; box-sizing: border-box; padding: 40px 12px calc(14px + env(safe-area-inset-bottom, 0px)); gap: 4px; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); }
+.story-fs-footer { left: 0; right: 0; width: auto; box-sizing: border-box; padding: 40px 12px calc(14px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); gap: 4px; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); }
 .story-fs-footer input { min-width: 0; width: auto; padding: 11px 16px; border: 1px solid rgba(255, 255, 255, .7); font-size: 14.5px; }
 .story-fs-footer .action-btn { flex: none; width: 44px; height: 44px; }
 .story-fs-footer .action-btn svg { stroke-width: 1.7; }
@@ -386,7 +386,7 @@ html body #pfShareProfileBtn, html body #pfMessageBtn, html body #pfCardBtn { ba
    ACCESO (inicio de sesión / registro) — papel y tinta, sin adornos
    ===================================================================== */
 html.auth-open, html.auth-open body { overflow: hidden; }
-.auth-overlay { position: fixed; inset: 0; z-index: 200000; overflow-y: auto; background: var(--nu-bg); color: var(--nu-ink); display: flex; justify-content: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.auth-overlay { position: fixed; inset: 0; z-index: 200000; overflow-y: auto; background: var(--nu-bg); color: var(--nu-ink); display: flex; justify-content: center; padding: calc(24px + var(--sv-top, env(safe-area-inset-top, 0px))) 20px calc(24px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); }
 .auth-overlay[hidden] { display: none; }
 .auth-card { width: 100%; max-width: 380px; margin: auto 0; }
 .auth-brand { font-size: 18px; font-weight: 800; letter-spacing: .1em; margin-bottom: 36px; }
@@ -416,10 +416,10 @@ html.sv-connected .cl-online-dot, html.sv-connected .msg-person .msg-ring::after
 html.cm-open, html.cm-open body { overflow: hidden; }
 .cm-view { position: fixed; inset: 0; z-index: 399000; background: var(--nu-bg); color: var(--nu-ink); display: flex; flex-direction: column; }
 .cm-view[hidden] { display: none; }
-.cm-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; }
+.cm-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--sv-top, env(safe-area-inset-top, 0px))) 12px 10px; }
 .cm-bar h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-back { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--nu-sunk); color: var(--nu-ink); display: grid; place-items: center; cursor: pointer; flex: none; }
-.cm-body { flex: 1; overflow-y: auto; padding: 4px 16px calc(110px + env(safe-area-inset-bottom, 0px)); }
+.cm-body { flex: 1; overflow-y: auto; padding: 4px 16px calc(110px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); }
 .cm-tabs { display: flex; gap: 8px; margin: 4px 0 12px; }
 .cm-tab { flex: 1; height: 40px; border: 1px solid var(--nu-line); border-radius: 20px; background: transparent; color: var(--nu-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .cm-tab.on { background: var(--nu-ink); color: var(--nu-on-ink); border-color: var(--nu-ink); }
@@ -433,7 +433,7 @@ html.cm-open, html.cm-open body { overflow: hidden; }
 .cm-info small, .cm-meta { color: var(--nu-sub); font-size: 13px; }
 .cm-badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: var(--nu-sunk); }
 .cm-empty { text-align: center; color: var(--nu-sub); font-size: 14px; padding: 36px 12px; margin: 0; }
-.cm-fab { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: 420px; margin: 0 auto; height: 50px; border: 0; border-radius: 25px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.cm-fab { position: fixed; left: 16px; right: 16px; bottom: calc(16px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); max-width: 420px; margin: 0 auto; height: 50px; border: 0; border-radius: 25px; background: var(--nu-ink); color: var(--nu-on-ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .cm-head { text-align: center; padding: 8px 0 16px; border-bottom: 1px solid var(--nu-line); margin-bottom: 12px; }
 .cm-head h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.02em; }
 .cm-desc { margin: 10px 8px 14px; font-size: 14.5px; line-height: 1.45; }

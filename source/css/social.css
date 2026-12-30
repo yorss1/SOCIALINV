@@ -6,7 +6,7 @@
 .notif-btn.has-unread .notif-dot{display:block}
 .sv-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:10040}
 .sv-overlay.open{opacity:1;pointer-events:auto}
-.sv-sheet{position:fixed;left:0;right:0;bottom:0;max-height:78%;background:#fff;color:#000;border-radius:24px 24px 0 0;padding:8px 0 max(16px,env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,0,1);z-index:10050;display:flex;flex-direction:column}
+.sv-sheet{position:fixed;left:0;right:0;bottom:0;max-height:78%;background:#fff;color:#000;border-radius:24px 24px 0 0;padding:8px 0 max(16px,var(--sv-bottom, env(safe-area-inset-bottom, 0px)));transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,0,1);z-index:10050;display:flex;flex-direction:column}
 .sv-sheet.open{transform:none}
 .sv-grab{width:40px;height:5px;border-radius:3px;background:#ccc;margin:6px auto 10px}
 .sv-head{display:flex;align-items:center;justify-content:space-between;padding:0 20px 10px;font-weight:700;font-size:18px}

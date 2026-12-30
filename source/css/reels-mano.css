@@ -14,7 +14,7 @@
    Reparto vertical (390×844, de abajo a arriba): dock 60 + 10 · hueco 16 · fila de acciones 46 · hueco 14 · usuario + descripción.
    Se carga después de redesign.css/pulso.css y antes de lite.css.
    ===================================================== */
-:root { --rl-sb: env(safe-area-inset-bottom, 0px); --rl-st: env(safe-area-inset-top, 0px); }
+:root { --rl-sb: var(--sv-bottom, env(safe-area-inset-bottom, 0px)); --rl-st: var(--sv-top, env(safe-area-inset-top, 0px)); }
 .reel-item { content-visibility: auto; contain-intrinsic-size: 100vw 100dvh; touch-action: pan-y; }   /* pan-y: el navegador no hace zoom con el pellizco (es el gesto de pantalla completa) y los gestos horizontales son nuestros */
 .reels-scroll { touch-action: pan-y; }
 

@@ -13,7 +13,7 @@
 
 .ns-overlay { position: fixed; inset: 0; z-index: var(--z-sheet-create-overlay, 99990); background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .ns-overlay.open { opacity: 1; pointer-events: auto; }
-.ns-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet-create, 99991); max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 8px 18px calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--nu-bg, #fff); color: var(--nu-ink, #111); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s; }
+.ns-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet-create, 99991); max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 8px 18px calc(18px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); background: var(--nu-bg, #fff); color: var(--nu-ink, #111); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s; }
 .ns-sheet.open { transform: none; }
 .ns-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--nu-line, #ddd); margin: 4px auto 10px; }
 .ns-sheet h3 { margin: 0 0 6px; font-size: 17px; text-align: center; }
@@ -61,7 +61,7 @@
 
 /* ================= Visor a pantalla completa (v68) ================= */
 .nv { position: fixed; inset: 0; z-index: 99995; display: none; flex-direction: column; color: #fff; background: #0b0508; overflow: hidden;
-  --nv-h: 330; --nvc: min(76vw, 40vh); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  --nv-h: 330; --nvc: min(76vw, 40vh); padding-bottom: var(--sv-bottom, env(safe-area-inset-bottom, 0px)); }
 .nv.open { display: flex; }
 .nv-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, hsl(var(--nv-h) 70% 28%), #0b0508 70%); }
 .nv-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 28%, transparent 55%, rgba(0, 0, 0, .7)); pointer-events: none; }

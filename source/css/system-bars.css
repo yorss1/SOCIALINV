@@ -9,7 +9,7 @@
 html[data-sv-mode="dark"] { --nu-bg: hsl(var(--sv-h, 0) calc(var(--sv-s, 0%) * .6) 6%); --nu-ink: #f5f5f5; --nu-on-ink: #0a0a0a; }
 html[data-sv-type="solid"][data-sv-mode="light"] { --nu-bg: #fff; --nu-ink: #000; --nu-on-ink: #fff; }
 html[data-sv-type="solid"][data-sv-mode="dark"] { --nu-bg: #000; --nu-ink: #fff; --nu-on-ink: #000; }
-html { background-color: var(--nu-bg); --sv-sat: env(safe-area-inset-top, 0px); --sv-sab: env(safe-area-inset-bottom, 0px); }
+html { background-color: var(--nu-bg); --sv-sat: var(--sv-top, env(safe-area-inset-top, 0px)); --sv-sab: var(--sv-bottom, env(safe-area-inset-bottom, 0px)); }
 
 body::before, body::after {
   content: ''; position: fixed; left: 0; right: 0; z-index: 9890; pointer-events: none;

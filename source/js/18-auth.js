@@ -39,9 +39,11 @@
   }
   function resetCaptcha() { capToken = ''; if (SITEKEY && window.turnstile && capId !== null) { try { window.turnstile.reset(capId); } catch (e) { /* sin widget */ } } }
 
+  const ART = ['peek', 'loaf', 'curious', 'box', 'sleep', 'face', 'loaf-b', 'peek-b', 'curious-b', 'box-b', 'peek', 'loaf'];
   function shell(title, sub, body) {
     root.innerHTML =
-      '<div class="auth-card"><div class="auth-brand">SOCIALINV</div>' +
+      '<div class="auth-hero" aria-hidden="true"><div>' + ART.map((a, i) => '<span class="c' + i % 5 + '"><img src="source/imgs/duke/' + a + '.webp" alt="" decoding="async"></span>').join('') + '</div></div>' +
+      '<div class="auth-card">' +
       '<h1 class="auth-title">' + esc(title) + '</h1>' + (sub ? '<p class="auth-sub">' + esc(sub) + '</p>' : '') +
       '<form class="auth-form" novalidate>' + body + '</form></div>';
     if (body.indexOf('auth-captcha') > -1) mountCaptcha();
@@ -54,7 +56,7 @@
   const busy = (on) => root.querySelectorAll('button, input').forEach((e) => { e.disabled = on; });
 
   function viewLogin() {
-    const f = shell('Inicia sesión', 'Entra para ver a tu gente.',
+    const f = shell('Un mundo por explorar', 'Inicia sesión para continuar.',
       field('email', 'Correo', 'email', 'autocomplete="email" inputmode="email" required') +
       field('password', 'Contraseña', 'password', 'autocomplete="current-password" required') + capHtml + msg +
       '<button class="auth-primary" type="submit">Entrar</button>' +

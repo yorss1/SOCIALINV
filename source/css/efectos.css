@@ -14,7 +14,7 @@
 .fxp.dark .fxp-note { color: rgba(255, 255, 255, .65); }
 .call-sub { margin: 10px 0 8px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .7); }
 /* Estudio */
-.fxs { position: fixed; inset: 0; z-index: 300100; display: flex; flex-direction: column; background: var(--nu-bg); color: var(--nu-ink); padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.fxs { position: fixed; inset: 0; z-index: 300100; display: flex; flex-direction: column; background: var(--nu-bg); color: var(--nu-ink); padding: var(--sv-top, env(safe-area-inset-top, 0px)) 0 var(--sv-bottom, env(safe-area-inset-bottom, 0px)); }
 .fxs-top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
 .fxs-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--nu-sunk); color: var(--nu-ink); font-size: 16px; cursor: pointer; }
 .fxs-name { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--nu-line); border-radius: 20px; background: var(--nu-sunk); color: var(--nu-ink); padding: 0 14px; font: inherit; font-weight: 700; }

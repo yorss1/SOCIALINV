@@ -1,0 +1,23 @@
+/* v1.19 · Barras del teléfono transparentes y difuminado progresivo bajo la hora.
+   El alto llega desde el borde superior hasta 15 px por debajo de la hora (centrada en la barra de estado). */
+html.sv-apk body::before, html.sv-apk body::after { display: none; }
+
+#svBlur { position: fixed; left: 0; right: 0; top: 0; height: calc(var(--sv-top, env(safe-area-inset-top, 0px)) / 2 + 22px);
+  z-index: 199992; /* justo encima del panel de perfil (199991) */ pointer-events: none; display: none; }
+/* sin opacity en el contenedor: eso anula el desenfoque de las capas */
+#svBlur.on { display: block; }
+#svBlur i { position: absolute; inset: 0; }
+/* cuatro capas: cada una desenfoca más y ocupa menos, así la transición no tiene escalones */
+html #svBlur i:nth-child(1) { -webkit-backdrop-filter: blur(1px) !important; backdrop-filter: blur(1px) !important; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+html #svBlur i:nth-child(2) { -webkit-backdrop-filter: blur(2px) !important; backdrop-filter: blur(2px) !important; -webkit-mask-image: linear-gradient(#000 40%, transparent 80%); mask-image: linear-gradient(#000 40%, transparent 80%); }
+html #svBlur i:nth-child(3) { -webkit-backdrop-filter: blur(5px) !important; backdrop-filter: blur(5px) !important; -webkit-mask-image: linear-gradient(#000 25%, transparent 62%); mask-image: linear-gradient(#000 25%, transparent 62%); }
+html #svBlur i:nth-child(4) { -webkit-backdrop-filter: blur(9px) !important; backdrop-filter: blur(9px) !important; -webkit-mask-image: linear-gradient(#000 10%, transparent 46%); mask-image: linear-gradient(#000 10%, transparent 46%); }
+
+/* Barra de botones del teléfono transparente: las hojas de abajo no deben quedar
+   debajo de ella. */
+html.sv-apk .create-sheet,
+html.sv-apk .post-options-menu { bottom: calc(var(--sv-bottom, 0px) + 6px); }
+html.sv-apk .comments-drawer { padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }
+html.sv-apk #chatWindow,
+html.sv-apk .settings-modal,
+html.sv-apk .follow-list-modal { padding-top: var(--sv-top, 0px); padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }

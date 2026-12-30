@@ -4,7 +4,7 @@
 .chat-gif-img{display:block;border-radius:16px;background:rgba(128,128,128,.2);max-width:60vw;object-fit:cover}
 .chat-bubble.is-gif{position:relative}
 .chat-gif-tag{position:absolute;left:8px;bottom:8px;font:700 10px/1 system-ui;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:3px 5px}
-#stkPanel{position:absolute;left:0;right:0;bottom:0;z-index:60;height:min(55vh,420px);background:var(--sv-sheet,#161616);color:var(--sv-text,#fff);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#stkPanel{position:absolute;left:0;right:0;bottom:0;z-index:60;height:min(55vh,420px);background:var(--sv-sheet,#161616);color:var(--sv-text,#fff);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);display:none;flex-direction:column;padding-bottom:var(--sv-bottom, env(safe-area-inset-bottom, 0px))}
 #stkPanel.open{display:flex}
 .stk-tabs{display:flex;gap:6px;padding:10px 12px 6px;align-items:center}
 .stk-tab{flex:0 0 auto;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;background:rgba(128,128,128,.18);border:0;color:inherit}

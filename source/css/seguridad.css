@@ -8,7 +8,7 @@
 .sc-ta { width: 100%; min-height: 90px; box-sizing: border-box; border: 1px solid var(--nu-line); border-radius: 12px; background: transparent; color: var(--nu-ink); font: inherit; font-size: 14px; padding: 10px 12px; margin-bottom: 10px; resize: vertical; }
 .sc-ok { background: var(--nu-ink); color: var(--nu-on-ink); }
 .sc-bad { background: var(--nu-like, #d33); color: #fff; }
-.sc-banner { position: fixed; left: 0; right: 0; top: 0; z-index: 189000; border: 0; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; background: var(--nu-like, #d33); color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
+.sc-banner { position: fixed; left: 0; right: 0; top: 0; z-index: 189000; border: 0; padding: calc(8px + var(--sv-top, env(safe-area-inset-top, 0px))) 12px 8px; background: var(--nu-like, #d33); color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
 .sc-tabs { flex-wrap: wrap; }
 .sc-tabs .cm-tab { min-width: 46%; }
 .sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -29,7 +29,7 @@
 .svw-btn { position: absolute; left: 12px; bottom: calc(100% + 8px); border: 0; border-radius: 999px; padding: 7px 14px; background: rgba(0,0,0,.55); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .svw-btn[hidden] { display: none; }
 .svw-sheet { position: fixed; inset: 0; z-index: 400000; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
-.svw-card { width: 100%; max-width: 520px; max-height: 70%; display: flex; flex-direction: column; background: var(--nu-bg, #fff); color: var(--nu-ink, #111); border-radius: 20px 20px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.svw-card { width: 100%; max-width: 520px; max-height: 70%; display: flex; flex-direction: column; background: var(--nu-bg, #fff); color: var(--nu-ink, #111); border-radius: 20px 20px 0 0; padding: 14px 16px calc(14px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); }
 .svw-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 16px; }
 .svw-x { border: 0; background: transparent; color: inherit; font-size: 26px; line-height: 1; padding: 0 6px; cursor: pointer; }
 .svw-list { overflow-y: auto; }
@@ -39,7 +39,7 @@
 .svw-empty { text-align: center; color: var(--nu-sub, #777); padding: 18px 0; margin: 0; }
 
 /* Progreso de subidas grandes (lib/upload-big.js) */
-.svup-pill { position: fixed; left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); z-index: 999980; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); font-size: 13px; font-weight: 600; max-width: 520px; margin: 0 auto; }
+.svup-pill { position: fixed; left: 12px; right: 12px; bottom: calc(78px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); z-index: 999980; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--nu-ink, #111); color: var(--nu-on-ink, #fff); font-size: 13px; font-weight: 600; max-width: 520px; margin: 0 auto; }
 .svup-pill[hidden] { display: none; }
 .svup-txt { flex: 1 1 auto; min-width: 0; }
 .svup-bar { flex: 0 0 72px; height: 6px; border-radius: 3px; background: rgba(127,127,127,.4); overflow: hidden; }

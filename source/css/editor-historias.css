@@ -1,6 +1,6 @@
 #composer.ed-on .composer-body{display:flex!important;flex-direction:column!important;background:#000!important;padding:0!important;overflow:hidden!important}
 #composer.ed-on .composer-body>:not(.ed-root):not(.composer-caption):not(#composerPublish){display:none!important}
-#composer.ed-on .composer-caption{display:block!important;position:static!important;flex:none!important;height:auto!important;min-height:0!important;margin:8px 12px calc(env(safe-area-inset-bottom) + 10px)!important;padding:14px 18px!important;background:#efefef!important;border-radius:20px}
+#composer.ed-on .composer-caption{display:block!important;position:static!important;flex:none!important;height:auto!important;min-height:0!important;margin:8px 12px calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 10px)!important;padding:14px 18px!important;background:#efefef!important;border-radius:20px}
 #composer.ed-on .composer-caption *{color:#161816!important;min-height:0!important;margin:0!important;padding:0!important}
 #composer.ed-on #composerCaptionDiv{max-height:44px;overflow:auto}
 #composer.ed-panel #composerPublish{opacity:.4;pointer-events:none}
@@ -21,7 +21,7 @@
 .ed-size{position:absolute;left:10px;top:25%;height:45%;width:28px;writing-mode:vertical-lr;direction:rtl;accent-color:#fff}
 .ed-dots{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:10px}
 .ed-root .ed-dots button{width:30px;height:30px;border-radius:50%;border:2px solid #fff}
-.ed-sheet{flex:none;margin-top:8px;background:#fff;color:#161816;border-radius:28px 28px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 12px)}
+.ed-sheet{flex:none;margin-top:8px;background:#fff;color:#161816;border-radius:28px 28px 0 0;padding:16px 16px calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 12px)}
 .ed-row{display:flex;gap:10px;overflow-x:auto;padding:10px 4px}
 .ed-root .ed-row button{flex:none;padding:0;font-size:12px}
 .ed-row i{display:block;width:56px;height:82px;margin-bottom:5px;border-radius:14px;background:center/cover}
@@ -45,6 +45,6 @@ body:has(#composer.open) .mu-sheet{z-index:calc(var(--z-sheet-composer) + 2)}
 .ed-stage,.ed-txt{animation:edIn .2s ease-out}
 .ed-root button:active{transform:scale(.92)}
 /* visor: la canción va pequeña bajo el nombre, sin tapar portada, letra ni descripción */
-#storyFs .mu-story{top:calc(env(safe-area-inset-top,0px) + 70px);bottom:auto;right:auto;justify-content:flex-start}
+#storyFs .mu-story{top:calc(var(--sv-top, env(safe-area-inset-top, 0px)) + 70px);bottom:auto;right:auto;justify-content:flex-start}
 #storyFs .mu-story .mu-chip{max-width:260px}
 #storyFs .mu-story .mu-chip{transform:scale(.76);transform-origin:top left}

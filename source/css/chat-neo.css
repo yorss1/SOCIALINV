@@ -49,7 +49,7 @@ html[data-sv-mode="dark"] #chatWindow{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c
 #chatWindow.bg-custom .chat-input-bar{border-radius:32px}#chatWindow.bg-custom .chat-input-wrap{background:transparent!important}
 /* v1.3.0 */
 #chatWindow #chatSearchBtn,#chatWindow .cwh-actions>:not(#chatCallBtn):not(#chatVideoBtn):not(#chatSettingsBtn){display:none!important}
-.cn-menu{position:absolute;top:calc(env(safe-area-inset-top,0px) + 70px);right:12px;z-index:30;display:grid;min-width:200px;padding:6px;border-radius:22px;background:var(--cn-bg);border:2px solid var(--cn-soft)}
+.cn-menu{position:absolute;top:calc(var(--sv-top, env(safe-area-inset-top, 0px)) + 70px);right:12px;z-index:30;display:grid;min-width:200px;padding:6px;border-radius:22px;background:var(--cn-bg);border:2px solid var(--cn-soft)}
 .cn-menu button{border:0;background:none;color:var(--cn-ink);padding:13px 16px;text-align:left;font:700 15px inherit}
 #chatWindow .cn-infield{background:transparent!important;color:var(--cn-ink)!important;margin-left:-58px;margin-right:8px;position:relative;z-index:2}
 #chatWindow .cn-infield svg{color:var(--cn-ink)}
@@ -70,7 +70,7 @@ html[data-sv-mode="dark"] #chatWindow{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c
 #musShareSong{cursor:pointer}
 #mediaUploadSheet #musCancel{background:var(--nu-ink,#000)!important;color:var(--nu-bg,#fff)!important;border-radius:30px;margin:10px auto;width:220px;text-align:center;font-weight:800}
 /* Nuevo chat */
-#messengerComposeBtn{position:fixed!important;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;width:auto!important;height:50px!important;padding:0 26px!important;border-radius:30px!important;display:flex!important;align-items:center;gap:8px;white-space:nowrap;background:var(--nu-ink,#000)!important;color:var(--nu-bg,#fff)!important}
+#messengerComposeBtn{position:fixed!important;left:50%;bottom:calc(84px + var(--sv-bottom, env(safe-area-inset-bottom, 0px)));transform:translateX(-50%);z-index:20;width:auto!important;height:50px!important;padding:0 26px!important;border-radius:30px!important;display:flex!important;align-items:center;gap:8px;white-space:nowrap;background:var(--nu-ink,#000)!important;color:var(--nu-bg,#fff)!important}
 #messengerComposeBtn svg{color:var(--nu-bg,#fff);stroke:currentColor;width:20px;height:20px}
 .cn-new{font-weight:800;color:var(--nu-bg,#fff)}
 /* v1.3.1: barra igual que el encabezado, campo transparente, menú, avisos y grabación */
@@ -79,7 +79,7 @@ html[data-sv-mode="dark"] #chatWindow{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c
 #chatWindow .chat-textarea,#chatWindow .chat-textarea-mirror{box-sizing:border-box!important;min-height:42px!important;margin:0!important;padding:11px 46px 11px 8px!important;line-height:20px!important;font-size:16px!important;border:0!important}
 #chatWindow .chat-textarea{background:transparent!important;box-shadow:none!important}
 #chatWindow .cn-infield{margin-left:-52px;margin-right:2px}
-#chatWindow .chat-to-bottom{left:auto!important;right:18px!important;transform:none;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;background:var(--cn-ink)!important;color:var(--cn-bg)!important}
+#chatWindow .chat-to-bottom{left:auto!important;right:18px!important;transform:none;bottom:calc(84px + var(--sv-bottom, env(safe-area-inset-bottom, 0px)))!important;background:var(--cn-ink)!important;color:var(--cn-bg)!important}
 .cn-menu{--cn-bg:#fff;--cn-ink:#000;--cn-soft:#efefef;position:fixed!important;top:70px;z-index:100000}
 html[data-sv-mode="dark"] .cn-menu{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c1c}
 #chatWindow .chat-bubble-row .chat-bubble:is(.cn-event,.is-call){display:flex;align-items:center;gap:10px;padding:9px 16px 9px 9px!important;background:var(--cn-bg)!important;color:var(--cn-ink)!important;border:2px solid var(--cn-ink)!important;font-weight:800}
@@ -122,6 +122,6 @@ html[data-sv-mode="dark"] .cn-menu{--cn-bg:#000;--cn-ink:#fff;--cn-soft:#1c1c1c}
 #chatWindow .sv-retry{display:block;margin:4px 0;border:0;border-radius:16px;padding:8px 12px;background:#e0245e;color:#fff;font:800 12px inherit}
 
 /* v1.12.0 · girar cámara */
-.sv-flip{position:absolute;right:14px;top:calc(env(safe-area-inset-top,0px) + 78px);z-index:30;width:46px;height:46px;border:0;border-radius:50%;background:#000c;color:#fff;display:grid;place-items:center}
+.sv-flip{position:absolute;right:14px;top:calc(var(--sv-top, env(safe-area-inset-top, 0px)) + 78px);z-index:30;width:46px;height:46px;border:0;border-radius:50%;background:#000c;color:#fff;display:grid;place-items:center}
 .sv-flip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .fxs-stage{position:relative}.fxs-stage .sv-flip,.gm-stage .sv-flip{top:12px}

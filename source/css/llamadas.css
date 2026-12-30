@@ -1,6 +1,6 @@
 /* ================= v78 · Llamadas y videollamadas (diseño oficial: superficie de medios oscura + botones planos; sin degradados) =================
    Superficie siempre oscura (como el visor de historias): botones blancos/negros, velos rgba planos y --nu-like para colgar. */
-.call-overlay { padding: calc(56px + env(safe-area-inset-top, 0px)) 18px calc(28px + env(safe-area-inset-bottom, 0px)); background: #000; color: #fff; overflow: hidden; touch-action: manipulation; }
+.call-overlay { padding: calc(56px + var(--sv-top, env(safe-area-inset-top, 0px))) 18px calc(28px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); background: #000; color: #fff; overflow: hidden; touch-action: manipulation; }
 .call-overlay.video-call::before { background: rgba(0, 0, 0, .22); }
 .call-overlay > .call-video-bg { opacity: 1; background: #000; object-fit: cover; transition: opacity .25s; }
 .call-overlay.peer-scr > .call-video-bg { object-fit: contain; }
@@ -26,10 +26,10 @@
 .call-q.q1 i:nth-child(1) { background: var(--nu-like); }
 /* Tu cámara (PiP): se arrastra a cualquier esquina y al tocarla se intercambia con la otra persona */
 .call-self-preview { top: auto; right: auto; left: auto; width: 96px; height: 136px; border-radius: 16px; border: 2px solid rgba(255, 255, 255, .85); box-shadow: none; z-index: 3; touch-action: none; transition: left .22s cubic-bezier(.2, .9, .25, 1), top .22s cubic-bezier(.2, .9, .25, 1), width .2s, height .2s; }
-.call-self-preview.pip-tr { right: 14px; top: calc(64px + env(safe-area-inset-top, 0px)); }
-.call-self-preview.pip-tl { left: 14px; top: calc(64px + env(safe-area-inset-top, 0px)); }
-.call-self-preview.pip-br { right: 14px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
-.call-self-preview.pip-bl { left: 14px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+.call-self-preview.pip-tr { right: 14px; top: calc(64px + var(--sv-top, env(safe-area-inset-top, 0px))); }
+.call-self-preview.pip-tl { left: 14px; top: calc(64px + var(--sv-top, env(safe-area-inset-top, 0px))); }
+.call-self-preview.pip-br { right: 14px; bottom: calc(150px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); }
+.call-self-preview.pip-bl { left: 14px; bottom: calc(150px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); }
 .call-self-preview.dragging { transition: none; }
 .call-overlay:not(.video-call) .call-self-preview { display: none; }
 .call-self-video.off { opacity: .15; }
@@ -52,14 +52,14 @@
 .call-btn.accept svg { background: #fff; stroke: #000; }
 .call-btn.accept svg * { stroke: #000; }
 .call-btn.end-call small, .call-btn.accept small, .call-inc-col small { font-size: 12.5px; color: rgba(255, 255, 255, .85); }
-.call-quick { position: absolute; left: 0; right: 0; bottom: calc(190px + env(safe-area-inset-bottom, 0px)); display: none; flex-direction: column; align-items: center; gap: 8px; padding: 0 18px; }
+.call-quick { position: absolute; left: 0; right: 0; bottom: calc(190px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); display: none; flex-direction: column; align-items: center; gap: 8px; padding: 0 18px; }
 .call-overlay.incoming .call-quick { display: flex; }
 .call-quick > button { border: 0; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 20px; cursor: pointer; }
 .call-quick-list { display: none; flex-direction: column; gap: 8px; width: min(100%, 360px); }
 .call-quick.open .call-quick-list { display: flex; }
 .call-quick-list button { border: 0; background: #fff; color: #000; font: inherit; font-size: 14.5px; font-weight: 600; padding: 12px 16px; border-radius: 16px; cursor: pointer; text-align: left; }
 /* Hoja «Más» */
-.call-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: none; flex-direction: column; gap: 14px; padding: 14px 16px calc(22px + env(safe-area-inset-bottom, 0px)); background: #000; border-radius: 24px 24px 0 0; max-height: 70%; overflow-y: auto; }
+.call-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: none; flex-direction: column; gap: 14px; padding: 14px 16px calc(22px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); background: #000; border-radius: 24px 24px 0 0; max-height: 70%; overflow-y: auto; }
 .call-sheet-back { position: absolute; inset: 0; z-index: 5; display: none; background: rgba(0, 0, 0, .35); }
 .call-overlay.sheet-open .call-sheet { display: flex; }
 .call-overlay.sheet-open .call-sheet-back { display: block; }
@@ -80,5 +80,5 @@
 .call-back { align-self: flex-start; border: 0; background: transparent; color: rgba(255, 255, 255, .85); font: inherit; font-size: 14px; cursor: pointer; padding: 0; }
 /* Reacciones que suben */
 .call-reacts { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
-.call-react-float { position: absolute; bottom: calc(140px + env(safe-area-inset-bottom, 0px)); font-size: 44px; line-height: 1; will-change: transform, opacity; }
+.call-react-float { position: absolute; bottom: calc(140px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); font-size: 44px; line-height: 1; will-change: transform, opacity; }
 html.lite .call-overlay.idle .call-btns { transition: none; }

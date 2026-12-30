@@ -1,7 +1,7 @@
 /* SOCIALINV · Música (selector y adjunto) — v85. Papel y tinta: solo tokens --nu-*, sin degradados (regla de oro 12). */
 .mu-overlay { position: fixed; inset: 0; z-index: var(--z-sheet-create-overlay); background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .mu-overlay.open { opacity: 1; pointer-events: auto; }
-.mu-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet-create); max-height: 90vh; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--nu-bg); color: var(--nu-ink); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s; }
+.mu-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet-create); max-height: 90vh; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(16px + var(--sv-bottom, env(safe-area-inset-bottom, 0px))); background: var(--nu-bg); color: var(--nu-ink); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s; }
 .mu-overlay.open .mu-sheet { transform: none; }
 .mu-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--nu-line); margin: 4px auto 8px; }
 .mu-head { display: flex; align-items: center; justify-content: space-between; }
