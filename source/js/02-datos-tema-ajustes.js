@@ -233,7 +233,7 @@ let settingsCurrentScreen = 'main';
 function showSettingsScreen(id) {
   settingsCurrentScreen = id;
   document.querySelectorAll('.settings-screen').forEach(s => s.classList.toggle('active', s.id === 'settingsScreen-' + id));
-  const titles = { main: 'Ajustes', activity: 'Actividad', saved: 'Guardados', privacy: 'Privacidad', archive: 'Archivo', personalization: 'Personalización' };
+  const titles = { main: 'Ajustes', activity: 'Actividad', saved: 'Guardados', privacy: 'Privacidad', archive: 'Archivo', personalization: 'Personalización', notifications: 'Notificaciones' };
   document.getElementById('settingsTitle').textContent = titles[id] || 'Ajustes';
   document.getElementById('settingsBackBtn').dataset.mode = id === 'main' ? 'close' : 'back';
   document.querySelector('.settings-body').scrollTop = 0;

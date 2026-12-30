@@ -40,8 +40,10 @@
     return true;
   }
 
-  async function pull() {
-    const p = await B.myProfile();
+  let ready;
+  window.svProfileReady = new Promise((r) => { ready = r; });   // v1.19.2: el inicio pinta en cuanto hay perfil (aunque sea el guardado)
+
+  function apply(p) {
     if (!guardAccount(p.id)) return false;
     if (p.username !== myUsername) { try { renameUserAcrossApp(myUsername, p.username); } catch (e) { /* se mantiene el nombre local */ } }
     const u = me(); if (!u) return false;
@@ -85,17 +87,25 @@
 
   async function start() {
     if (started) return; started = true;
-    try { if (!(await pull())) return; } catch (err) { started = false; return toast(err.message); }
+    try {
+      const old = await B.cachedProfile();
+      if (old && apply(old)) ready(old);
+      const p = await B.myProfile();
+      if (!apply(p)) return;
+      ready(p);
+    } catch (err) { started = false; setTimeout(start, 15000); return toast(err.message); }
     timer = setInterval(push, 4000);
   }
 
+  const domReady = (fn) => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); };
   B.onAuth((event) => {
-    if (event === 'SIGNED_IN') start();
+    if (event === 'SIGNED_IN') domReady(start);
     if (event === 'SIGNED_OUT') {
       clearInterval(timer); started = false;
       Object.keys(localStorage).filter((k) => /^socialinv_/.test(k)).forEach((k) => localStorage.removeItem(k));
       location.reload();
     }
   });
-  B.session().then((s) => { if (s) start(); });
+  if (B.storedUid()) domReady(start);
+  B.session().then((s) => { if (s) domReady(start); });
 })();

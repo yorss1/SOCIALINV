@@ -47,34 +47,40 @@
     };
   }
 
-  async function render(rows, top) {
-    const feed = feedEl(); if (!feed) return;
-    const fresh = rows.filter((r) => !feed.querySelector('.post[data-post-id="' + r.id + '"]'));
-    if (!fresh.length) return;
-    const ordered = top ? fresh.slice().reverse() : fresh;       // arriba: el más nuevo queda primero
-    ordered.forEach((r) => {
-      if (!r.author) return;
-      ensureUser(r.author);
-      const local = toLocal(r);
-      const html = buildFullPostHTML(local, r.author.username);
-      if (top) insertPostAtTop(feed, html);
-      else { const anchor = feed.querySelector('#feedSentinel, .home-empty-seg'); if (anchor) anchor.insertAdjacentHTML('beforebegin', html); else feed.insertAdjacentHTML('beforeend', html); }
-      const el = feed.querySelector('.post[data-post-id="' + r.id + '"]');
-      if (el && r.clip) el.dataset.clip = JSON.stringify(r.clip);   // v85
-      if (el) {
-        const set = (sel, n) => { const s = el.querySelector(sel); if (s) { s.textContent = n; s.dataset.count = n; } };
-        set('.like-count', r.likes_count || 0); set('.comment-count', r.comments_count || 0); set('.share-count', r.shares_count || 0);
-      }
-      const u = usersData[r.author.username];
-      if (u && !u.posts.some((p) => p && p.id === r.id)) u.posts.push(local);
-    });
-    initGridsAndPosts(); bindCommentButtons(feed); bindPostOptionsAndShare(feed); updateFeedEmptyState();
-    const ids = fresh.map((r) => r.id);
+  function setCounts(el, r) {
+    const set = (sel, n) => { const s = el.querySelector(sel); if (s) { s.textContent = n; s.dataset.count = n; } };
+    set('.like-count', r.likes_count || 0); set('.comment-count', r.comments_count || 0); set('.share-count', r.shares_count || 0);
+  }
+  const postEl = (feed, id) => feed.querySelector('.post[data-post-id="' + id + '"]');
+  /* "Ya di me gusta / guardé": no frena el pintado */
+  async function markMine(feed, ids) {
     try {
       const [liked, saved] = await Promise.all([B.myLikes(ids), B.mySaves(ids)]);
       liked.forEach((id) => { const b = feed.querySelector('.post[data-post-id="' + id + '"] .post-action.like'); if (b) b.classList.add('active', 'liked'); });
       saved.forEach((id) => { const b = feed.querySelector('.post[data-post-id="' + id + '"] [data-save-btn]'); if (b) b.classList.add('active'); });
     } catch (e) { /* los contadores ya se ven; solo falta el estado de "ya di me gusta" */ }
+  }
+
+  /* Cada pulso entra en su sitio por fecha, así lo nuevo aparece arriba sin volver a pintar lo que ya se ve */
+  function render(rows) {
+    const feed = feedEl(); if (!feed) return;
+    const fresh = rows.filter((r) => r.author && !postEl(feed, r.id));
+    if (!fresh.length) return;
+    fresh.forEach((r, i) => {
+      ensureUser(r.author);
+      const local = toLocal(r);
+      let html = buildFullPostHTML(local, r.author.username);
+      if (i > 2) html = html.replace(/<img /g, '<img loading="lazy" decoding="async" ');   // primero lo que se ve
+      const older = Array.from(feed.querySelectorAll('.post[data-created]')).find((el) => new Date(el.dataset.created) < new Date(r.created_at));
+      if (older) older.insertAdjacentHTML('beforebegin', html);
+      else { const anchor = feed.querySelector('#feedSentinel, .home-empty-seg'); if (anchor) anchor.insertAdjacentHTML('beforebegin', html); else feed.insertAdjacentHTML('beforeend', html); }
+      const el = postEl(feed, r.id);
+      if (el) { el.dataset.created = r.created_at; if (r.clip) el.dataset.clip = JSON.stringify(r.clip); setCounts(el, r); }
+      const u = usersData[r.author.username];
+      if (u && !u.posts.some((p) => p && p.id === r.id)) u.posts.push(local);
+    });
+    initGridsAndPosts(); bindCommentButtons(feed); bindPostOptionsAndShare(feed); updateFeedEmptyState();
+    markMine(feed, fresh.map((r) => r.id));
   }
 
   let oldest = null, exhausted = false, loadingMore = false;
@@ -108,7 +114,7 @@
     });
   };
 
-  async function load(top, before) {
+  async function load(before) {
     try {
       const [mine, explore] = await Promise.all([B.feed(before), B.explore(before)]);
       if (before && !mine.length && !explore.length) exhausted = true;
@@ -117,8 +123,11 @@
       all.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       all.forEach((r) => { if (!oldest || r.created_at < oldest) oldest = r.created_at; });
       const feed = feedEl();
-      if (all.length && feed) feed.querySelectorAll('.post[data-cached]').forEach((el) => el.remove());
-      await render(all, top);
+      if (feed && !before) {   // lo guardado que ya no existe se quita; lo que sigue solo actualiza sus contadores
+        if (all.length) feed.querySelectorAll('.post[data-cached]').forEach((el) => { if (!all.some((r) => r.id === el.dataset.postId)) el.remove(); });
+        all.forEach((r) => { const el = postEl(feed, r.id); if (el) { delete el.dataset.cached; setCounts(el, r); } });
+      }
+      render(all);
       lastErr = '';
     } catch (err) { toast(err.message); }
   }
@@ -247,7 +256,7 @@
 
   async function start() {
     if (started) return; started = true;
-    try { myId = (await B.myProfile()).id; } catch (err) { started = false; setTimeout(start, 15000); return toast(err.message); }
+    myId = (await window.svProfileReady).id;
     // Modo conectado: fuera los pulsos de ejemplo y los guardados en este dispositivo
     const feed = feedEl();
     if (feed) feed.querySelectorAll('.post, .home-empty-seg').forEach((el) => el.remove());
@@ -255,29 +264,34 @@
     try { localStorage.removeItem('socialinv_posts_v1'); } catch (e) { /* sin acceso */ }
     updateFeedEmptyState();
     try {   // lo último visto aparece al momento; después se sustituye por lo del servidor
-      await render(await B.cachedFeed(), false);
+      render(await B.cachedFeed());
       if (feed) feed.querySelectorAll('.post[data-post-id]').forEach((el) => { el.dataset.cached = '1'; });
     } catch (e) { /* primera vez: no hay copia */ }
-    await load(false);
+    await load();
     try { const mineRows = await B.userPosts(myId); mineRows.forEach((r) => { const l = toLocal(r); if (me() && !me().posts.some((p) => p.id === l.id)) me().posts.push(l); }); } catch (e) { /* el muro propio se llena al publicar */ }
     // Paginación: al llegar al final se cargan pulsos más antiguos
     if (feed && !document.getElementById('feedSentinel')) {
       const s = document.createElement('div'); s.id = 'feedSentinel'; s.style.height = '1px'; feed.appendChild(s);
       new IntersectionObserver(async (en) => {
         if (!en[0].isIntersecting || exhausted || loadingMore || !oldest) return;
-        loadingMore = true; await load(false, oldest); loadingMore = false;
-      }, { rootMargin: '600px' }).observe(s);
+        loadingMore = true; await load(oldest); loadingMore = false;
+      }, { rootMargin: '2500px' }).observe(s);
     }
     setInterval(pushPending, 3000);
     let lastLoad = Date.now();
-    setInterval(() => {   // sin red o en segundo plano no se pide nada; con ahorro de datos o 2G/3G, cada 5 min
+    const refresh = () => {   // sin red o en segundo plano no se pide nada; con ahorro de datos o 2G/3G, cada 5 min
       const c = navigator.connection || {}, slow = c.saveData || /2g|3g/.test(c.effectiveType || '');
       if (document.hidden || !navigator.onLine || Date.now() - lastLoad < (slow ? 300000 : 60000)) return;
-      lastLoad = Date.now(); load(true);
-    }, 15000);
+      lastLoad = Date.now(); load();
+    };
+    setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);   // al volver a la app, lo nuevo se pide de inmediato
   }
 
   window.svEnsureUser = ensureUser;
-  B.onAuth((event) => { if (event === 'SIGNED_IN') setTimeout(start, 1200); });
-  B.session().then((s) => { if (s) setTimeout(start, 1200); });
+  /* v1.19.2: sin la espera fija de 1,2 s; arranca en cuanto están cargados todos los módulos */
+  const domReady = (fn) => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else setTimeout(fn, 0); };
+  B.onAuth((event) => { if (event === 'SIGNED_IN') domReady(start); });
+  if (B.storedUid()) domReady(start);
+  B.session().then((s) => { if (s) domReady(start); });
 })();

@@ -1,12 +1,12 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v1.19.1';
+const VERSION = 'socialinv-v1.20.0';
 const VENDOR_CACHE = 'socialinv-vendor-v1';   // archivos pesados: se bajan una sola vez
 /* Caché PERSISTENTE de imágenes remotas (fotos de perfil, pulsos, historias, portadas…). Tiene nombre propio y NO se borra al
    actualizar la app (VERSION sí cambia en cada entrega): así las imágenes ya vistas siguen disponibles sin conexión. */
 const IMG_CACHE = 'socialinv-img-v1';
 const IMG_MAX = 300;      // máximo de imágenes guardadas; al pasarse se borran las más antiguas
 const SHELL = [
-  './source/js/59-editor-historias.js', './source/css/editor-historias.css',
+  './source/js/59-editor-historias.js', './source/js/61-avisos-app.js', './source/css/editor-historias.css',
   './', './index.html', './styles.css', './manifest.json',
   './source/css/social.css', './source/css/polish.css', './source/css/Generales.css',
   './source/fonts/Paloseco-Medium.ttf',

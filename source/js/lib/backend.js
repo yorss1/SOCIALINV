@@ -69,6 +69,11 @@
     let t; const late = new Promise((res) => { t = setTimeout(() => res(old), 8000); });
     return Promise.race([net.catch((e) => { if (/sin conexi|fetch|network/i.test(String(e && e.message))) return old; throw e; }), late]).finally(() => clearTimeout(t));
   }
+  /* v1.19.2 · Arranque al instante: la cuenta guardada se lee sin esperar a la red (renovar el token puede tardar). */
+  function storedUid() {
+    try { return JSON.parse(safeStorage.getItem('sb-' + new URL(cfg.supabaseUrl).hostname.split('.')[0] + '-auth-token')).user.id; } catch (e) { return null; }
+  }
+  const cached = async (name) => { if (!enabled) return null; const id = storedUid(); return readSnap(id ? SNAP + id + ':' + name : await snapKey(name)); };
   function clearSnaps() { try { Object.keys(global.localStorage).forEach((k) => { if (k.startsWith(SNAP)) global.localStorage.removeItem(k); }); } catch (e) { /* sin almacenamiento */ } }
   const live = (rows) => (rows || []).filter((r) => !r.archived_at);   // v1.17: los pulsos archivados solo salen en el Archivo
   async function run(promise) {
@@ -403,7 +408,10 @@
       return run(sb.auth.signUp({ email, password, options: { captchaToken, data: { username: String(username).toLowerCase(), name, birth_date: birthDate } } }));
     },
     async signIn(email, password, captchaToken) { need(); return run(sb.auth.signInWithPassword({ email, password, options: { captchaToken } })); },
-    async signOut() { need(); const { error } = await sb.auth.signOut(); if (error) throw new Error(friendly(error)); clearSnaps(); },
+    async savePushToken(token) { need(); return run(sb.rpc('save_push_token', { p_token: token })); },
+    async signOut() { need(); const phone = global.AndroidApp && global.AndroidApp.pushToken && global.AndroidApp.pushToken();
+      if (phone) { try { await run(sb.rpc('delete_push_token', { p_token: phone })); } catch (e) { /* sin red: el teléfono ignora avisos de otra cuenta */ } }
+      const { error } = await sb.auth.signOut(); if (error) throw new Error(friendly(error)); clearSnaps(); },
     async resetPassword(email, captchaToken) { need(); return run(sb.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: global.svShareBase() })).then((r) => { safeStorage.setItem('sv_reset_at', String(Date.now())); return r; }); },
     async updatePassword(password) { need(); return run(sb.auth.updateUser({ password })); },
     async session() { if (!enabled) return null; return (await sb.auth.getSession()).data.session; },
@@ -454,7 +462,12 @@
       }
     },
     async feed(before) { need(); const q = () => run(sb.rpc('get_feed', before ? { p_before: before } : {}).select(POST_SELECT)); return live(await (before ? q() : snap('feed', q))); },
-    async cachedFeed() { if (!enabled) return []; return live(readSnap(await snapKey('feed'))); },
+    async cachedFeed() {   // Siguiendo + Para ti, como se verán al llegar lo nuevo
+      const mine = (await cached('feed')) || [], more = ((await cached('explore')) || []).filter((e) => !mine.some((m) => m.id === e.id));
+      return live(mine.concat(more)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    },
+    async cachedProfile() { return cached('me'); },
+    storedUid: () => (enabled ? storedUid() : null),
     async setArchived(id, on) { need(); return run(sb.from('posts').update({ archived_at: on ? new Date().toISOString() : null }).eq('id', id)); },
     async archivedPosts() { need(); const uid = (await sessionUser()).id; return run(sb.from('posts').select(POST_SELECT).eq('author_id', uid).not('archived_at', 'is', null).order('archived_at', { ascending: false }).limit(90)); },
     async searchPosts(q) { need(); return run(sb.rpc('search_posts', { q }).select(POST_SELECT)); },

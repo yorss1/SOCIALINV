@@ -62,6 +62,11 @@ final class Api {
         return host == null ? "" : "sb-" + host.split("\\.")[0] + "-auth-token";
     }
 
+    String userId() {
+        try { return new JSONObject(session()).getJSONObject("user").getString("id"); }
+        catch (JSONException e) { return ""; }
+    }
+
     /** Devuelve false si la cuenta usa verificación en dos pasos: entonces se entra por la parte web. */
     boolean login(String email, String password) throws IOException, JSONException {
         JSONObject body = new JSONObject().put("email", email).put("password", password);

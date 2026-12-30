@@ -1,4 +1,4 @@
-/* APK de SocialInv. Sin librerías de terceros en el código nativo: el peso es el de la propia app. */
+/* APK de SocialInv. La única librería externa es la de avisos de Google (Firebase Cloud Messaging). */
 plugins { id 'com.android.application' }
 
 def web = rootProject.projectDir.parentFile
@@ -15,6 +15,17 @@ android {
         targetSdk 35
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         versionName build_
+        // Datos de Firebase (opcional): sin el archivo, la app compila y funciona igual, sin avisos
+        def firebase = file('google-services.json')
+        if (firebase.exists()) {
+            def data = new groovy.json.JsonSlurper().parse(firebase)
+            def client = data.client.find { it.client_info.android_client_info.package_name == 'app.socialinv' }
+            if (!client) throw new GradleException('google-services.json no es de la app app.socialinv: registra ese nombre de paquete en Firebase')
+            resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
+            resValue 'string', 'gcm_defaultSenderId', data.project_info.project_number
+            resValue 'string', 'google_api_key', client.api_key[0].current_key
+            resValue 'string', 'project_id', data.project_info.project_id
+        }
     }
     signingConfigs {
         release {
@@ -34,6 +45,8 @@ android {
     lint { checkReleaseBuilds false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.2' }
 
 /* Copia la app web dentro de la APK (la única fuente sigue siendo la raíz del proyecto). */
 def copyWeb = tasks.register('copyWeb', Sync) {

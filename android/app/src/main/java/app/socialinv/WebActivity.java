@@ -1,5 +1,9 @@
 package app.socialinv;
 
+import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.FirebaseApp;
+import android.provider.Settings;
+import android.content.ActivityNotFoundException;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ContentValues;
@@ -54,6 +58,8 @@ public class WebActivity extends Activity {
     private FrameLayout root, fullscreen;
     private WebView web;
     private boolean loaded;
+    static volatile boolean visible;   // con la app a la vista no se duplican avisos
+    private static final int ASK_NOTICES = 7;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
@@ -181,13 +187,45 @@ public class WebActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent.getData() != null) { loaded = false; web.loadUrl(startUrl(intent)); }
+        Uri u = intent.getData();
+        if (u == null) return;
+        String f = u.getEncodedFragment();
+        // Un aviso o enlace con la app ya cargada: se navega sin recargar todo
+        if (loaded && f != null && SHARE_LINK.matcher(f).matches()) web.evaluateJavascript("location.hash='" + f + "'", null);
+        else { loaded = false; web.loadUrl(startUrl(intent)); }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (loaded) web.evaluateJavascript("window.svSync&&svSync()", null);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        visible = true;
+        Notifier.clearChats(this);
+    }
+
+    @Override
+    protected void onStop() {
+        visible = false;
+        super.onStop();
+    }
+
+    /** Pide a Firebase la dirección de este teléfono. Sin google-services.json no hay Firebase y no pasa nada. */
+    private void startNotices() {
+        if (FirebaseApp.getApps(this).isEmpty()) return;
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
+                && !Notifier.prefs(this).getBoolean("asked", false)) {
+            Notifier.set(this, "asked", true);
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, ASK_NOTICES);
+        }
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
+            Notifier.saveToken(this, token);
+            if (loaded) web.evaluateJavascript("window.svPushReady&&svPushReady()", null);
+        });
     }
 
     private void goHome() {
@@ -340,6 +378,40 @@ public class WebActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public String insets() { return safeTop + "," + safeBottom; }
+
+        @JavascriptInterface
+        public String pushToken() {
+            if (FirebaseApp.getApps(WebActivity.this).isEmpty()) return "";
+            return Notifier.prefs(WebActivity.this).getString("token", "");
+        }
+
+        /** La web ya tiene sesión: se puede pedir permiso y registrar el teléfono. */
+        @JavascriptInterface
+        public void startNotifications() { runOnUiThread(WebActivity.this::startNotices); }
+
+        /** "0" o "1" por cada interruptor de Ajustes; vacío si la app se compiló sin Firebase. */
+        @JavascriptInterface
+        public String noticeSettings() {
+            if (FirebaseApp.getApps(WebActivity.this).isEmpty()) return "";
+            StringBuilder out = new StringBuilder();
+            for (String k : Notifier.KINDS) out.append(Notifier.on(WebActivity.this, k) ? '1' : '0');
+            return out.append(Notifier.on(WebActivity.this, "burbujas") && Notifier.canBubble(WebActivity.this) ? '1' : '0').toString();
+        }
+
+        @JavascriptInterface
+        public void setNotice(String key, boolean on) {
+            boolean bubbles = "burbujas".equals(key);
+            if (!bubbles && !java.util.Arrays.asList(Notifier.KINDS).contains(key)) return;
+            Notifier.set(WebActivity.this, key, on);
+            if (bubbles && on && !Notifier.canBubble(WebActivity.this)) runOnUiThread(() -> {
+                toast("Activa «Mostrar sobre otras apps» para SocialInv");
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                } catch (ActivityNotFoundException e) {
+                    toast("Este teléfono no permite burbujas");
+                }
+            });
+        }
 
         @JavascriptInterface
         public String session() { return Api.get(WebActivity.this).session(); }

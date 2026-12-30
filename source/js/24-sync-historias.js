@@ -99,6 +99,7 @@
     setInterval(poll, 3000);
     setInterval(() => { const o = document.getElementById('storyFs'); if (!o || !o.classList.contains('open')) load(); }, 120000);
   }
-  B.onAuth((event) => { if (event === 'SIGNED_IN') setTimeout(start, 2500); });
-  B.session().then((s) => { if (s) setTimeout(start, 2500); });
+  const soon = () => window.svProfileReady.then(() => setTimeout(start, 100));
+  B.onAuth((event) => { if (event === 'SIGNED_IN') soon(); });
+  B.session().then((s) => { if (s) soon(); });
 })();
