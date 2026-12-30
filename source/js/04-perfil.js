@@ -422,7 +422,7 @@ function openProfile(username) {
     document.getElementById('pfEditBtn').onclick = () => openProfileEditor(username);
     document.getElementById('pfShareProfileBtn').onclick = (e) => {
       const btn = e.currentTarget;
-      const shareText = `${location.origin}${location.pathname}#@${username}`;
+      const shareText = `${svShareBase()}#@${username}`;
       const finish = () => {
         const original = 'Compartir';
         btn.textContent = 'Enlace copiado';

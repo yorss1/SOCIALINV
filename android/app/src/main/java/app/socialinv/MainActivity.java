@@ -1,0 +1,374 @@
+package app.socialinv;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/** Única pantalla: muestra la app web empaquetada y le da acceso a cámara, archivos, compartir y descargas. */
+public class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + HOST + "/index.html";
+    private static final int PICK = 1, PERMS = 2;
+    private static final Pattern SHARE_LINK = Pattern.compile("[A-Za-z0-9@._-]{1,200}");
+    private static final Pattern RECOVERY_LINK = Pattern.compile("[A-Za-z0-9._=&%+-]{1,6000}");
+
+    private FrameLayout root, fullscreen;
+    private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
+    private PermissionRequest pendingPermission;
+    private WebChromeClient.CustomViewCallback fullscreenCallback;
+    private String csp = "";
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        csp = readCsp();
+        root = new FrameLayout(this);
+        web = new WebView(this);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        keepClearOfSystemBars();
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);   // fotos y vídeos elegidos en el selector
+        s.setTextZoom(100);
+        web.addJavascriptInterface(new Bridge(), "AndroidApp");
+
+        if (Build.VERSION.SDK_INT >= 24) {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) {
+                    return serve(r.getUrl());
+                }
+            });
+        }
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return serve(r.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                String scheme = u.getScheme();
+                if ("https".equals(scheme) || "mailto".equals(scheme) || "sms".equals(scheme) || "tel".equals(scheme)) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+                    catch (Exception e) { toast("No hay una app para abrir este enlace"); }
+                }
+                return true;
+            }
+        });
+        web.setWebChromeClient(new Chrome());
+
+        if (state == null || web.restoreState(state) == null) web.loadUrl(startUrl(getIntent()));
+    }
+
+    /* ---------- Archivos de la app ---------- */
+
+    private WebResourceResponse serve(Uri url) {
+        if (!HOST.equals(url.getHost())) return null;
+        String path = url.getPath();
+        if (path == null || path.equals("/")) path = "/index.html";
+        try {
+            if (path.contains("..")) throw new IOException("ruta no válida");
+            InputStream in = getAssets().open("www" + path);
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Cache-Control", "no-cache");
+            headers.put("X-Content-Type-Options", "nosniff");
+            if (path.endsWith(".html") && !csp.isEmpty()) headers.put("Content-Security-Policy", csp);
+            String mime = mimeOf(path);
+            String charset = mime.startsWith("text/") || mime.endsWith("json") ? "UTF-8" : null;
+            return new WebResourceResponse(mime, charset, 200, "OK", headers, in);
+        } catch (IOException e) {
+            return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", new HashMap<>(),
+                    new ByteArrayInputStream(new byte[0]));
+        }
+    }
+
+    private static String mimeOf(String p) {
+        String ext = p.substring(p.lastIndexOf('.') + 1).toLowerCase();
+        switch (ext) {
+            case "html": return "text/html";
+            case "js": case "mjs": return "text/javascript";
+            case "css": return "text/css";
+            case "json": return "application/json";
+            case "wasm": return "application/wasm";
+            case "svg": return "image/svg+xml";
+            case "png": return "image/png";
+            case "webp": return "image/webp";
+            case "jpg": case "jpeg": return "image/jpeg";
+            case "ttf": return "font/ttf";
+            default: return "application/octet-stream";
+        }
+    }
+
+    /** La misma política de seguridad que la web (archivo _headers). */
+    private String readCsp() {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("www/_headers"), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                line = line.trim();
+                if (line.startsWith("Content-Security-Policy:")) return line.substring(line.indexOf(':') + 1).trim();
+            }
+        } catch (IOException ignored) { }
+        return "";
+    }
+
+    /* ---------- Enlaces socialinv://abrir#... ---------- */
+
+    private String startUrl(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        String f = u == null ? null : u.getEncodedFragment();
+        if (f != null && "socialinv".equals(u.getScheme())) {
+            boolean recovery = f.contains("type=recovery") && RECOVERY_LINK.matcher(f).matches();
+            if (recovery || SHARE_LINK.matcher(f).matches()) return HOME + "?t=" + System.currentTimeMillis() + "#" + f;
+        }
+        return HOME;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getData() != null) web.loadUrl(startUrl(intent));
+    }
+
+    /* ---------- Barras del sistema y teclado ---------- */
+
+    private void keepClearOfSystemBars() {
+        root.setBackgroundColor(Color.parseColor("#f7f7f7"));
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        } else {
+            root.setFitsSystemWindows(true);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void paintBars(int color) {
+        root.setBackgroundColor(color);
+        boolean light = (Color.red(color) * 299 + Color.green(color) * 587 + Color.blue(color) * 114) / 1000 > 140;
+        View d = getWindow().getDecorView();
+        int flags = d.getSystemUiVisibility();
+        int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        d.setSystemUiVisibility(light ? flags | mask : flags & ~mask);
+        if (Build.VERSION.SDK_INT < 30) {
+            getWindow().setStatusBarColor(Build.VERSION.SDK_INT >= 26 || !light ? color : Color.BLACK);
+            if (Build.VERSION.SDK_INT >= 26 || !light) getWindow().setNavigationBarColor(color);
+        }
+    }
+
+    /* ---------- Cámara, micrófono, selector de archivos y pantalla completa ---------- */
+
+    private class Chrome extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            runOnUiThread(() -> {
+                if (!HOST.equals(request.getOrigin().getHost())) { request.deny(); return; }
+                List<String> missing = new ArrayList<>();
+                for (String r : request.getResources()) {
+                    String p = androidPermission(r);
+                    if (p != null && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+                }
+                if (missing.isEmpty()) { grant(request); return; }
+                if (pendingPermission != null) pendingPermission.deny();
+                pendingPermission = request;
+                requestPermissions(missing.toArray(new String[0]), PERMS);
+            });
+        }
+
+        @Override
+        public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = callback;
+            List<String> types = new ArrayList<>();
+            for (String a : params.getAcceptTypes())
+                for (String t : a.split(",")) if (t.contains("/")) types.add(t.trim());
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(types.size() == 1 ? types.get(0) : "*/*");
+            if (types.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            try { startActivityForResult(i, PICK); }
+            catch (Exception e) { fileCallback = null; return false; }
+            return true;
+        }
+
+        @Override
+        public void onShowCustomView(View view, CustomViewCallback callback) {
+            if (fullscreen != null) { callback.onCustomViewHidden(); return; }
+            fullscreen = new FrameLayout(MainActivity.this);
+            fullscreen.setBackgroundColor(Color.BLACK);
+            fullscreen.addView(view);
+            fullscreenCallback = callback;
+            ((ViewGroup) getWindow().getDecorView()).addView(fullscreen, new ViewGroup.LayoutParams(-1, -1));
+        }
+
+        @Override
+        public void onHideCustomView() { leaveFullscreen(); }
+    }
+
+    private static String androidPermission(String resource) {
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) return Manifest.permission.CAMERA;
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) return Manifest.permission.RECORD_AUDIO;
+        return null;
+    }
+
+    private void grant(PermissionRequest request) {
+        List<String> ok = new ArrayList<>();
+        for (String r : request.getResources()) {
+            String p = androidPermission(r);
+            if (p != null && checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) ok.add(r);
+        }
+        if (ok.isEmpty()) request.deny(); else request.grant(ok.toArray(new String[0]));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code != PERMS || pendingPermission == null) return;
+        grant(pendingPermission);
+        pendingPermission = null;
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code != PICK || fileCallback == null) return;
+        Uri[] uris = null;
+        if (result == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                uris = new Uri[data.getClipData().getItemCount()];
+                for (int i = 0; i < uris.length; i++) uris[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                uris = new Uri[] { data.getData() };
+            }
+        }
+        fileCallback.onReceiveValue(uris);
+        fileCallback = null;
+    }
+
+    private void leaveFullscreen() {
+        if (fullscreen == null) return;
+        ((ViewGroup) getWindow().getDecorView()).removeView(fullscreen);
+        fullscreen = null;
+        fullscreenCallback.onCustomViewHidden();
+    }
+
+    /* ---------- Atrás, estado ---------- */
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        if (fullscreen != null) leaveFullscreen();
+        else if (web.canGoBack()) web.goBack();
+        else moveTaskToBack(true);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
+
+    private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
+
+    /* ---------- Puente con la app web (lib/android-bridge.js) ---------- */
+
+    private class Bridge {
+        @JavascriptInterface
+        public void share(String text) {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+            runOnUiThread(() -> startActivity(Intent.createChooser(i, "Compartir")));
+        }
+
+        @JavascriptInterface
+        public void barColor(String css) {
+            runOnUiThread(() -> {
+                try { paintBars(Color.parseColor(css)); } catch (IllegalArgumentException ignored) { }
+            });
+        }
+
+        @JavascriptInterface
+        public void save(String base64, String name, String mime) {
+            String safe = name.replaceAll("[^\\p{L}\\p{N} ._-]", "_");
+            String message;
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri target = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (target == null) throw new IOException("sin destino");
+                    try (OutputStream o = getContentResolver().openOutputStream(target)) { o.write(bytes); }
+                    message = "Guardado en Descargas";
+                } else {
+                    File f = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), safe);
+                    try (OutputStream o = new FileOutputStream(f)) { o.write(bytes); }
+                    message = "Guardado en " + f.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                message = "No se pudo guardar el archivo";
+            }
+            String m = message;
+            runOnUiThread(() -> toast(m));
+        }
+    }
+}

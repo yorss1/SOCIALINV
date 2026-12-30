@@ -94,9 +94,20 @@
     };
     return b;
   }
+  function restaurar(id, celda) {
+    const b = document.createElement('button'); b.textContent = 'Restaurar';
+    b.style.cssText = 'position:absolute;left:6px;bottom:6px;border:0;border-radius:20px;padding:5px 10px;background:#000b;color:#fff;font:inherit;font-size:12px';
+    celda.style.position = 'relative';
+    b.onclick = async (e) => {
+      e.stopPropagation(); b.disabled = true;
+      try { await window.SvBackend.setArchived(id, false); celda.remove(); if (window.showAppToast) showAppToast('Pulso restaurado'); }
+      catch (err) { b.disabled = false; if (window.showAppToast) showAppToast('No se pudo restaurar'); }
+    };
+    return b;
+  }
   window.renderArchiveGrid = async function (tab) {
     const n = ++turno;
-    if (tab !== 'chispas' && tab !== 'stories') return base(tab);
+    if (tab !== 'chispas' && tab !== 'stories' && !(tab === 'pulsos' && window.SvBackend && window.SvBackend.enabled)) return base(tab);
     const grid = document.getElementById('archiveGrid');
     const nota = (t) => { grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;padding:32px;opacity:.6">${t}</p>`; };
     nota('Cargando…');
@@ -105,16 +116,21 @@
       if (tab === 'stories') {
         const rows = (await window.SvBackend.myStories()) || []; if (n !== turno) return;
         items = rows.map((x) => ({ id: x.id, url: x.media_url, video: x.media_type === 'video' }));
+      } else if (tab === 'pulsos') {
+        const rows = (await window.SvBackend.archivedPosts()) || []; if (n !== turno) return;
+        items = rows.map((x) => { const m = (x.media || [])[0]; return { post: x.id, url: m && m.url, video: m && m.type === 'video', text: x.caption }; });
       } else {
         const B = window.SvBackend, rows = (await B.chispaHistory(undefined, true)) || [], urls = rows.length ? await B.chispaUrls(rows.map((x) => x.path)) : {};
         if (n !== turno) return;
         items = rows.filter((x) => urls[x.path]).map((x) => ({ url: urls[x.path] }));
       }
-      if (!items.length) return nota(tab === 'stories' ? 'Aquí aparecerán tus historias' : 'Aún no tienes chispas');
+      if (!items.length) return nota(tab === 'stories' ? 'Aquí aparecerán tus historias' : tab === 'pulsos' ? 'Archiva un pulso desde su menú ⋯ y aparecerá aquí' : 'Aún no tienes chispas');
       grid.replaceChildren(...items.map((it) => {
         const d = document.createElement('div'); d.className = 'settings-media-item';
         if (it.video) { const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'metadata', src: it.url + '#t=0.1' }); v.style.cssText = 'width:100%;height:100%;object-fit:cover'; d.appendChild(v); }
-        else d.style.backgroundImage = `url("${it.url}")`;
+        else if (it.url) d.style.backgroundImage = `url("${it.url}")`;
+        else { d.textContent = it.text || ''; d.style.cssText += 'overflow:hidden;padding:10px;font-size:13px'; }
+        if (it.post) d.appendChild(restaurar(it.post, d));
         if (it.id) d.appendChild(borrar(it, d));
         return d;
       }));

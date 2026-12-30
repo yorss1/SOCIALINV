@@ -57,7 +57,7 @@ function openShareSheet(btn) {
 function openShareSheetCtx(ctx) {
   activeShareContext = ctx;
 
-  const link = `${location.origin}${location.pathname}#${ctx.kind}-${ctx.id}`;
+  const link = `${svShareBase()}#${ctx.kind}-${ctx.id}`;
   shareLinkPreview.textContent = link;
 
   // Copia el enlace automáticamente al abrir, como pediste
@@ -174,13 +174,11 @@ function retriggerViewAnim(el) {
 // que copia el fotograma, para no descargar el vídeo dos veces.
 function buildReelItemHTML({reelId, mediaKind, mediaUrl, username, avatarUrl, caption, likeCount=0, commentCount=0, seg=false}){
   const isVideo = mediaKind === 'video';
-  const mediaBg = isVideo && seg
+  const mediaBg = isVideo
     ? `<canvas class="reel-media-bg" width="36" height="64" aria-hidden="true"></canvas>`
-    : isVideo
-    ? `<video class="reel-media-bg" src="${escapeHtml(mediaUrl)}" muted loop playsinline></video>`
     : `<img class="reel-media-bg" src="${escapeHtml(mediaUrl)}" alt="">`;
   const mediaFg = isVideo
-    ? (seg ? `<video class="reel-media-fg" loop playsinline preload="none" data-seg="1"></video>` : `<video class="reel-media-fg" src="${escapeHtml(mediaUrl)}" loop playsinline preload="auto"></video>`)
+    ? (seg ? `<video class="reel-media-fg" loop playsinline preload="none" data-seg="1"></video>` : `<video class="reel-media-fg" src="${escapeHtml(mediaUrl)}" loop playsinline preload="none"></video>`)
     : `<img class="reel-media-fg" src="${escapeHtml(mediaUrl)}" alt="">`;
   const uA = escapeHtml(username), idA = escapeHtml(reelId), avA = escapeHtml(avatarUrl);
   const siguiendo = followingState.has(username);
@@ -342,10 +340,23 @@ function reelSegDetach(reel, fg) {
   if (!reel._segH) return;
   reel._segT = fg.currentTime || 0; reel._segH.detach(); reel._segH = null;
 }
+/* Adelanta solo el siguiente reel (con ahorro de datos o 2G, nada). */
+function reelPrefetchNext(reel) {
+  const c = navigator.connection || {}, next = reel.nextElementSibling;
+  if (c.saveData || /2g/.test(c.effectiveType || '') || !next) return;
+  const v = next.querySelector('video.reel-media-fg:not([data-seg])'); if (v && v.preload === 'none') v.preload = 'auto';
+}
+/* Fondo desenfocado: copia del fotograma del propio vídeo (sin segunda descarga) */
+function reelPaintBg(fg, bg) {
+  const vw = fg.videoWidth, vh = fg.videoHeight; if (!vw || !bg.getContext) return;
+  const s = Math.max(bg.width / vw, bg.height / vh), w = vw * s, h = vh * s;
+  try { bg.getContext('2d').drawImage(fg, (bg.width - w) / 2, (bg.height - h) / 2, w, h); } catch (e) { /* aún sin fotograma */ }
+}
 function reelPlayMedia(reel, fadeIn) {
   const fg = reel.querySelector('.reel-media-fg'), bg = reel.querySelector('.reel-media-bg');
   if (!fg || fg.tagName !== 'VIDEO') return;
   reelSegAttach(reel, fg, bg);
+  reelPrefetchNext(reel);
   if (bg && bg.tagName === 'VIDEO') { bg.muted = true; bg.play().catch(() => {}); }
   fg.muted = !reelSoundOn;
   if (fadeIn && reelSoundOn) { cancelAnimationFrame(fg._fadeRaf); fg.volume = 0; } else if (fg.volume < 1) reelFade(fg, 1, 0);
@@ -501,7 +512,9 @@ function initReelInteractions(reel) {
       if (!fg.paused && bg.paused && reel.classList.contains('reel-playing')) bg.play().catch(()=>{});
     }
     fg.addEventListener('loadedmetadata', () => { bg.currentTime=0; });
-    fg.addEventListener('timeupdate', () => { syncBg(); });
+    fg.addEventListener('timeupdate', () => { syncBg(); reelPaintBg(fg, bg); });
+    fg.addEventListener('loadeddata', () => reelPaintBg(fg, bg));
+    fg.addEventListener('seeked', () => reelPaintBg(fg, bg));
     fg.addEventListener('seeking', () => { bg.currentTime = fg.currentTime; });
     fg.addEventListener('play', () => { if (reel.classList.contains('reel-playing')) bg.play().catch(()=>{}); });
     fg.addEventListener('pause', () => bg.pause());

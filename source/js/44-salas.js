@@ -37,7 +37,7 @@
   const iceServers = () => opts.iceServers || ((window.SOCIALINV_CONFIG || {}).iceServers && window.SOCIALINV_CONFIG.iceServers.length ? window.SOCIALINV_CONFIG.iceServers : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]);
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
   const hex32 = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); };
-  const linkFor = (token) => location.origin + location.pathname + '#sala-' + token;
+  const linkFor = (token) => svShareBase() + '#sala-' + token;
   const ok = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
   /* ---------- Transportes: servidor (Supabase) y local (pruebas, dos pestañas del mismo navegador) ---------- */

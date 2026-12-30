@@ -116,6 +116,8 @@
       const all = mine.concat(explore.filter((e) => !mine.some((m) => m.id === e.id)));
       all.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       all.forEach((r) => { if (!oldest || r.created_at < oldest) oldest = r.created_at; });
+      const feed = feedEl();
+      if (all.length && feed) feed.querySelectorAll('.post[data-cached]').forEach((el) => el.remove());
       await render(all, top);
       lastErr = '';
     } catch (err) { toast(err.message); }
@@ -220,15 +222,42 @@
     });
   })();
 
+  (function archiveMenu() {
+    const cancel = document.getElementById('postOptionsCancel'); if (!menu || !cancel) return;
+    const item = document.createElement('div'); item.className = 'post-options-item'; item.id = 'postOptionsArchive'; item.textContent = 'Archivar'; item.hidden = true;
+    menu.insertBefore(item, cancel);
+    new MutationObserver(() => {
+      if (!menu.classList.contains('open')) return;
+      const id = typeof activeOptionsPostId !== 'undefined' ? activeOptionsPostId : null;
+      const a = id && document.querySelector('.post[data-post-id="' + CSS.escape(id) + '"] .post-username');
+      item.hidden = !(id && UUID.test(id) && a && a.dataset.username === myUsername);
+    }).observe(menu, { attributes: true, attributeFilter: ['class'] });
+    item.addEventListener('click', async () => {
+      const id = typeof activeOptionsPostId !== 'undefined' ? activeOptionsPostId : null; if (!id) return;
+      if (typeof closeTopNavView === 'function') closeTopNavView();
+      try {
+        await B.setArchived(id, true);
+        document.querySelectorAll('.post[data-post-id="' + CSS.escape(id) + '"]').forEach((el) => el.remove());
+        Object.values(usersData).forEach((u) => { if (u && u.posts) u.posts = u.posts.filter((p) => !p || p.id !== id); });
+        updateFeedEmptyState();
+        if (typeof showAppToast === 'function') showAppToast('Pulso archivado');
+      } catch (err) { toast(/archived_at/.test(err.message) ? 'Falta ejecutar migracion48.sql en Supabase' : err.message); }
+    });
+  })();
+
   async function start() {
     if (started) return; started = true;
-    try { myId = (await B.myProfile()).id; } catch (err) { started = false; return toast(err.message); }
+    try { myId = (await B.myProfile()).id; } catch (err) { started = false; setTimeout(start, 15000); return toast(err.message); }
     // Modo conectado: fuera los pulsos de ejemplo y los guardados en este dispositivo
     const feed = feedEl();
     if (feed) feed.querySelectorAll('.post, .home-empty-seg').forEach((el) => el.remove());
     Object.values(usersData).forEach((u) => { if (u && Array.isArray(u.posts)) u.posts = []; });
     try { localStorage.removeItem('socialinv_posts_v1'); } catch (e) { /* sin acceso */ }
     updateFeedEmptyState();
+    try {   // lo último visto aparece al momento; después se sustituye por lo del servidor
+      await render(await B.cachedFeed(), false);
+      if (feed) feed.querySelectorAll('.post[data-post-id]').forEach((el) => { el.dataset.cached = '1'; });
+    } catch (e) { /* primera vez: no hay copia */ }
     await load(false);
     try { const mineRows = await B.userPosts(myId); mineRows.forEach((r) => { const l = toLocal(r); if (me() && !me().posts.some((p) => p.id === l.id)) me().posts.push(l); }); } catch (e) { /* el muro propio se llena al publicar */ }
     // Paginación: al llegar al final se cargan pulsos más antiguos
@@ -240,7 +269,12 @@
       }, { rootMargin: '600px' }).observe(s);
     }
     setInterval(pushPending, 3000);
-    setInterval(() => load(true), 60000);
+    let lastLoad = Date.now();
+    setInterval(() => {   // sin red o en segundo plano no se pide nada; con ahorro de datos o 2G/3G, cada 5 min
+      const c = navigator.connection || {}, slow = c.saveData || /2g|3g/.test(c.effectiveType || '');
+      if (document.hidden || !navigator.onLine || Date.now() - lastLoad < (slow ? 300000 : 60000)) return;
+      lastLoad = Date.now(); load(true);
+    }, 15000);
   }
 
   window.svEnsureUser = ensureUser;

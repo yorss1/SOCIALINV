@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Descargar SocialInv</title>
+<link rel="icon" href="icono.png">
+<style>
+  :root { color-scheme: light dark; --fondo: #f7f7f7; --tinta: #111; --suave: #666; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #0f0f0f; --tinta: #f5f5f5; --suave: #aaa; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--fondo); color: var(--tinta); font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+  main { max-width: 360px; padding: 32px 20px; }
+  img { width: 96px; height: 96px; border-radius: 24px; }
+  h1 { margin: 16px 0 4px; letter-spacing: .08em; }
+  p, li { color: var(--suave); }
+  a.boton { display: block; margin: 24px 0 12px; padding: 16px; border-radius: 999px; background: var(--tinta); color: var(--fondo); font-weight: 700; text-decoration: none; }
+  ol { text-align: left; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icono.png" alt="">
+  <h1>SOCIALINV</h1>
+  <p>La app para Android 6 o superior.</p>
+  <a class="boton" id="abrir" href="#" hidden>Abrir en la app</a>
+  <a class="boton" href="https://github.com/__REPO__/releases/latest/download/socialinv.apk">Descargar aplicación</a>
+  <ol>
+    <li>Toca «Descargar aplicación».</li>
+    <li>Abre el archivo descargado.</li>
+    <li>Si Android lo pide, permite instalar apps desde tu navegador.</li>
+  </ol>
+</main>
+<script src="abrir.js"></script>
+</body>
+</html>

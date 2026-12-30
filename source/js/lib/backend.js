@@ -56,6 +56,21 @@
     for (const [re, txt] of ERRORS) if (re.test(m)) return txt;
     return m || 'Ocurrió un error inesperado';
   }
+  async function sessionUser() { const r = await sb.auth.getSession(); return r.data.session && r.data.session.user; }
+  /* v1.17 · Copia local de lo último que se vio: con mala señal o sin red se muestra en vez de una pantalla vacía. */
+  const SNAP = 'sv_snap:';
+  const snapKey = async (k) => { const u = await sessionUser(); return u ? SNAP + u.id + ':' + k : null; };
+  const readSnap = (k) => { try { return k ? JSON.parse(safeStorage.getItem(k)) : null; } catch (e) { return null; } };
+  async function snap(name, request) {
+    const k = await snapKey(name), old = readSnap(k);
+    const net = request().then((d) => { if (k && d) safeStorage.setItem(k, JSON.stringify(Array.isArray(d) ? d.slice(0, 30) : d)); return d; });
+    if (old == null) return net;
+    net.catch(() => {});
+    let t; const late = new Promise((res) => { t = setTimeout(() => res(old), 8000); });
+    return Promise.race([net.catch((e) => { if (/sin conexi|fetch|network/i.test(String(e && e.message))) return old; throw e; }), late]).finally(() => clearTimeout(t));
+  }
+  function clearSnaps() { try { Object.keys(global.localStorage).forEach((k) => { if (k.startsWith(SNAP)) global.localStorage.removeItem(k); }); } catch (e) { /* sin almacenamiento */ } }
+  const live = (rows) => (rows || []).filter((r) => !r.archived_at);   // v1.17: los pulsos archivados solo salen en el Archivo
   async function run(promise) {
     const { data, error } = await promise;
     if (error) throw new Error(friendly(error));
@@ -120,7 +135,7 @@
         if (!(sinMigracion && file.size <= (LIMITS_MB[bucket] || 10) * 1048576)) throw new Error('subir el archivo (' + bucket + ', ' + (file.size / 1048576).toFixed(1) + ' MB): ' + e.message);
       }
     }
-    const uid = (await sb.auth.getUser()).data.user.id;
+    const uid = (await sessionUser()).id;
     let f = file;
     try { if (!(bucket === 'chat-media' || bucket === 'stickers' || /^video|^audio/.test(file.type))) f = await compressImage(file, bucket === 'avatars' ? { max: 512 } : {}); } catch (e) { f = file; }
     let mime = String(f.type || '').split(';')[0].toLowerCase();   // «audio/webm;codecs=opus» → «audio/webm»
@@ -388,20 +403,20 @@
       return run(sb.auth.signUp({ email, password, options: { captchaToken, data: { username: String(username).toLowerCase(), name, birth_date: birthDate } } }));
     },
     async signIn(email, password, captchaToken) { need(); return run(sb.auth.signInWithPassword({ email, password, options: { captchaToken } })); },
-    async signOut() { need(); const { error } = await sb.auth.signOut(); if (error) throw new Error(friendly(error)); },
-    async resetPassword(email, captchaToken) { need(); return run(sb.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: location.origin + location.pathname })); },
+    async signOut() { need(); const { error } = await sb.auth.signOut(); if (error) throw new Error(friendly(error)); clearSnaps(); },
+    async resetPassword(email, captchaToken) { need(); return run(sb.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: global.svShareBase() })).then((r) => { safeStorage.setItem('sv_reset_at', String(Date.now())); return r; }); },
     async updatePassword(password) { need(); return run(sb.auth.updateUser({ password })); },
     async session() { if (!enabled) return null; return (await sb.auth.getSession()).data.session; },
     onAuth(cb) { if (enabled) sb.auth.onAuthStateChange((event, session) => cb(event, session)); },
 
     /* ----- Perfil ----- */
-    async myProfile() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('profiles').select('*').eq('id', u.id).single()); },
+    async myProfile() { need(); const u = (await sessionUser()); return snap('me', () => run(sb.from('profiles').select('*').eq('id', u.id).single())); },
     async profile(username) { need(); return run(sb.from('profiles').select('*').ilike('username', username).maybeSingle()); },
     async updateProfile(patch) {
       need();
       const allowed = ['display_name', 'bio', 'avatar_url', 'cover_url', 'links', 'info', 'is_private', 'show_online', 'show_followers', 'show_following', 'dm_policy'];
       const clean = {}; allowed.forEach((k) => { if (k in patch) clean[k] = patch[k]; });
-      const u = (await sb.auth.getUser()).data.user;
+      const u = (await sessionUser());
       try { return await run(sb.from('profiles').update(clean).eq('id', u.id).select().single()); }
       catch (e) {
         // Si migracion18.sql aún no está aplicada, no se pierde el resto de cambios del perfil
@@ -412,23 +427,23 @@
     async searchProfiles(q) { need(); return run(sb.rpc('search_profiles', { q })); },
 
     /* ----- Relaciones ----- */
-    async follow(id) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('follows').insert({ follower_id: u.id, followee_id: id }).select().single()); },
-    async unfollow(id) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('follows').delete().eq('follower_id', u.id).eq('followee_id', id)); },
-    async acceptFollow(followerId) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('follows').update({ status: 'accepted' }).eq('follower_id', followerId).eq('followee_id', u.id)); },
-    async block(id) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('blocks').insert({ blocker_id: u.id, blocked_id: id })); },
-    async unblock(id) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('blocks').delete().eq('blocker_id', u.id).eq('blocked_id', id)); },
+    async follow(id) { need(); const u = (await sessionUser()); return run(sb.from('follows').insert({ follower_id: u.id, followee_id: id }).select().single()); },
+    async unfollow(id) { need(); const u = (await sessionUser()); return run(sb.from('follows').delete().eq('follower_id', u.id).eq('followee_id', id)); },
+    async acceptFollow(followerId) { need(); const u = (await sessionUser()); return run(sb.from('follows').update({ status: 'accepted' }).eq('follower_id', followerId).eq('followee_id', u.id)); },
+    async block(id) { need(); const u = (await sessionUser()); return run(sb.from('blocks').insert({ blocker_id: u.id, blocked_id: id })); },
+    async unblock(id) { need(); const u = (await sessionUser()); return run(sb.from('blocks').delete().eq('blocker_id', u.id).eq('blocked_id', id)); },
 
-    async myFollowing() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('follows').select('status, who:profiles!follows_followee_id_fkey(id,username)').eq('follower_id', u.id)); },
-    async myBlocks() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('blocks').select('who:profiles!blocks_blocked_id_fkey(id,username)').eq('blocker_id', u.id)); },
-    async myMutes() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('mutes').select('who:profiles!mutes_muted_id_fkey(id,username)').eq('muter_id', u.id)); },
-    async mute(id) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('mutes').insert({ muter_id: u.id, muted_id: id })); },
-    async unmute(id) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('mutes').delete().eq('muter_id', u.id).eq('muted_id', id)); },
-    async followerRequests() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('follows').select('who:profiles!follows_follower_id_fkey(id,username)').eq('followee_id', u.id).eq('status', 'pending')); },
+    async myFollowing() { need(); const u = (await sessionUser()); return run(sb.from('follows').select('status, who:profiles!follows_followee_id_fkey(id,username)').eq('follower_id', u.id)); },
+    async myBlocks() { need(); const u = (await sessionUser()); return run(sb.from('blocks').select('who:profiles!blocks_blocked_id_fkey(id,username)').eq('blocker_id', u.id)); },
+    async myMutes() { need(); const u = (await sessionUser()); return run(sb.from('mutes').select('who:profiles!mutes_muted_id_fkey(id,username)').eq('muter_id', u.id)); },
+    async mute(id) { need(); const u = (await sessionUser()); return run(sb.from('mutes').insert({ muter_id: u.id, muted_id: id })); },
+    async unmute(id) { need(); const u = (await sessionUser()); return run(sb.from('mutes').delete().eq('muter_id', u.id).eq('muted_id', id)); },
+    async followerRequests() { need(); const u = (await sessionUser()); return run(sb.from('follows').select('who:profiles!follows_follower_id_fkey(id,username)').eq('followee_id', u.id).eq('status', 'pending')); },
 
     /* ----- Publicaciones ----- */
     async createPost({ caption, files, premedia, location, visibility, allowComments, kind, communityId, clip, onProgress }) {
       need();
-      const u = (await sb.auth.getUser()).data.user;
+      const u = (await sessionUser());
       const media = [], own = [];
       for (const m of premedia || []) media.push(m);   // ya subido antes (subida anticipada de un reel grande)
       for (const f of files || []) { const m = await uploadMedia(f, kind, onProgress); media.push(m); own.push(m); }
@@ -438,12 +453,15 @@
         throw new Error('guardar el pulso: ' + e.message);
       }
     },
-    async feed(before) { need(); return run(sb.rpc('get_feed', before ? { p_before: before } : {}).select(POST_SELECT)); },
+    async feed(before) { need(); const q = () => run(sb.rpc('get_feed', before ? { p_before: before } : {}).select(POST_SELECT)); return live(await (before ? q() : snap('feed', q))); },
+    async cachedFeed() { if (!enabled) return []; return live(readSnap(await snapKey('feed'))); },
+    async setArchived(id, on) { need(); return run(sb.from('posts').update({ archived_at: on ? new Date().toISOString() : null }).eq('id', id)); },
+    async archivedPosts() { need(); const uid = (await sessionUser()).id; return run(sb.from('posts').select(POST_SELECT).eq('author_id', uid).not('archived_at', 'is', null).order('archived_at', { ascending: false }).limit(90)); },
     async searchPosts(q) { need(); return run(sb.rpc('search_posts', { q }).select(POST_SELECT)); },
     /* v82 · Juegos de la comunidad y juegos en reels (migracion40). El servidor fija creador y propietario; el cliente solo manda el JSON del juego (validado también aquí al leerlo) */
     gamesOk: true,
     async publishGame({ id, name, spec, remixOf }) {
-      need(); const u = (await sb.auth.getUser()).data.user, SEL = '*, creator:profiles!user_games_creator_id_fkey(id,username), owner:profiles!user_games_owner_id_fkey(id,username)';
+      need(); const u = (await sessionUser()), SEL = '*, creator:profiles!user_games_creator_id_fkey(id,username), owner:profiles!user_games_owner_id_fkey(id,username)';
       if (id) return run(sb.from('user_games').update({ name, spec }).eq('id', id).select(SEL).single());
       return run(sb.from('user_games').insert({ owner_id: u.id, creator_id: u.id, name, spec, remix_of: remixOf || null }).select(SEL).single());
     },
@@ -453,26 +471,26 @@
     },
     async gameById(id) { need(); return run(sb.from('user_games').select('*, creator:profiles!user_games_creator_id_fkey(id,username), owner:profiles!user_games_owner_id_fkey(id,username)').eq('id', id).single()); },
     async deleteGame(id) { need(); return run(sb.from('user_games').delete().eq('id', id)); },
-    async reportGame(id, reason) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('game_reports').insert({ game_id: id, reporter_id: u.id, reason: reason || 'otro' })); },
+    async reportGame(id, reason) { need(); const u = (await sessionUser()); return run(sb.from('game_reports').insert({ game_id: id, reporter_id: u.id, reason: reason || 'otro' })); },
     async attachReelGame(postId, g) { need(); return run(sb.from('reel_games').insert({ post_id: postId, builtin: g.builtin || null, game_id: g.gameId || null, seed: g.seed, score: g.score })); },
     async reelGames(ids) { need(); if (!ids || !ids.length) return []; return run(sb.from('reel_games').select('*, creator:profiles!reel_games_creator_id_fkey(id,username), owner:profiles!reel_games_owner_id_fkey(id,username)').in('post_id', ids)); },
     async trendingTags() { need(); return run(sb.rpc('trending_tags', { p_hours: 168, p_limit: 10 })); },
-    async reels(before) { need(); return run(sb.rpc('get_reels', before ? { p_before: before } : {}).select(POST_SELECT)); },
-    async explore(before) { need(); return run(sb.rpc('get_explore', before ? { p_before: before } : {}).select(POST_SELECT)); },
+    async reels(before) { need(); const q = () => run(sb.rpc('get_reels', before ? { p_before: before } : {}).select(POST_SELECT)); return live(await (before ? q() : snap('reels', q))); },
+    async explore(before) { need(); const q = () => run(sb.rpc('get_explore', before ? { p_before: before } : {}).select(POST_SELECT)); return live(await (before ? q() : snap('explore', q))); },
     async userPosts(userId, before) {
       need();
       let q = sb.from('posts').select(POST_SELECT).eq('author_id', userId).eq('kind', 'post').is('community_id', null).order('created_at', { ascending: false }).limit(30);
       if (before) q = q.lt('created_at', before);
-      return run(q);
+      return live(await run(q));
     },
     /* v64 · Notas (migracion30). La RLS hace que solo veas las de quien sigues; el trigger fija la caducidad (24 h) y valida la canción */
     async notes() { need(); return run(sb.from('notes').select('*, author:profiles!notes_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)); },
     clipCol: () => clipCol,   // v85: false = el servidor aún no tiene migracion41.sql
-    async setNote({ body, song, media, clip }) { need(); const u = (await sb.auth.getUser()).data.user; const row = { author_id: u.id, body: body || null, song: song || null }; if (media !== undefined) row.media = media || null;   /* v74: sin la clave `media` los servidores sin migracion36.sql siguen funcionando; `null` la borra */ if (clip === null) row.clip = null;   /* v85: `null` borra el fragmento (solo si ya existe la columna) */ return withClip((r) => run(sb.from('notes').upsert(r, { onConflict: 'author_id' })), row, clip || undefined); },
+    async setNote({ body, song, media, clip }) { need(); const u = (await sessionUser()); const row = { author_id: u.id, body: body || null, song: song || null }; if (media !== undefined) row.media = media || null;   /* v74: sin la clave `media` los servidores sin migracion36.sql siguen funcionando; `null` la borra */ if (clip === null) row.clip = null;   /* v85: `null` borra el fragmento (solo si ya existe la columna) */ return withClip((r) => run(sb.from('notes').upsert(r, { onConflict: 'author_id' })), row, clip || undefined); },
     /* ---- v76 · CHISPAS (migracion37.sql): foto de cámara en un bucket PRIVADO; se ve con URL firmada ---- */
     async chispas() { need(); return run(sb.from('chispas').select('*, author:profiles!chispas_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: true }).limit(300)); },
     async addChispa(blob, caption) {
-      need(); const uid = (await sb.auth.getUser()).data.user.id, mime = blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+      need(); const uid = (await sessionUser()).id, mime = blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
       const path = uid + '/' + (crypto.randomUUID ? crypto.randomUUID() : '00000000-0000-4000-8000-' + Date.now().toString(16).padStart(12, '0').slice(-12)) + (mime === 'image/jpeg' ? '.jpg' : '.webp');
       await run(sb.storage.from('chispas').upload(path, blob, { contentType: mime, upsert: false }));
       try { return await run(sb.from('chispas').insert({ author_id: uid, path, caption: caption || null }).select().single()); }
@@ -481,11 +499,11 @@
     async chispaUrls(paths) { need(); if (!paths.length) return {}; const { data, error } = await sb.storage.from('chispas').createSignedUrls(paths, 3600); if (error) throw error; const m = {}; (data || []).forEach((d) => { if (d && d.signedUrl && d.path) m[d.path] = d.signedUrl; }); return m; },
     async deleteChispa(c) { need(); try { await sb.storage.from('chispas').remove([c.path]); } catch (e) { /* si falla el archivo, igualmente se borra la fila */ } return run(sb.from('chispas').delete().eq('id', c.id)); },
     async chispaHistory(before, todas) {   // tus chispas de más de 24 h (solo tuyas)
-      need(); const uid = (await sb.auth.getUser()).data.user.id; let q = sb.from('chispas').select('id,path,caption,created_at').eq('author_id', uid); if (!todas) q = q.lte('expires_at', new Date().toISOString());
+      need(); const uid = (await sessionUser()).id; let q = sb.from('chispas').select('id,path,caption,created_at').eq('author_id', uid); if (!todas) q = q.lte('expires_at', new Date().toISOString());
       if (before) q = q.lt('created_at', before);
       return run(q.order('created_at', { ascending: false }).limit(60));
     },
-    async deleteNote() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('notes').delete().eq('author_id', u.id)); },
+    async deleteNote() { need(); const u = (await sessionUser()); return run(sb.from('notes').delete().eq('author_id', u.id)); },
     async postById(id) {   // v63: abrir un enlace compartido (#post-<id>). La visibilidad la decide RLS: si no puedes verlo, devuelve null
       need(); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) return null;
       const rows = await run(sb.from('posts').select(POST_SELECT).eq('id', id).eq('kind', 'post').limit(1));
@@ -505,36 +523,36 @@
       return out;
     },
     async setLike(postId, on) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       return on ? run(sb.from('likes').insert({ user_id: u.id, post_id: postId })) : run(sb.from('likes').delete().eq('user_id', u.id).eq('post_id', postId));
     },
     async setSave(postId, on) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       return on ? run(sb.from('saves').insert({ user_id: u.id, post_id: postId })) : run(sb.from('saves').delete().eq('user_id', u.id).eq('post_id', postId));
     },
-    async myLikes(ids) { need(); if (!ids.length) return []; const u = (await sb.auth.getUser()).data.user; return (await run(sb.from('likes').select('post_id').eq('user_id', u.id).in('post_id', ids))).map((r) => r.post_id); },
-    async mySaves(ids) { need(); if (!ids.length) return []; const u = (await sb.auth.getUser()).data.user; return (await run(sb.from('saves').select('post_id').eq('user_id', u.id).in('post_id', ids))).map((r) => r.post_id); },
-    async myCommentLikes(ids) { need(); if (!ids.length) return []; const u = (await sb.auth.getUser()).data.user; return (await run(sb.from('comment_likes').select('comment_id').eq('user_id', u.id).in('comment_id', ids))).map((r) => r.comment_id); },
+    async myLikes(ids) { need(); if (!ids.length) return []; const u = (await sessionUser()); return (await run(sb.from('likes').select('post_id').eq('user_id', u.id).in('post_id', ids))).map((r) => r.post_id); },
+    async mySaves(ids) { need(); if (!ids.length) return []; const u = (await sessionUser()); return (await run(sb.from('saves').select('post_id').eq('user_id', u.id).in('post_id', ids))).map((r) => r.post_id); },
+    async myCommentLikes(ids) { need(); if (!ids.length) return []; const u = (await sessionUser()); return (await run(sb.from('comment_likes').select('comment_id').eq('user_id', u.id).in('comment_id', ids))).map((r) => r.comment_id); },
     /* v72 · me gusta de historias y notas (migracion33). Dar me gusta crea una NOTIFICACIÓN para la persona dueña; no se envía ningún mensaje */
-    async setStoryLike(id, on) { need(); const u = (await sb.auth.getUser()).data.user; return on ? run(sb.from('story_likes').insert({ user_id: u.id, story_id: id })) : run(sb.from('story_likes').delete().eq('user_id', u.id).eq('story_id', id)); },
-    async myStoryLikes(ids) { need(); if (!ids.length) return []; const u = (await sb.auth.getUser()).data.user; return (await run(sb.from('story_likes').select('story_id').eq('user_id', u.id).in('story_id', ids))).map((r) => r.story_id); },
-    async setNoteLike(authorId, on) { need(); const u = (await sb.auth.getUser()).data.user; return on ? run(sb.from('note_likes').insert({ user_id: u.id, author_id: authorId })) : run(sb.from('note_likes').delete().eq('user_id', u.id).eq('author_id', authorId)); },
-    async myNoteLikes(authorIds) { need(); if (!authorIds.length) return []; const u = (await sb.auth.getUser()).data.user; return (await run(sb.from('note_likes').select('author_id').eq('user_id', u.id).in('author_id', authorIds))).map((r) => r.author_id); },
+    async setStoryLike(id, on) { need(); const u = (await sessionUser()); return on ? run(sb.from('story_likes').insert({ user_id: u.id, story_id: id })) : run(sb.from('story_likes').delete().eq('user_id', u.id).eq('story_id', id)); },
+    async myStoryLikes(ids) { need(); if (!ids.length) return []; const u = (await sessionUser()); return (await run(sb.from('story_likes').select('story_id').eq('user_id', u.id).in('story_id', ids))).map((r) => r.story_id); },
+    async setNoteLike(authorId, on) { need(); const u = (await sessionUser()); return on ? run(sb.from('note_likes').insert({ user_id: u.id, author_id: authorId })) : run(sb.from('note_likes').delete().eq('user_id', u.id).eq('author_id', authorId)); },
+    async myNoteLikes(authorIds) { need(); if (!authorIds.length) return []; const u = (await sessionUser()); return (await run(sb.from('note_likes').select('author_id').eq('user_id', u.id).in('author_id', authorIds))).map((r) => r.author_id); },
     async setCommentLike(id, on) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       return on ? run(sb.from('comment_likes').insert({ user_id: u.id, comment_id: id })) : run(sb.from('comment_likes').delete().eq('user_id', u.id).eq('comment_id', id));
     },
     async followersOf(id) { need(); return run(sb.from('follows').select('who:profiles!follows_follower_id_fkey(id,username,display_name,avatar_url)').eq('followee_id', id).eq('status', 'accepted').limit(200)); },
     async followingOf(id) { need(); return run(sb.from('follows').select('who:profiles!follows_followee_id_fkey(id,username,display_name,avatar_url)').eq('follower_id', id).eq('status', 'accepted').limit(200)); },
     async comments(postId) { need(); return run(sb.from('comments').select('*, author:profiles!comments_author_id_fkey(id,username,display_name,avatar_url)').eq('post_id', postId).order('created_at')); },
     async addComment(postId, body, parentId) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       return run(sb.from('comments').insert({ post_id: postId, author_id: u.id, body, parent_id: parentId || null }).select('*, author:profiles!comments_author_id_fkey(id,username,display_name,avatar_url)').single());
     },
     async deleteComment(id) { need(); return run(sb.from('comments').delete().eq('id', id)); },
 
     /* ----- Comunidades ----- */
-    async myCommunities() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('community_members').select('role,status,community:communities(id,slug,name,description,is_private,members_count,owner_id)').eq('user_id', u.id)); },
+    async myCommunities() { need(); const u = (await sessionUser()); return run(sb.from('community_members').select('role,status,community:communities(id,slug,name,description,is_private,members_count,owner_id)').eq('user_id', u.id)); },
     async discoverCommunities(q) {
       need();
       let r = sb.from('communities').select('id,slug,name,description,is_private,members_count,owner_id').order('members_count', { ascending: false }).limit(30);
@@ -542,13 +560,13 @@
       return run(r);
     },
     async createCommunity({ name, description, isPrivate }) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       const slug = String(name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + Math.random().toString(36).slice(2, 6);
       return run(sb.from('communities').insert({ name, slug, description: description || '', is_private: !!isPrivate, owner_id: u.id }).select().single());
     },
-    async myMembership(cid) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('community_members').select('role,status').eq('community_id', cid).eq('user_id', u.id).maybeSingle()); },
-    async joinCommunity(cid) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('community_members').insert({ community_id: cid, user_id: u.id }).select('role,status').single()); },
-    async leaveCommunity(cid) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('community_members').delete().eq('community_id', cid).eq('user_id', u.id)); },
+    async myMembership(cid) { need(); const u = (await sessionUser()); return run(sb.from('community_members').select('role,status').eq('community_id', cid).eq('user_id', u.id).maybeSingle()); },
+    async joinCommunity(cid) { need(); const u = (await sessionUser()); return run(sb.from('community_members').insert({ community_id: cid, user_id: u.id }).select('role,status').single()); },
+    async leaveCommunity(cid) { need(); const u = (await sessionUser()); return run(sb.from('community_members').delete().eq('community_id', cid).eq('user_id', u.id)); },
     async pendingMembers(cid) { need(); return run(sb.from('community_members').select('user:profiles!community_members_user_id_fkey(id,username,display_name,avatar_url)').eq('community_id', cid).eq('status', 'pending')); },
     async approveMember(cid, uid) { need(); return run(sb.from('community_members').update({ status: 'active' }).eq('community_id', cid).eq('user_id', uid)); },
     async rejectMember(cid, uid) { need(); return run(sb.from('community_members').delete().eq('community_id', cid).eq('user_id', uid)); },
@@ -577,7 +595,7 @@
     async revokeSession(id) { need(); return run(sb.rpc('revoke_session', { p_id: id })); },
     async signOutOthers() { need(); const { error } = await sb.auth.signOut({ scope: 'others' }); if (error) throw new Error(friendly(error)); },
     async mySuspension() { if (!enabled) return null; try { return await run(sb.rpc('my_suspension')); } catch (e) { return null; } },
-    async appeal(suspensionId, message) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('appeals').insert({ suspension_id: suspensionId, user_id: u.id, message })); },
+    async appeal(suspensionId, message) { need(); const u = (await sessionUser()); return run(sb.from('appeals').insert({ suspension_id: suspensionId, user_id: u.id, message })); },
 
     /* ----- Administración (la base de datos y las Edge Functions comprueban admin + 2FA; aquí no se decide nada) ----- */
     async adminStatus() { if (!enabled) return 'none'; try { return await run(sb.rpc('admin_status')); } catch (e) { return 'none'; } },
@@ -597,11 +615,11 @@
 
     /* ----- Eventos ----- */
     async upcomingEvents() { need(); const from = new Date(Date.now() - 3 * 3600 * 1000).toISOString(); return run(sb.from('events').select('*, creator:profiles!events_creator_id_fkey(id,username,display_name)').gte('starts_at', from).order('starts_at').limit(50)); },
-    async myEventRsvps() { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('event_rsvps').select('status, event:events(*, creator:profiles!events_creator_id_fkey(id,username,display_name))').eq('user_id', u.id)); },
-    async createEvent({ title, description, location, startsAt }) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('events').insert({ creator_id: u.id, title, description: description || '', location: location || null, starts_at: startsAt }).select('*, creator:profiles!events_creator_id_fkey(id,username,display_name)').single()); },
-    async myRsvp(eventId) { need(); const u = (await sb.auth.getUser()).data.user; const r = await run(sb.from('event_rsvps').select('status').eq('event_id', eventId).eq('user_id', u.id).maybeSingle()); return r ? r.status : null; },
+    async myEventRsvps() { need(); const u = (await sessionUser()); return run(sb.from('event_rsvps').select('status, event:events(*, creator:profiles!events_creator_id_fkey(id,username,display_name))').eq('user_id', u.id)); },
+    async createEvent({ title, description, location, startsAt }) { need(); const u = (await sessionUser()); return run(sb.from('events').insert({ creator_id: u.id, title, description: description || '', location: location || null, starts_at: startsAt }).select('*, creator:profiles!events_creator_id_fkey(id,username,display_name)').single()); },
+    async myRsvp(eventId) { need(); const u = (await sessionUser()); const r = await run(sb.from('event_rsvps').select('status').eq('event_id', eventId).eq('user_id', u.id).maybeSingle()); return r ? r.status : null; },
     async setRsvp(eventId, status) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       if (!status) return run(sb.from('event_rsvps').delete().eq('event_id', eventId).eq('user_id', u.id));
       return run(sb.from('event_rsvps').upsert({ event_id: eventId, user_id: u.id, status }));
     },
@@ -609,17 +627,17 @@
 
     /* ----- Historias ----- */
     async createStory({ file, text, hiddenText, clip, edit }) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       const url = file ? await upload('stories', file) : null;
       const srow = { author_id: u.id, media_url: url, media_type: file ? (file.type.startsWith('video') ? 'video' : 'image') : 'text', text: text || null, hidden_text: hiddenText || null }; if (edit) srow.edit = edit; return withClip((r) => run(sb.from('stories').insert(r).select().single()), srow, clip);   // v85
     },
-    async myStories() { need(); const uid = (await sb.auth.getUser()).data.user.id; return run(sb.from('stories').select('*').eq('author_id', uid).order('created_at', { ascending: false }).limit(90)); },
+    async myStories() { need(); const uid = (await sessionUser()).id; return run(sb.from('stories').select('*').eq('author_id', uid).order('created_at', { ascending: false }).limit(90)); },
     async deleteStory(id, url) {
       need(); await run(sb.from('stories').delete().eq('id', id));
       const m = /\/object\/public\/stories\/(.+)$/.exec(url || ''); if (m) await sb.storage.from('stories').remove([decodeURIComponent(m[1])]);
     },
-    async stories() { need(); return run(sb.from('stories').select('*, author:profiles!stories_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at')); },
-    async markStorySeen(id) { need(); const u = (await sb.auth.getUser()).data.user; await sb.from('story_views').upsert({ story_id: id, viewer_id: u.id }, { ignoreDuplicates: true }); },
+    async stories() { need(); const rows = await snap('stories', () => run(sb.from('stories').select('*, author:profiles!stories_author_id_fkey(id,username,display_name,avatar_url)').gt('expires_at', new Date().toISOString()).order('created_at'))); return rows.filter((r) => Date.parse(r.expires_at) > Date.now()); },
+    async markStorySeen(id) { need(); const u = (await sessionUser()); await sb.from('story_views').upsert({ story_id: id, viewer_id: u.id }, { ignoreDuplicates: true }); },
 
     /* ----- Mensajería ----- */
     async startDm(userId) { need(); return run(sb.rpc('start_dm', { other: userId })); },
@@ -634,23 +652,23 @@
       return run(q);
     },
     async convMembers(convId) { need(); return run(sb.from('conversation_members').select('user_id,last_read_at').eq('conversation_id', convId)); },
-    async markConversationRead(convId) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('conversation_members').update({ last_read_at: new Date().toISOString() }).eq('conversation_id', convId).eq('user_id', u.id)); },
+    async markConversationRead(convId) { need(); const u = (await sessionUser()); return run(sb.from('conversation_members').update({ last_read_at: new Date().toISOString() }).eq('conversation_id', convId).eq('user_id', u.id)); },
     async editMessage(id, body) { need(); return run(sb.from('messages').update({ body }).eq('id', id)); },
     async deleteMessage(id, mediaRef) { need(); const r = await run(sb.from('messages').update({ deleted_at: new Date().toISOString() }).eq('id', id)); if (chatRef(mediaRef)) removeR2([mediaRef]); return r; },
     /* v60 · STICKERS propios (tabla stickers + bucket público `stickers`) y GIF de GIPHY (opcional: giphyKey en config.js) */
     async myStickers() { need(); return run(sb.from('stickers').select('id,url,animated,created_at').order('created_at', { ascending: false }).limit(80)); },
     async addSticker(file, animated) {
-      need(); const url = await upload('stickers', file), uid = (await sb.auth.getUser()).data.user.id;
+      need(); const url = await upload('stickers', file), uid = (await sessionUser()).id;
       return run(sb.from('stickers').insert({ owner_id: uid, url, animated: !!animated }).select('id,url,animated,created_at').single());
     },
     async saveSticker(url, animated) {   // guardar un sticker que te mandaron
-      need(); const uid = (await sb.auth.getUser()).data.user.id;
+      need(); const uid = (await sessionUser()).id;
       return run(sb.from('stickers').upsert({ owner_id: uid, url, animated: !!animated }, { onConflict: 'owner_id,url', ignoreDuplicates: true }).select('id,url,animated,created_at'));
     },
     async removeSticker(id, url) {
       need(); await run(sb.from('stickers').delete().eq('id', id));
       const m = /\/storage\/v1\/object\/public\/stickers\/(.+)$/.exec(String(url || ''));
-      const uid = (await sb.auth.getUser()).data.user.id;
+      const uid = (await sessionUser()).id;
       if (m && m[1].startsWith(uid + '/')) { try { await sb.storage.from('stickers').remove([m[1]]); } catch (e) { /* queda huérfano, pesa muy poco */ } }
     },
     uploadStickerFile(file) { need(); return upload('stickers', file); },   // para GIF/imágenes que llegan desde el teclado
@@ -668,7 +686,7 @@
     },
     uploadChatFile, uploadChatVideo, chatVideoMaxS: CHAT_VIDEO_MAX_S,
     async sendMessage(convId, body, kind, mediaUrl) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       return run(sb.from('messages').insert({ conversation_id: convId, sender_id: u.id, body: body || '', kind: kind || 'text', media_url: mediaUrl || null }).select().single());
     },
     subscribeAllMessages(cb) {
@@ -689,19 +707,19 @@
     async notifications() { need(); return run(sb.from('notifications').select('*, actor:profiles!notifications_actor_id_fkey(id,username,display_name,avatar_url)').order('created_at', { ascending: false }).limit(50)); },
     async markNotificationsRead(ids) { need(); let q = sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); if (ids && ids.length) q = q.in('id', ids); return run(q); },
     async deleteNotification(id) { need(); return run(sb.from('notifications').delete().eq('id', id)); },
-    async rejectFollow(followerId) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('follows').delete().eq('follower_id', followerId).eq('followee_id', u.id)); },
-    async myStoryViews() { need(); const u = (await sb.auth.getUser()).data.user; return (await run(sb.from('story_views').select('story_id').eq('viewer_id', u.id))).map((r) => r.story_id); },
+    async rejectFollow(followerId) { need(); const u = (await sessionUser()); return run(sb.from('follows').delete().eq('follower_id', followerId).eq('followee_id', u.id)); },
+    async myStoryViews() { need(); const u = (await sessionUser()); return (await run(sb.from('story_views').select('story_id').eq('viewer_id', u.id))).map((r) => r.story_id); },
     /* Quién vio una historia: la RLS (story_views_select) solo se lo permite a su autora/autor */
     async storyViewers(id) { need(); return run(sb.from('story_views').select('created_at, viewer:profiles!story_views_viewer_id_fkey(id,username,display_name,avatar_url)').eq('story_id', id).order('created_at', { ascending: false }).limit(200)); },
     async exportData() { need(); return run(sb.rpc('export_my_data')); },
     async deleteAccount(password) { return fn('delete-account', { password, confirm: true }); },
     /* v73 · Caché colectiva de sincronización de letras (migracion35): el consenso es solo una PISTA que la app verifica contra el audio */
     async songSyncHint(trackId, previewKey) { need(); const r = await run(sb.rpc('song_sync_hint', { p_track: trackId, p_preview: previewKey })); return r && r[0] ? r[0] : null; },
-    async songSyncVote(v) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('song_sync_votes').upsert({ user_id: u.id, track_id: v.track_id, preview_key: v.preview_key, off: v.off, method: v.method, conf: v.conf == null ? null : v.conf, auto_off: v.auto_off == null ? null : v.auto_off }, { onConflict: 'track_id,preview_key,user_id' })); },
+    async songSyncVote(v) { need(); const u = (await sessionUser()); return run(sb.from('song_sync_votes').upsert({ user_id: u.id, track_id: v.track_id, preview_key: v.preview_key, off: v.off, method: v.method, conf: v.conf == null ? null : v.conf, auto_off: v.auto_off == null ? null : v.auto_off }, { onConflict: 'track_id,preview_key,user_id' })); },
     async accessToken() { need(); const s = (await sb.auth.getSession()).data.session; return s ? s.access_token : null; },
     /* v72 · Llamadas (migracion34): solo señalización; el audio/vídeo va directo entre teléfonos por WebRTC */
-    async callSignal(toId, callId, kind, payload) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('call_signals').insert({ call_id: callId, from_id: u.id, to_id: toId, kind, payload: payload || null })); },
-    async callSignalsSince(afterId) { need(); const u = (await sb.auth.getUser()).data.user; const since = new Date(Date.now() - 60000).toISOString(); return run(sb.from('call_signals').select('*').eq('to_id', u.id).gt('id', afterId || 0).gt('created_at', since).order('id', { ascending: true }).limit(100)); },
+    async callSignal(toId, callId, kind, payload) { need(); const u = (await sessionUser()); return run(sb.from('call_signals').insert({ call_id: callId, from_id: u.id, to_id: toId, kind, payload: payload || null })); },
+    async callSignalsSince(afterId) { need(); const u = (await sessionUser()); const since = new Date(Date.now() - 60000).toISOString(); return run(sb.from('call_signals').select('*').eq('to_id', u.id).gt('id', afterId || 0).gt('created_at', since).order('id', { ascending: true }).limit(100)); },
     subscribeCallSignals(myId, cb) {
       need(); const ch = sb.channel('calls-' + myId).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_signals', filter: 'to_id=eq.' + myId }, (p) => cb(p.new)).subscribe();
       return () => sb.removeChannel(ch);
@@ -713,8 +731,8 @@
     async roomState(id) { need(); return run(sb.rpc('room_state', { p_room: id })); },
     async leaveRoom(id) { need(); return run(sb.rpc('leave_room', { p_room: id })); },
     async roomAdmin(id, action, userId) { need(); return run(sb.rpc('room_admin', { p_room: id, p_action: action, p_user: userId || null })); },
-    async roomSignal(roomId, toId, kind, payload) { need(); const u = (await sb.auth.getUser()).data.user; return run(sb.from('room_signals').insert({ room_id: roomId, from_id: u.id, to_id: toId, kind, payload: payload || null })); },
-    async roomSignalsSince(roomId, afterId) { need(); const u = (await sb.auth.getUser()).data.user; const since = new Date(Date.now() - 60000).toISOString(); return run(sb.from('room_signals').select('*').eq('room_id', roomId).eq('to_id', u.id).gt('id', afterId || 0).gt('created_at', since).order('id', { ascending: true }).limit(200)); },
+    async roomSignal(roomId, toId, kind, payload) { need(); const u = (await sessionUser()); return run(sb.from('room_signals').insert({ room_id: roomId, from_id: u.id, to_id: toId, kind, payload: payload || null })); },
+    async roomSignalsSince(roomId, afterId) { need(); const u = (await sessionUser()); const since = new Date(Date.now() - 60000).toISOString(); return run(sb.from('room_signals').select('*').eq('room_id', roomId).eq('to_id', u.id).gt('id', afterId || 0).gt('created_at', since).order('id', { ascending: true }).limit(200)); },
     subscribeRoom(roomId, myId, onSignal, onMembers) {
       need(); const ch = sb.channel('room-' + roomId)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_signals', filter: 'to_id=eq.' + myId }, (p) => { if (p.new && p.new.room_id === roomId) onSignal(p.new); })
@@ -730,7 +748,7 @@
 
     /* ----- Moderación ----- */
     async report(targetType, targetId, reason, details) {
-      need(); const u = (await sb.auth.getUser()).data.user;
+      need(); const u = (await sessionUser());
       return run(sb.from('reports').insert({ reporter_id: u.id, target_type: targetType, target_id: targetId, reason, details: details || null }));
     }
   };
