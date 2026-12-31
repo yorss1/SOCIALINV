@@ -51,6 +51,21 @@
     watchEnd();
   }
 
+  /* Deslizar para actualizar: solo entran arriba los reels que aún no estaban */
+  async function loadNew() {
+    try {
+      const rows = await B.reels();
+      const fresh = rows.filter((r) => !reelsScroll.querySelector('[data-reel-id="' + r.id + '"]'));
+      if (!fresh.length) return;
+      fresh.slice().reverse().forEach((r) => add(r, true));
+      const ids = fresh.map((r) => r.id);
+      if (window.svReelTools) svReelTools.decorateRows(ids);
+      const liked = new Set(await B.myLikes(ids));
+      ids.forEach((id) => { const el = reelsScroll.querySelector('[data-reel-id="' + id + '"]'); const b = el && likeBtn(el); if (b && liked.has(id)) b.classList.add('active', 'liked'); synced.set(id, liked.has(id)); });
+      reelsScroll.scrollTop = 0;
+    } catch (err) { U.toast(err.message); }
+  }
+
   /* Paginación: un centinela invisible tras el último reel pide la página siguiente cuando queda menos de una pantalla */
   let sentinel = null, io = null;
   function watchEnd() {
@@ -104,6 +119,7 @@
     reelsScroll.querySelectorAll('.reel-item').forEach((el) => { if (/^reel-static-/.test(el.dataset.reelId)) el.remove(); });
     await load();
     setInterval(poll, 1500);
+    window.svOnRefresh('reels', loadNew);
   }
   B.onAuth((event) => { if (event === 'SIGNED_IN') setTimeout(start, 3000); });
   B.session().then((s) => { if (s) setTimeout(start, 3000); });

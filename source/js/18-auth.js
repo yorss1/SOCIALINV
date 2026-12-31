@@ -77,9 +77,9 @@
       field('name', 'Nombre', 'text', 'autocomplete="name" maxlength="60" required') +
       field('username', 'Nombre de usuario', 'text', 'autocomplete="username" maxlength="30" autocapitalize="none" spellcheck="false" required') +
       field('email', 'Correo', 'email', 'autocomplete="email" inputmode="email" required') +
-      field('birth', 'Fecha de nacimiento', 'date', 'autocomplete="bday" required') +
+      field('birth', 'Fecha de nacimiento (solo mayores de 18)', 'date', 'autocomplete="bday" required') +
       field('password', 'Contraseña (mínimo 8 caracteres)', 'password', 'autocomplete="new-password" minlength="8" required') +
-      capHtml + '<label class="auth-check"><input id="terms" type="checkbox"><span>Acepto los <a href="terminos.html" target="_blank" rel="noopener">términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a></span></label>' + msg +
+      capHtml + '<label class="auth-check"><input id="terms" type="checkbox"><span>Soy mayor de 18 años y acepto los <a href="terminos.html" target="_blank" rel="noopener">términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a></span></label>' + msg +
       '<button class="auth-primary" type="submit">Crear cuenta</button>' +
       '<div class="auth-alt">¿Ya tienes cuenta? <button class="auth-link" type="button" data-go="login">Iniciar sesión</button></div>');
     f.addEventListener('submit', async (e) => {
@@ -90,7 +90,7 @@
       if (!EMAIL.test(v.email)) return setMsg('Escribe un correo válido');
       if (!v.birthDate) return setMsg('Indica tu fecha de nacimiento');
       const age = (Date.now() - new Date(v.birthDate).getTime()) / 31557600000;
-      if (!(age >= 13)) return setMsg('Debes tener al menos 13 años para crear una cuenta');
+      if (!(age >= 18)) return setMsg('Debes tener al menos 18 años para crear una cuenta');
       if (v.password.length < 8) return setMsg('La contraseña debe tener al menos 8 caracteres');
       if (!f.terms.checked) return setMsg('Debes aceptar los términos y la política de privacidad');
       if (needCap()) return setMsg('Completa la verificación anti-robots');

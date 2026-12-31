@@ -97,6 +97,7 @@
     if (started) return; started = true;
     await load();
     setInterval(poll, 3000);
+    window.svOnRefresh('home', load);
     setInterval(() => { const o = document.getElementById('storyFs'); if (!o || !o.classList.contains('open')) load(); }, 120000);
   }
   const soon = () => window.svProfileReady.then(() => setTimeout(start, 100));

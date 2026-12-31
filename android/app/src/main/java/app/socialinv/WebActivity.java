@@ -424,7 +424,12 @@ public class WebActivity extends Activity {
             boolean had = !Api.get(WebActivity.this).session().isEmpty();
             boolean signedOut = json.isEmpty() && had;
             Api.get(WebActivity.this).saveSession(json);
-            if (signedOut) runOnUiThread(() -> { web.clearHistory(); goHome(); finish(); });
+            if (signedOut) runOnUiThread(() -> {
+                // Los avisos y la burbuja de la cuenta que salió no deben quedarse en la pantalla
+                BubbleService.dismiss(WebActivity.this);
+                ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancelAll();
+                web.clearHistory(); goHome(); finish();
+            });
         }
 
         @JavascriptInterface

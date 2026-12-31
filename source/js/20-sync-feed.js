@@ -278,6 +278,7 @@
       }, { rootMargin: '2500px' }).observe(s);
     }
     setInterval(pushPending, 3000);
+    window.svOnRefresh('home', () => { lastLoad = Date.now(); return load(); });
     let lastLoad = Date.now();
     const refresh = () => {   // sin red o en segundo plano no se pide nada; con ahorro de datos o 2G/3G, cada 5 min
       const c = navigator.connection || {}, slow = c.saveData || /2g|3g/.test(c.effectiveType || '');

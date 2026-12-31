@@ -58,20 +58,36 @@
     hero.onclick = () => { const t = Array.from(document.querySelectorAll('#searchTabs .search-tab')).find((x) => x.textContent.trim() === 'Reels'); if (t) t.click(); };
     const sug = el('div', 'pp-sug'); home.prepend(hero, sug);
     let last = 0;
+    /* v1.21: sugerencias por gustos (migracion50). Si el servidor aún no la tiene, se usan las de antes. */
+    const card = (p, line, canDismiss) => {
+      const c = el('div', 'pp-person'), img = el('img'), f = el('button', '', 'Seguir'); img.src = p.avatar_url || 'source/imgs/hs-collage.webp'; img.alt = '';
+      f.onclick = async () => { try { ok(await B.client.from('follows').insert({ follower_id: await me(), followee_id: p.id })); f.textContent = 'Enviado'; f.disabled = true; } catch (e) { say('No se pudo seguir'); } };
+      const why = el('small', '', line); why.style.cssText = 'text-align:center;max-width:100%;min-height:2.6em;overflow:hidden;line-height:1.3';
+      c.append(img, el('b', '', p.username), why, f);
+      if (canDismiss) {
+        const x = el('button', '', '✕'); x.setAttribute('aria-label', 'No me interesa'); x.style.cssText = 'position:absolute;top:4px;right:4px;padding:4px 8px;background:transparent;color:inherit;opacity:.5';
+        x.onclick = async () => { c.remove(); try { ok(await B.client.rpc('dismiss_suggestion', { p_other: p.id })); } catch (e) { say('No se pudo quitar'); } };
+        c.style.position = 'relative'; c.appendChild(x);
+      }
+      return c;
+    };
     const suggest = async () => {
       if (!on() || Date.now() - last < 30000) return; last = Date.now();
       try {
-        const rows = ok(await B.client.rpc('suggest_people')); sug.textContent = ''; if (!rows.length) return;
+        let res = await B.client.rpc('get_recommendations'); const smart = !res.error;
+        if (!smart) res = await B.client.rpc('suggest_people');
+        const rows = ok(res); sug.textContent = ''; if (!rows.length) return;
         sug.appendChild(el('h3', '', 'Sugeridos'));
         const row = el('div'); sug.appendChild(row);
-        rows.forEach((p) => {
-          const c = el('div', 'pp-person'), img = el('img'), f = el('button', '', 'Seguir'); img.src = p.avatar_url || 'source/imgs/hs-collage.webp'; img.alt = '';
-          f.onclick = async () => { try { ok(await B.client.from('follows').insert({ follower_id: await me(), followee_id: p.id })); f.textContent = 'Enviado'; f.disabled = true; } catch (e) { say('No se pudo seguir'); } };
-          c.append(img, el('b', '', p.username), el('small', '', p.common + ' en común'), f); row.appendChild(c);
-        });
+        rows.forEach((p) => row.appendChild(card(p, smart ? p.reason : p.common + ' en común', smart)));
       } catch (e) { last = 0; }
     };
+    const again = () => { last = 0; return suggest(); };
+    window.addEventListener('sv-reco-changed', again);
+    window.svOnRefresh('search', again);
     new MutationObserver(suggest).observe($('searchView'), { attributes: true });
+    /* Descubrir rehace esta zona cada vez que se abre: las sugerencias se vuelven a poner arriba (antes se perdían) */
+    new MutationObserver(() => { if (!home.contains(sug)) home.prepend(sug); }).observe(home, { childList: true });
     if (B && B.onAuth) B.onAuth(() => { last = 0; suggest(); });
   }
 

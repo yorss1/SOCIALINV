@@ -45,7 +45,7 @@
     [/row-level security|permission denied/i, 'No tienes permiso para hacer eso'],
     [/exceeded the maximum|payload too large|too large/i, 'El archivo es demasiado grande (máximo 10 MB)'],
     [/mime type|not allowed/i, 'Ese tipo de archivo no está permitido'],
-    [/database error saving new user/i, 'No pudimos crear tu cuenta. Revisa tus datos y que tengas 13 años o más'],
+    [/database error saving new user/i, 'No pudimos crear tu cuenta. Revisa tus datos y que tengas 18 años o más'],
     [/captcha/i, 'No pudimos verificar que eres una persona. Inténtalo de nuevo'],
     [/invalid totp|invalid.*code/i, 'Código incorrecto o caducado'],
     [/segundo factor|dos pasos/i, 'Verifica tu segundo factor para continuar'],

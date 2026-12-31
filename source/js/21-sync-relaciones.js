@@ -124,6 +124,22 @@
     finally { loading.delete(username); }
   }
 
+  /* Deslizar para actualizar en un perfil (el propio o el de otra persona) */
+  window.svOnRefresh('profile', async () => {
+    const name = typeof pfCurrentUsername !== 'undefined' ? pfCurrentUsername : '';
+    if (!name || !usersData[name]) return;
+    if (name !== myUsername) return loadOther(name);
+    const p = await B.myProfile(), rows = await B.userPosts(p.id), u = usersData[name];
+    u.bio = p.bio || ''; u.name = p.display_name || u.name;
+    u.stats = Object.assign({}, u.stats, { followers: fmt(p.followers_count), following: fmt(p.following_count) });
+    u.posts = rows.map((x) => ({
+      id: x.id, caption: x.caption || '', time: '',
+      type: (x.media || []).length === 0 ? 'text' : (x.media.length > 1 ? 'carousel' : (x.media[0].type === 'video' ? 'video' : 'image')),
+      media: (x.media || []).map((m) => ({ url: m.url, kind: m.type === 'video' ? 'video' : 'image' }))
+    }));
+    if (pfCurrentUsername === name && profilePanel.classList.contains('open')) _open.call(window, name);
+  });
+
   B.onAuth((event) => { if (event === 'SIGNED_IN') setTimeout(start, 1000); });
   B.session().then((s) => { if (s) setTimeout(start, 1000); });
 })();

@@ -190,6 +190,7 @@
     try { await load(); } catch (err) { U.toast(err.message); }
     B.subscribeAllMessages(onNew);
     setInterval(poll, 1500);
+    window.svOnRefresh('messenger', load);
     setInterval(readSync, 3000);
     setInterval(() => load().catch(() => {}), 60000);       // red de seguridad si se pierde algún evento en vivo
   }

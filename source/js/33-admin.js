@@ -15,7 +15,7 @@
   const ACT = { suspend: 'Suspensión', lift_suspension: 'Suspensión levantada', ban: 'Cuenta bloqueada', unban: 'Cuenta desbloqueada', delete_user: 'Cuenta eliminada',
     revoke_sessions: 'Sesiones cerradas', appeal_accepted: 'Apelación aceptada', appeal_rejected: 'Apelación rechazada', report_actioned: 'Reporte: contenido retirado',
     report_dismissed: 'Reporte descartado', media_rejected: 'Archivo rechazado', account_deleted: 'Cuenta eliminada por su dueño' };
-  const TABS = [['stats', 'Resumen'], ['users', 'Usuarios'], ['appeals', 'Apelaciones'], ['audit', 'Historial']];
+  const TABS = [['stats', 'Resumen'], ['users', 'Usuarios'], ['appeals', 'Apelaciones'], ['age', 'Edad'], ['audit', 'Historial']];
 
   const root = document.createElement('div');
   root.id = 'adminConsole'; root.className = 'cm-view'; root.hidden = true;
@@ -32,7 +32,7 @@
       '<div class="cm-tabs sc-tabs">' + TABS.map((t) => '<button class="cm-tab' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div id="adBody"></div></div>';
     root.querySelector('.cm-back').onclick = () => closeTopNavView();
     root.querySelectorAll('.cm-tab').forEach((b) => { b.onclick = () => open(b.dataset.t); });
-    ({ stats: stats, users: users, appeals: appeals, audit: audit })[tab](root.querySelector('#adBody'));
+    ({ stats: stats, users: users, appeals: appeals, age: (box) => window.svAdminAge(box), audit: audit })[tab](root.querySelector('#adBody'));
   }
   const fail = (box, err) => { box.innerHTML = '<p class="cm-empty">' + esc(err.message) + '</p>'; };
 
