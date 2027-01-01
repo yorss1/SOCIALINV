@@ -21,6 +21,7 @@ html #svBlur i:nth-child(4), html #svBlurB i:nth-child(4) { -webkit-backdrop-fil
 html.sv-apk .create-sheet,
 html.sv-apk .post-options-menu { bottom: calc(var(--sv-bottom, 0px) + 6px); }
 html.sv-apk .comments-drawer { padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }
+html.sv-apk .share-sheet { padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }
 html.sv-apk #chatWindow,
 html.sv-apk .settings-modal,
 html.sv-apk .follow-list-modal { padding-top: var(--sv-top, 0px); padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }

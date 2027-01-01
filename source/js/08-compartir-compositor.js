@@ -611,8 +611,8 @@ function openComposer(type) {
   setCompVis('public');
   const visRow = document.getElementById('composerVisRow'); if (visRow) visRow.style.display = type === 'post' ? '' : 'none';   // solo los pulsos eligen privacidad (reels e historias son públicos)
   clearCaptionDiv();
-  if (composerLocationText) composerLocationText.textContent = 'Ubicación';
-  composer.className = 'composer open ' + (type==='story'?'composer-story':'');
+  setCompPlace('');
+  composer.className = 'composer open ' + (type==='story'?'composer-story':type==='post'?'composer-post':'');
   document.getElementById('composerTitle').textContent = type==='story'?'Nueva Historia':type==='reel'?'Nuevo Reel':'Nuevo Pulso';
   fileInput.multiple = (type === 'post');
   // La barra de formato solo es útil en publicaciones y reels, no en stories
@@ -728,22 +728,11 @@ fileInput.onchange = async (e) => {
 
 document.getElementById('composerRemove').onclick = (e) => { e.stopPropagation(); if (!compPublished) revokeCompFiles(); compFiles=[]; renderComposer(); }
 
-// --- Selector de ubicación (solo visual/local, no altera el modelo de datos del pulso) ---
-const composerLocationBtn = document.getElementById('composerLocationBtn');
-const composerLocationMenu = document.getElementById('composerLocationMenu');
-const composerLocationText = document.getElementById('composerLocationText');
-if (composerLocationBtn) {
-  composerLocationBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    composerLocationMenu.classList.toggle('open');
-  });
-  composerLocationMenu.querySelectorAll('.composer-loc-opt').forEach(opt => {
-    opt.addEventListener('click', (e) => {
-      composerLocationText.textContent = e.target.textContent;
-      composerLocationMenu.classList.remove('open');
-    });
-  });
-  document.addEventListener('click', () => composerLocationMenu.classList.remove('open'));
+// --- Ubicación del pulso (la hoja para elegirla está en 68-crear-pulso.js; se guarda en posts.location) ---
+let compPlace = '';
+function setCompPlace(v) {
+  compPlace = String(v || '').replace(/[·\u0000-\u001f]+/g, ' ').trim().slice(0, 80);
+  const t = document.getElementById('composerLocationText'); if (t) t.textContent = compPlace || 'Añadir';
 }
 
 // --- Selector de privacidad del pulso (se guarda en posts.visibility; la base de datos lo hace cumplir con RLS) ---
@@ -840,7 +829,7 @@ compPublish.onclick = () => {
        <div class="post" data-post-id="${newPostId}">
           <div class="post-header">
             <div class="post-avatar" data-username="${myUsername}"><img src="${String((usersData[myUsername] && usersData[myUsername].avatar) || 'source/imgs/user-default.png').replace(/"/g, '&quot;')}" style="background:#555"></div>
-            <div class="post-userinfo"><div class="post-username" data-username="${myUsername}">${myUsername}</div><div class="post-meta">Justo ahora${compVis !== 'public' ? ' · ' + COMP_VIS[compVis] : ''}</div></div>
+            <div class="post-userinfo"><div class="post-username" data-username="${myUsername}">${myUsername}</div><div class="post-meta">${compPlace ? escapeHtml(compPlace) + ' · ' : ''}Justo ahora${compVis !== 'public' ? ' · ' + COMP_VIS[compVis] : ''}</div></div>
             <div class="post-options" data-post-options="${newPostId}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
           </div>
           ${mediaHtml}
@@ -862,6 +851,7 @@ compPublish.onclick = () => {
            ? { id: newPostId, type: compFiles.length > 1 ? 'carousel' : (compFiles[0].kind === 'video' ? 'video' : 'image'), media: compFiles.map(f => ({ url: f.url, kind: f.kind })), caption, time: 'Justo ahora', visibility: compVis }
            : { id: newPostId, type: 'text', media: [], caption, time: 'Justo ahora', visibility: compVis };
          if (compClip) postData.clip = compClip;   // v85
+         if (compPlace) { postData.location = compPlace; postData.time = compPlace + ' · ' + postData.time; }
          profileUser.posts.unshift(postData);
        }
 

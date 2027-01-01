@@ -141,7 +141,7 @@
         let b; try { b = await window.svBlobOf(m.url); } catch (e) { throw new Error('leer el archivo elegido (' + e.message + '). Vuelve a elegirlo y publica de nuevo'); }
         files.push(b instanceof File ? b : new File([b], 'media', { type: b.type }));   // si ya es un File se conserva (lleva su subida anticipada)
       }
-      const row = await B.createPost({ clip: p.clip || null, caption: p.caption || '', files, visibility: ['followers', 'private'].includes(p.visibility) ? p.visibility : 'public' });
+      const row = await B.createPost({ clip: p.clip || null, caption: p.caption || '', location: p.location || null, files, visibility: ['followers', 'private'].includes(p.visibility) ? p.visibility : 'public' });
       p.id = row.id;
       document.querySelectorAll('[data-post-id="' + oldId + '"]').forEach((el) => {
         el.dataset.postId = row.id;

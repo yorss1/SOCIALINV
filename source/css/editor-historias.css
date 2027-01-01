@@ -67,3 +67,7 @@ body:has(#composer.open) .mu-sheet{z-index:calc(var(--z-sheet-composer) + 2)}
 .ed-ask{margin-top:10px}.ed-ask input{flex:1;min-width:0;padding:10px 14px;border:0;border-radius:30px;background:#efefef;color:#161816;font:inherit}
 .ed-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px;max-height:150px;overflow:auto}
 .ed-root .ed-emojis button{font-size:26px;padding:4px 0}
+/* El pie de foto SIEMPRE encima de «Tu historia», nunca debajo (quedaba bajo los botones del teléfono) */
+#composer.ed-on .composer-body>.ed-root{order:1}
+#composer.ed-on .composer-body>.composer-caption{order:2}
+#composer.ed-on .composer-body>.ed-foot{order:3}

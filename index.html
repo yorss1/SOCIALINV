@@ -60,6 +60,7 @@
     <link rel="stylesheet" href="source/css/rediseno.css">
     <link rel="stylesheet" href="source/css/movimiento.css">
     <link rel="stylesheet" href="source/css/historias.css">
+    <link rel="stylesheet" href="source/css/crear-pulso.css">
 <link rel="stylesheet" href="source/css/editor-historias.css">
     <link rel="stylesheet" href="source/css/cristal.css">
     <link rel="stylesheet" href="source/css/entrada.css">
@@ -819,18 +820,9 @@
         <button class="fmt-btn" id="fmtBold" title="Negrita" data-act="exec" data-cmd="bold"><b>N</b></button>
         <button class="fmt-btn" id="fmtItalic" title="Cursiva" data-act="exec" data-cmd="italic"><i>C</i></button>
       </div>
-      <div style="position:relative;">
-        <button class="composer-location-btn" id="composerLocationBtn" type="button">
-          <span id="composerLocationText">Ubicación</span>
-          <svg viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
-        </button>
-        <div class="composer-location-menu" id="composerLocationMenu">
-          <button class="composer-loc-opt" type="button">CDMX, México</button>
-          <button class="composer-loc-opt" type="button">Guadalajara, Jal.</button>
-          <button class="composer-loc-opt" type="button">Monterrey, N.L.</button>
-          <button class="composer-loc-opt" type="button">Ubicación actual</button>
-        </div>
-      </div>
+      <button class="composer-location-btn" id="composerLocationBtn" type="button">
+        <span>Ubicación</span><em id="composerLocationText">Añadir</em>
+      </button>
     </div>
   </div>
 
@@ -921,6 +913,7 @@
 <script src="source/js/65-movimiento.js"></script>
 <script src="source/js/66-camara.js"></script>
 <script src="source/js/67-live.js"></script>
+<script src="source/js/68-crear-pulso.js"></script>
 </div>
 </body>
 </html>

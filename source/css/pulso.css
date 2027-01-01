@@ -11,90 +11,58 @@
    Lo propio de SOCIALINV: el corazón rosa de marca y su «pum-pum» al activarse, y los pulsos de solo texto con un
    tinte pastel distinto por autor. Se carga después de neutral.css y antes de lite.css.
    ===================================================== */
-:root {
-  --pl-radius: 28px; --pl-white: #fff; --pl-ink: #17171c; --pl-heart: #ff3d71;
-  --pl-chip: rgba(18, 18, 24, .42); --pl-shadow: 0 2px 10px rgba(0, 0, 0, .18);
-  /* Controles: modo claro = blancos sólidos con icono oscuro (como la referencia) */
-  --pl-ctl-bg: #fff; --pl-ctl-ink: #17171c; --pl-ctl-blur: none; --pl-ctl-shadow: 0 2px 10px rgba(0, 0, 0, .18);
-}
-/* Modo oscuro: los blancos sólidos «brillaban» pegados sobre una interfaz oscura; pasan a cristal oscuro con icono claro */
-html[data-sv-mode="dark"] {
-  --pl-ctl-bg: rgba(26, 26, 32, .6); --pl-ctl-ink: #fff; --pl-ctl-blur: blur(14px) saturate(1.4); --pl-ctl-shadow: 0 0 0 1px rgba(255, 255, 255, .12);
-  --pl-chip: rgba(10, 10, 14, .5);
-}
+:root { --pl-radius: 40px; --pl-heart: #ff1f55; }
+/* v1.25 · Pulso: cabecera, texto, foto y debajo los botones. Varias fotos: montón girado detrás.
+   Botones: tema interactivo = tono predominante del pulso (oscuro en modo claro, claro en modo oscuro); sólido = negro/blanco. */
+.post.pl-card, .post.pl-text { width: 100%; margin: 0 0 22px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none;
+  --pp-dark: #2b2b2e; --pp-light: #e6e6e9; --pp-bg: var(--pp-dark); --pp-ink: #fff; }
+html[data-sv-mode="dark"] :is(.post.pl-card, .post.pl-text) { --pp-bg: var(--pp-light); --pp-ink: #111; }
+html[data-sv-type="solid"][data-sv-mode="light"] :is(.post.pl-card, .post.pl-text) { --pp-bg: #000; --pp-ink: #fff; }
+html[data-sv-type="solid"][data-sv-mode="dark"] :is(.post.pl-card, .post.pl-text) { --pp-bg: #fff; --pp-ink: #000; }
 
-/* ---------- La tarjeta: el medio, sin marco ---------- */
-.post.pl-card, .post.pl-text { width: calc(100% - 28px); margin: 0 14px 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.post.pl-card .nu-media { position: relative; border-radius: var(--pl-radius); overflow: hidden; background: var(--nu-sunk, #eee); }
-.post.pl-card .nu-media .post-grid { aspect-ratio: 6 / 7; border-radius: 0; gap: 0; }
-.post.pl-card .nu-count { display: none; }
+:is(.post.pl-card, .post.pl-text) > .post-header { position: static; display: flex; align-items: center; gap: 6px; padding: 4px 26px 8px; margin: 0; pointer-events: auto; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-avatar { width: 34px; height: 34px; flex: none; border: 0; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-userinfo { flex: 1; min-width: 0; max-width: none; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-username { color: var(--nu-ink); font-size: 14px; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-meta { color: var(--nu-ink); opacity: .75; font-size: 11px; line-height: 1.3; }
+.pp-place { display: flex; align-items: center; gap: 4px; max-width: 48%; color: var(--nu-ink); font-size: 10.5px; text-transform: uppercase; }
+.pp-place svg { width: 15px; height: 15px; flex: none; fill: currentColor; }
+.pp-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- Cabecera: píldora (avatar + usuario + lugar) y círculos blancos ---------- */
-.post.pl-card > .nu-media > .post-header { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 0; margin: 0; pointer-events: none; }
-.pl-chip { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 66%; height: 42px; padding: 4px 16px 4px 4px; border-radius: 21px; pointer-events: auto;
-  background: var(--pl-chip); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
-.pl-chip .post-avatar { flex: none; width: 34px; height: 34px; border: 0; box-shadow: none; }
-.pl-chip .post-userinfo { min-width: 0; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; max-width: none; }
-/* (especificidad alta a propósito: neutral.css pinta .post.has-media .post-username con el color del tema y en los temas claros quedaba oscuro sobre el cristal oscuro) */
-.post.pl-card .pl-chip .post-username { color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.post.pl-card .pl-chip .post-meta { color: rgba(255, 255, 255, .8); font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.post.pl-card, .post.pl-text) .post-header .post-action.save,
-:is(.post.pl-card, .post.pl-text) .post-header .post-options {
-  flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; margin: 0; border-radius: 50%; display: grid; place-items: center;
-  background: var(--pl-ctl-bg); color: var(--pl-ctl-ink); -webkit-backdrop-filter: var(--pl-ctl-blur); backdrop-filter: var(--pl-ctl-blur); box-shadow: var(--pl-ctl-shadow); pointer-events: auto;
-}
-:is(.post.pl-card, .post.pl-text) .post-header .post-action.save { margin-left: auto; }
-:is(.post.pl-card, .post.pl-text) .post-header .post-action.save svg { width: 18px; height: 18px; stroke: var(--pl-ctl-ink); fill: none; stroke-width: 1.9; }
-:is(.post.pl-card, .post.pl-text) .post-header .post-action.save.active svg { fill: var(--pl-ctl-ink); }
-:is(.post.pl-card, .post.pl-text) .post-header .post-options svg { width: 18px; height: 18px; fill: var(--pl-ctl-ink); }
+.post.pl-card > .post-caption, .post.pl-text > .post-caption { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 24px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--nu-ink); overflow-wrap: anywhere; }
+.post.pl-card > .post-caption.open, .post.pl-text > .post-caption.open { display: block; }
+.pp-more { display: block; margin: 0; padding: 0 24px 2px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--nu-ink); cursor: pointer; }
+.pp-more[hidden] { display: none; }
+:is(.post.pl-card, .post.pl-text) .nu-comments-link, .post.pl-card .nu-count, .post.pl-card .nu-dots { display: none; }
 
-/* ---------- Acciones: comentar y compartir a la izquierda; el «latido» a la derecha ---------- */
-.post.pl-card > .nu-media > .post-actions { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 0; margin: 0; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action {
-  height: 40px; min-width: 40px; padding: 0; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: var(--pl-ctl-bg); color: var(--pl-ctl-ink); -webkit-backdrop-filter: var(--pl-ctl-blur); backdrop-filter: var(--pl-ctl-blur); box-shadow: var(--pl-ctl-shadow);
-}
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action svg { width: 19px; height: 19px; stroke: var(--pl-ctl-ink); fill: none; stroke-width: 1.8; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action span { display: none; color: var(--pl-ctl-ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action.pl-has { padding: 0 14px; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action.pl-has span.like-count,
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action.pl-has span.comment-count { display: inline; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action.comment { order: 1; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action.share { order: 2; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like { order: 3; margin-left: auto; min-width: 64px; }
+.post.pl-card > .nu-media { position: relative; margin: 8px 24px 0; overflow: visible; background: none; }
+.post.pl-card .nu-media .post-grid { position: relative; z-index: 1; aspect-ratio: 21 / 20; border-radius: var(--pl-radius); gap: 0; background: var(--nu-sunk, #ddd); }
+.post.pl-card > .nu-media.pp-stack { padding: 18px 14px 12px; }
+.pp-back { position: absolute; inset: 14px 12px 10px; border-radius: var(--pl-radius); background: #8a8a8f center / cover; }
+.pp-back1 { transform: rotate(4.5deg); }
+.pp-back2 { transform: rotate(-5deg); }
+
+.post.pl-text > .post-text-thread { margin: 8px 24px 0; padding: 28px 22px; border-radius: var(--pl-radius); background: hsl(var(--pl-h, 260) 88% 93%); color: #17171c; font-size: 20px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+html[data-sv-mode="dark"] .post.pl-text > .post-text-thread { background: hsl(var(--pl-h, 260) 46% 22%); color: #fff; }
+
+:is(.post.pl-card, .post.pl-text) > .post-actions { position: static; display: flex; align-items: center; gap: 12px; padding: 12px 18px 0; margin: 0; }
+.pp-pill { display: flex; align-items: center; gap: 2px; margin-right: auto; min-width: 0; padding: 0 8px; border-radius: 30px; background: var(--pp-bg); transition: background-color .3s; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 0; margin: 0; padding: 0 9px; border-radius: 22px; background: none; color: var(--pp-ink); box-shadow: none; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action svg { width: 21px; height: 21px; stroke: var(--pp-ink); fill: none; stroke-width: 2.1; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action span { display: inline; margin: 0; font-size: 0; color: var(--pp-ink); }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action span::after { content: attr(data-f); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 :is(.post.pl-card, .post.pl-text) .post-actions .post-action.like svg { stroke: var(--pl-heart); }
 :is(.post.pl-card, .post.pl-text) .post-actions .post-action.like.active svg,
 :is(.post.pl-card, .post.pl-text) .post-actions .post-action.like.liked svg { fill: var(--pl-heart); stroke: var(--pl-heart); animation: pl-beat .62s ease-out; }
-:is(.post.pl-card, .post.pl-text) .post-actions .post-action:active { transform: scale(.92); }
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-action.save,
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-options { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--pp-bg); color: var(--pp-ink); cursor: pointer; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .3s; }
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-action.save.active svg { fill: var(--pp-ink); }
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-options svg { width: 20px; height: 20px; fill: var(--pp-ink); }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action:active, :is(.post.pl-card, .post.pl-text) .post-options:active { transform: scale(.92); }
 @keyframes pl-beat { 0%, 100% { transform: scale(1); } 16% { transform: scale(1.28); } 30% { transform: scale(1); } 44% { transform: scale(1.18); } 60% { transform: scale(1); } }
-/* Puntos del carrusel: en el hueco libre del centro, a la altura de los botones */
-.post.pl-card .nu-dots { position: absolute; left: 0; right: 0; bottom: 28px; z-index: 4; padding: 0; pointer-events: none; }
-.post.pl-card .nu-dots i { background: rgba(255, 255, 255, .55); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
-.post.pl-card .nu-dots i.on { background: #fff; }
-
-/* ---------- Pie: una descripción discreta y la hora; nada más ---------- */
-.post.pl-card .post-caption, .post.pl-text .post-caption { padding: 9px 8px 0; font-size: 13.5px; line-height: 1.4; color: var(--nu-ink);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.post.pl-card .post-caption b { margin-right: 5px; font-weight: 700; }
-.post.pl-card .nu-comments-link, .post.pl-text .nu-comments-link { display: none; }   /* el botón de comentar ya está en la foto */
-:is(.post.pl-card, .post.pl-text) .post-time { display: block; padding: 4px 8px 0; font-size: 11.5px; color: var(--nu-sub); opacity: .9; }
-
-/* ---------- Solo texto: tarjeta con el tono del autor (paleta curada en 17-neutral.js: sin amarillos-verdosos que ensucian) ---------- */
-.post.pl-text { padding: 14px; border-radius: var(--pl-radius); background: hsl(var(--pl-h, 260) 88% 94%); color: #17171c; }
-.post.pl-text .post-header { position: static; display: flex; align-items: center; gap: 8px; padding: 0 0 12px; margin: 0; }
-.post.pl-text .pl-chip { background: rgba(0, 0, 0, .06); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.post.pl-text .pl-chip .post-username { color: #17171c; }
-.post.pl-text .pl-chip .post-meta { color: rgba(23, 23, 28, .62); }
-.post.pl-text .post-text-thread { padding: 4px 2px 16px; color: #17171c; font-size: 20px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.post.pl-text .post-actions { display: flex; align-items: center; gap: 8px; padding: 0; margin: 0; }
-.post.pl-text .post-time { padding: 10px 2px 0; color: rgba(23, 23, 28, .6); }
-html[data-sv-mode="dark"] .post.pl-text { background: linear-gradient(160deg, hsl(var(--pl-h, 260) 46% 24%), hsl(var(--pl-h, 260) 52% 14%)); color: #fff; }
-html[data-sv-mode="dark"] .post.pl-text .pl-chip { background: rgba(255, 255, 255, .13); }
-html[data-sv-mode="dark"] .post.pl-text .pl-chip .post-username, html[data-sv-mode="dark"] .post.pl-text .post-text-thread { color: #fff; }
-html[data-sv-mode="dark"] .post.pl-text .pl-chip .post-meta, html[data-sv-mode="dark"] .post.pl-text .post-time { color: rgba(255, 255, 255, .7); }
 
 /* Feed de comunidades: sin sangrado lateral */
-.cm-posts .post.pl-card, .cm-posts .post.pl-text { margin-left: 0; margin-right: 0; width: 100%; }
+.cm-posts .post.pl-card, .cm-posts .post.pl-text { margin-left: -12px; margin-right: -12px; width: calc(100% + 24px); }
 
 /* ---------- Perfil: cuadrícula de 2 columnas escalonadas con esquinas grandes (v48, como la referencia) ----------
    Filas de 1 px y cada tesela ocupa su alto en filas: así cada una cae en la columna más corta (orden cronológico de

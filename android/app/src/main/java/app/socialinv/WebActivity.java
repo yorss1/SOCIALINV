@@ -51,7 +51,7 @@ import java.util.regex.Pattern;
 public class WebActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
-    private static final int PICK = 1, PERMS = 2, MEDIA = 8;
+    private static final int PICK = 1, PERMS = 2, MEDIA = 8, PLACE = 9;
     private static final Pattern MEDIA_PATH = Pattern.compile("/media/(thumb|file)/([iv])/([0-9]{1,18})");
     private static final Pattern SHARE_LINK = Pattern.compile("[A-Za-z0-9@._-]{1,200}");
     private static final Pattern RECOVERY_LINK = Pattern.compile("[A-Za-z0-9._=&%+-]{1,6000}");
@@ -251,6 +251,60 @@ public class WebActivity extends Activity {
         startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
     }
 
+    /* ---------- Ciudad del pulso ---------- */
+
+    private void sendPlace(String key, String value) {
+        String json = "{\"" + key + "\":" + org.json.JSONObject.quote(value) + "}";
+        runOnUiThread(() -> web.evaluateJavascript("window.svLocation&&svLocation(" + json + ")", null));
+    }
+
+    @SuppressWarnings({"MissingPermission", "deprecation"})
+    private void findPlace() {
+        android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+        android.location.Location best = null;
+        for (String p : lm.getProviders(true)) {
+            try {
+                android.location.Location l = lm.getLastKnownLocation(p);
+                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+            } catch (SecurityException e) { /* este proveedor pide ubicación exacta */ }
+        }
+        if (best != null && System.currentTimeMillis() - best.getTime() < 30 * 60 * 1000) { nameOf(best); return; }
+        String net = android.location.LocationManager.NETWORK_PROVIDER;
+        final android.location.Location old = best;
+        if (!lm.getProviders(true).contains(net)) { if (old != null) nameOf(old); else sendPlace("error", "off"); return; }
+        final boolean[] done = {false};
+        android.location.LocationListener one = new android.location.LocationListener() {
+            public void onLocationChanged(android.location.Location l) { if (!done[0]) { done[0] = true; lm.removeUpdates(this); nameOf(l); } }
+            public void onStatusChanged(String p, int s, android.os.Bundle b) { }
+            public void onProviderEnabled(String p) { }
+            public void onProviderDisabled(String p) { }
+        };
+        lm.requestSingleUpdate(net, one, android.os.Looper.getMainLooper());
+        web.postDelayed(() -> {
+            if (done[0]) return;
+            done[0] = true;
+            lm.removeUpdates(one);
+            if (old != null) nameOf(old); else sendPlace("error", "none");
+        }, 10000);
+    }
+
+    /** Traduce las coordenadas a «Ciudad, País»; las coordenadas no salen del teléfono hacia la web. */
+    @SuppressWarnings("deprecation")
+    private void nameOf(android.location.Location l) {
+        new Thread(() -> {
+            try {
+                java.util.List<android.location.Address> found = new android.location.Geocoder(this, new java.util.Locale("es", "MX"))
+                        .getFromLocation(l.getLatitude(), l.getLongitude(), 1);
+                if (found != null && !found.isEmpty()) {
+                    android.location.Address a = found.get(0);
+                    String city = a.getLocality() != null ? a.getLocality() : a.getSubAdminArea() != null ? a.getSubAdminArea() : a.getAdminArea();
+                    if (city != null) { sendPlace("place", a.getCountryName() == null ? city : city + ", " + a.getCountryName()); return; }
+                }
+            } catch (Exception e) { /* sin red o sin servicio de direcciones */ }
+            sendPlace("error", "none");
+        }).start();
+    }
+
     /* ---------- Barras del sistema y teclado ---------- */
 
     private int safeTop, safeBottom;   // en píxeles CSS
@@ -339,6 +393,11 @@ public class WebActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code == PLACE) {
+            if (checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == PackageManager.PERMISSION_GRANTED) findPlace();
+            else sendPlace("error", "denied");
+            return;
+        }
         if (code == MEDIA) {
             if (loaded) web.evaluateJavascript("window.svGalleryReady&&svGalleryReady()", null);
             return;
@@ -413,6 +472,15 @@ public class WebActivity extends Activity {
 
         @JavascriptInterface
         public String insets() { return safeTop + "," + safeBottom; }
+
+        /** Ciudad actual para un pulso (permiso aproximado); contesta con svLocation(...). */
+        @JavascriptInterface
+        public void locate() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == PackageManager.PERMISSION_GRANTED) findPlace();
+                else requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION"}, PLACE);
+            });
+        }
 
         /** Clave para contestar desde las notificaciones. */
         @JavascriptInterface
