@@ -51,7 +51,8 @@ import java.util.regex.Pattern;
 public class WebActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
-    private static final int PICK = 1, PERMS = 2;
+    private static final int PICK = 1, PERMS = 2, MEDIA = 8;
+    private static final Pattern MEDIA_PATH = Pattern.compile("/media/(thumb|file)/([iv])/([0-9]{1,18})");
     private static final Pattern SHARE_LINK = Pattern.compile("[A-Za-z0-9@._-]{1,200}");
     private static final Pattern RECOVERY_LINK = Pattern.compile("[A-Za-z0-9._=&%+-]{1,6000}");
 
@@ -127,6 +128,7 @@ public class WebActivity extends Activity {
         if (!HOST.equals(url.getHost())) return null;
         String path = url.getPath();
         if (path == null || path.equals("/")) path = "/index.html";
+        if (path.startsWith("/media/")) return media(path);
         try {
             if (path.contains("..")) throw new IOException("ruta no válida");
             InputStream in = getAssets().open("www" + path);
@@ -140,6 +142,23 @@ public class WebActivity extends Activity {
         } catch (IOException e) {
             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", new HashMap<>(),
                     new ByteArrayInputStream(new byte[0]));
+        }
+    }
+
+    /** Fotos y vídeos de la galería: /media/thumb|file/i|v/<número>. */
+    private WebResourceResponse media(String path) {
+        java.util.regex.Matcher m = MEDIA_PATH.matcher(path);
+        try {
+            if (!m.matches() || "none".equals(Gallery.state(this))) throw new IOException("no disponible");
+            boolean thumb = "thumb".equals(m.group(1)), video = "v".equals(m.group(2));
+            long id = Long.parseLong(m.group(3));
+            InputStream in = thumb ? Gallery.thumb(this, video, id) : Gallery.file(this, video, id);
+            Map<String, String> headers = new HashMap<>();
+            headers.put("X-Content-Type-Options", "nosniff");
+            headers.put("Cache-Control", thumb ? "max-age=3600" : "no-store");
+            return new WebResourceResponse(thumb ? "image/jpeg" : Gallery.mime(this, video, id), null, 200, "OK", headers, in);
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
         }
     }
 
@@ -320,6 +339,10 @@ public class WebActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code == MEDIA) {
+            if (loaded) web.evaluateJavascript("window.svGalleryReady&&svGalleryReady()", null);
+            return;
+        }
         if (code != PERMS || pendingPermission == null) return;
         grant(pendingPermission);
         pendingPermission = null;
@@ -376,6 +399,18 @@ public class WebActivity extends Activity {
     /* ---------- Puente con la app web (lib/android-bridge.js) ---------- */
 
     private class Bridge {
+        @JavascriptInterface
+        public String galleryState() { return Gallery.state(WebActivity.this); }
+
+        @JavascriptInterface
+        public void galleryRequest() { runOnUiThread(() -> Gallery.request(WebActivity.this, MEDIA)); }
+
+        @JavascriptInterface
+        public String galleryList(int offset, int limit, String album) { return Gallery.list(WebActivity.this, offset, limit, album); }
+
+        @JavascriptInterface
+        public String galleryAlbums() { return Gallery.albums(WebActivity.this); }
+
         @JavascriptInterface
         public String insets() { return safeTop + "," + safeBottom; }
 

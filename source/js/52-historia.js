@@ -1,4 +1,5 @@
-/* SOCIALINV · 52 — Pantalla «Agregar historia» (v1.1.0). Las fotos elegidas se guardan solo en este dispositivo (IndexedDB). */
+/* SOCIALINV · 52 — Pantalla «Agregar historia» (v1.24.0). En la app Android muestra la galería del teléfono (con tu permiso);
+   en el navegador, las fotos que elijas. Los borradores se guardan solo en este dispositivo (IndexedDB). */
 (function () {
   'use strict';
   const open0 = window.openComposer, close0 = window.closeComposer; if (typeof open0 !== 'function') return;
@@ -17,7 +18,9 @@
     const i = el('input'); i.type = 'file'; i.accept = accept; if (o.multiple) i.multiple = true; if (o.capture) i.capture = 'environment';
     i.onchange = () => { const f = Array.from(i.files || []); if (f.length) done(f); }; i.click();
   }
-  const shut = () => { if (ov) { ov.remove(); ov = null; } };
+  let seq = 0, album = '', cols = [], heights = [], offset = 0, more = false;
+  const shut = () => { if (ov) { ov.remove(); ov = null; seq++; } };
+  const app = () => (window.AndroidApp && window.AndroidApp.galleryList ? window.AndroidApp : null);
   function hide() { if (!ov) return false; shut(); if (window.silentlyCloseNavView) window.silentlyCloseNavView(shut); return true; }   // el botón «atrás» del teléfono también la cierra
   function toComposer(file, clip) {
     if (hide()) { setTimeout(() => toComposer(file, clip), 80); return; }
@@ -51,28 +54,82 @@
     const old = ov.querySelector('.hs-menu'); if (old) { old.remove(); return; }
     const m = el('div', 'hs-menu'); items.forEach(([label, fn]) => m.appendChild(btn('', label, () => { m.remove(); fn(); }, label))); ov.appendChild(m);
   }
+  /* Cuadrícula de 3 columnas: cada foto va a la columna más corta */
+  function reset() {
+    grid.textContent = ''; cols = [0, 1, 2].map(() => grid.appendChild(el('div', 'hs-col'))); heights = [0, 0, 0];
+  }
+  function place(cell, ratio) { const k = heights.indexOf(Math.min(...heights)); cols[k].appendChild(cell); heights[k] += ratio; }
+  const ratioOf = (w, h) => (w > 0 && h > 0 ? Math.min(1.6, Math.max(.75, h / w)) : 1.3);
+  const note = (text, label, fn) => { grid.textContent = ''; const d = el('div', 'hs-empty'); d.appendChild(el('p', '', text)); if (label) d.appendChild(btn('hs-allow', label, fn, label)); grid.appendChild(d); };
+
+  async function fromGallery(item) {
+    if (item.s > 200 * 1048576) return say('Ese vídeo pesa demasiado (máximo 200 MB)');
+    say('Abriendo…');
+    try {
+      const r = await fetch('media/file/' + (item.v ? 'v' : 'i') + '/' + item.id); if (!r.ok) throw new Error('no');
+      const blob = await r.blob(), type = blob.type || (item.v ? 'video/mp4' : 'image/jpeg');
+      toComposer(new File([blob], item.v ? 'historia.mp4' : 'historia.jpg', { type }));
+    } catch (e) { say('No se pudo abrir ese archivo'); }
+  }
+  function page() {
+    const a = app(); if (!a || !more || !grid) return;
+    let list = []; try { list = JSON.parse(a.galleryList(offset, 30, album)); } catch (e) { /* galería no disponible */ }
+    more = list.length === 30; offset += list.length;
+    list.forEach((it) => {
+      const ratio = ratioOf(it.w, it.h), c = btn('hs-cell', it.v ? 'Usar vídeo' : 'Usar foto', () => fromGallery(it)), img = el('img');
+      img.alt = ''; img.loading = 'lazy'; img.src = 'media/thumb/' + (it.v ? 'v' : 'i') + '/' + it.id; c.style.aspectRatio = '1 / ' + ratio; c.appendChild(img);
+      if (it.v) c.appendChild(el('span', 'hs-dur', Math.floor(it.d / 60) + ':' + String(it.d % 60).padStart(2, '0')));
+      place(c, ratio);
+    });
+    if (!offset) note('No hay fotos ni vídeos aquí');
+  }
+  function paintGallery() {
+    const a = app(), state = a.galleryState(); offset = 0; more = state !== 'none';
+    if (state === 'none') return note('Permite el acceso para ver tus fotos y vídeos aquí. Si no aparece la pregunta, actívalo en Ajustes del teléfono → Apps → SocialInv → Permisos.', 'Permitir acceso', () => a.galleryRequest());
+    reset(); page();
+    if (state === 'partial') grid.appendChild(btn('hs-allow hs-partial', 'Elegir más fotos', () => a.galleryRequest(), 'Elegir más fotos'));
+  }
+  window.svGalleryReady = () => { if (ov && grid) paintGallery(); };
+
+  function albums() {
+    const a = app();
+    if (!a) return pickFiles('image/*,video/*', { multiple: true }, async (f) => { for (const x of f.slice(0, 18).reverse()) await save('recent', x); paint('recent'); });
+    let names = []; try { names = JSON.parse(a.galleryAlbums()); } catch (e) { /* sin álbumes */ }
+    const to = (name) => () => { album = name; paint('recent'); };
+    menu([['Recientes', to('')]].concat(names.slice(0, 6).map((n) => [n, to(n)]), [['Elegir otro archivo…', () => pickFiles('image/*,video/*', {}, use)]]));
+  }
   async function paint(list) {
+    if (!grid) return; const mine = ++seq, recent = ov.querySelector('.hs-recent');
+    recent.textContent = list === 'draft' ? '‹ Volver a recientes' : '⌄ ' + (album || 'Recientes');
+    recent.onclick = list === 'draft' ? () => paint('recent') : albums;
+    more = false;
+    if (list === 'recent' && app()) return paintGallery();
     let items = []; try { items = await all(list); } catch (e) { /* almacenamiento no disponible */ }
-    if (!grid) return; grid.textContent = ''; ov.querySelector('.hs-recent').textContent = list === 'draft' ? '‹ Volver a recientes' : '⌄ Recientes';
-    ov.querySelector('.hs-recent').onclick = list === 'draft' ? () => paint('recent') : () => pickFiles('image/*,video/*', { multiple: true }, async (f) => { for (const x of f.slice(0, 18).reverse()) await save('recent', x); paint('recent'); });
-    if (!items.length) grid.appendChild(el('p', 'hs-empty', list === 'draft' ? 'No hay borradores' : 'Toca «Recientes» para elegir tus fotos'));
+    if (!grid || mine !== seq) return;
+    if (!items.length) return note(list === 'draft' ? 'No hay borradores' : 'Toca «Recientes» para elegir tus fotos');
+    reset();
     items.forEach((it) => {
       const video = it.file.type.startsWith('video'), m = el(video ? 'video' : 'img'), u = URL.createObjectURL(it.file);
       if (video) { m.muted = true; m.preload = 'metadata'; } else m.onload = () => URL.revokeObjectURL(u);
-      m.src = u; const c = btn('hs-cell', 'Usar', () => toComposer(it.file)); c.appendChild(m); grid.appendChild(c);
+      m.src = u; const c = btn('hs-cell', 'Usar', () => toComposer(it.file)); c.style.aspectRatio = '1 / 1.4'; c.appendChild(m); place(c, 1.4);
     });
   }
+  window.svClearStoryDrafts = () => tx('readwrite', (s) => { s.clear(); });
   const svg = (d) => '<svg viewBox="0 0 24 24">' + d + '</svg>';
   function show() {
-    hide(); ov = el('div', 'hs'); ov.setAttribute('role', 'dialog');
-    ov.append(btn('hs-x', 'Cerrar', () => (window.closeTopNavView || shut)(), '×'), el('h2', '', 'Agregar historia'));
+    hide(); ov = el('div', 'hs'); ov.setAttribute('role', 'dialog'); album = '';
+    if (!app()) ov.appendChild(btn('hs-x', 'Cerrar', () => (window.closeTopNavView || shut)(), '×'));
+    ov.appendChild(el('h2', '', 'Agregar historia'));
     const sc = el('div', 'hs-scroll'), cards = el('div', 'hs-cards');
     [['Música', 'musica', () => window.SvMusica.pick({ ctx: 'story' }).then((c) => { if (c) pickFiles('image/*,video/*', {}, (f) => toComposer(f[0], c)); })],
      ['Plantillas', 'plantillas', () => menu([['Feliz cumpleaños', frame('Feliz cumpleaños')], ['Recuerdo', frame('Un buen recuerdo')]])],
      ['Collage', 'collage', collage]].forEach(([t, img, fn]) => { const b = btn('hs-card', t, fn), i = el('img'); i.src = 'source/imgs/hs-' + img + '.webp'; i.alt = ''; b.append(i, el('span', '', t)); cards.appendChild(b); });
     grid = el('div', 'hs-grid'); sc.append(cards, btn('hs-drafts', 'Borradores', () => paint('draft'), 'Borradores'), btn('hs-recent', 'Recientes', null), grid);
-    const bar = el('div', 'hs-bar'), rec = btn('', 'Grabar video', () => pickFiles('video/*', { capture: true }, use)), cam = btn('big', 'Tomar foto', () => pickFiles('image/*', { capture: true }, use)),
-      gear = btn('', 'Ajustes', () => menu([['Vaciar recientes y borradores', () => tx('readwrite', (s) => { s.clear(); }).then(() => paint('recent'))]]));
+    sc.addEventListener('scroll', () => { if (sc.scrollTop + sc.clientHeight > sc.scrollHeight - 600) page(); }, { passive: true });
+    const bar = el('div', 'hs-bar'),
+      rec = btn('hs-live', 'Transmitir en vivo', () => window.svLive && window.svLive.setup()),
+      cam = btn('big hs-cam', 'Cámara: foto o vídeo', () => { if (window.svCamera) window.svCamera(use); else pickFiles('image/*', { capture: true }, use); }),
+      gear = btn('hs-gear', 'Ajustes de historias y en vivos', () => window.svStorySettings && window.svStorySettings());
     rec.appendChild(el('i', 'hs-rec')); cam.innerHTML = svg('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>');
     gear.innerHTML = svg('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/>');
     bar.append(rec, cam, gear); ov.append(sc, bar); document.body.appendChild(ov); if (window.pushNavView) window.pushNavView(shut); paint('recent');
