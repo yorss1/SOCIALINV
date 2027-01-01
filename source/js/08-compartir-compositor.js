@@ -57,7 +57,7 @@ function openShareSheet(btn) {
 function openShareSheetCtx(ctx) {
   activeShareContext = ctx;
 
-  const link = `${svShareBase()}#${ctx.kind}-${ctx.id}`;
+  const link = svShareLink(ctx.kind === 'profile' ? 'user' : ctx.kind, ctx.id);
   shareLinkPreview.textContent = link;
 
   // Copia el enlace automáticamente al abrir, como pediste
@@ -105,12 +105,12 @@ function renderShareContacts(ctx, query) {
       const pill = item.querySelector('.share-send-pill');
       if (pill.classList.contains('sent')) return;
       const username = item.dataset.shareUser;
-      const payload = ctx.kind === 'comment'
+      const payload = ctx.kind === 'profile' ? { profile: ctx.id, cover: ctx.cover, label: ctx.label } : ctx.kind === 'comment'
         ? { kind: 'comment', comment: ctx.comment, cover: ctx.cover, label: ctx.label }
         : { postId: ctx.kind === 'post' ? ctx.id : undefined, reelId: ctx.kind === 'reel' ? ctx.id : undefined, cover: ctx.cover, kind: ctx.mediaKind, label: ctx.label };
       sendSharedContentToUser(username, payload);
       pill.textContent = 'Enviado'; pill.classList.add('sent');
-      const what = ctx.kind === 'reel' ? 'reel' : ctx.kind === 'comment' ? 'comentario' : 'pulso';
+      const what = ctx.kind === 'reel' ? 'reel' : ctx.kind === 'comment' ? 'comentario' : ctx.kind === 'profile' ? 'perfil' : 'pulso';
       showAppToast(`Enviaste el ${what} a <b>@${escapeHtml(username)}</b>`);
       if (window.SocialInv && SocialInv.afterShare) SocialInv.afterShare(username);
     });
@@ -343,7 +343,7 @@ function reelSegDetach(reel, fg) {
 /* Adelanta solo el siguiente reel (con ahorro de datos o 2G, nada). */
 function reelPrefetchNext(reel) {
   const c = navigator.connection || {}, next = reel.nextElementSibling;
-  if (c.saveData || /2g/.test(c.effectiveType || '') || !next) return;
+  if (c.saveData || (window.svSlow && svSlow()) || !next) return;
   const v = next.querySelector('video.reel-media-fg:not([data-seg])'); if (v && v.preload === 'none') v.preload = 'auto';
 }
 /* Fondo desenfocado: copia del fotograma del propio vídeo (sin segunda descarga) */

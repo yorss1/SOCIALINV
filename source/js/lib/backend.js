@@ -142,7 +142,8 @@
     }
     const uid = (await sessionUser()).id;
     let f = file;
-    try { if (!(bucket === 'chat-media' || bucket === 'stickers' || /^video|^audio/.test(file.type))) f = await compressImage(file, bucket === 'avatars' ? { max: 512 } : {}); } catch (e) { f = file; }
+    try { if (!(bucket === 'chat-media' || bucket === 'stickers' || /^video|^audio/.test(file.type))) f = await compressImage(file, bucket === 'avatars' ? { max: 512 } : slow() ? { max: 1080, quality: 0.68 } : {}); } catch (e) { f = file; }
+    if (bucket === 'chat-media') f = await shrink(file);
     let mime = String(f.type || '').split(';')[0].toLowerCase();   // «audio/webm;codecs=opus» → «audio/webm»
     if (mime === 'video/quicktime' || mime === 'video/x-m4v') mime = 'video/mp4';   // .mov del iPhone: mismo contenedor; el bucket solo admite video/mp4 y webm
     const mb = f.size / 1048576, maxMb = LIMITS_MB[bucket] || 10;
@@ -296,7 +297,17 @@
     try { await fn('r2-sign', { action: 'delete', urls: l.slice(0, 20) }); } catch (e) { /* queda para la limpieza del servidor */ }
   }
   /* v52: TODO reel de vídeo (≥ 3 MB) se OPTIMIZA solo antes de subir (vid-opt.js: 720p, menos bitrate, audio intacto; si no ahorra o falla, se sube el original) */
-  const isReelVideo = (f, kind) => kind === 'reel' && (String(f.type || '').startsWith('video') || (!f.type && /\.(mp4|mov|m4v|webm)$/i.test(f.name || ''))) && f.size >= 3 * 1048576;
+  const isReelVideo = (f, kind) => kind === 'reel' && (String(f.type || '').startsWith('video') || (!f.type && /\.(mp4|mov|m4v|webm)$/i.test(f.name || ''))) && f.size >= (slow() ? 1 : 3) * 1048576;
+  const slow = () => !!(global.svSlow && global.svSlow());
+  /* Con internet muy lento los vídeos se reducen a 480p y poco peso antes de subirlos */
+  const SLOW_PLAN = { shortSide: 480, maxFps: 30, bpp: 0.07, minBps: 350e3, maxBps: 900e3, minBytes: 1048576 };
+  async function shrink(f) {
+    if (!slow() || !/^video/.test(String(f.type || '')) || f.size < 1048576) return f;
+    try {
+      await needLib('SvSeg', 'source/js/lib/mp4-seg.js'); await needLib('SvOpt', 'source/js/lib/vid-opt.js');
+      return (await global.SvOpt.optimize(f, { plan: SLOW_PLAN })).file;
+    } catch (e) { return f; }
+  }
   /* Si el archivo del cortador no llegó al hosting (o la caché guarda una versión vieja del index.html que no lo carga), se intenta cargar al momento; si no existe, el error dice QUÉ archivo falta */
   function needLib(name, src) {
     if (global[name]) return Promise.resolve();
@@ -337,7 +348,7 @@
         file = tmp.file; stage = 'optimizar';
         try {   // optimizar: si cualquier cosa falla se sigue con el original (nunca bloquea la subida)
           await needLib('SvSeg', 'source/js/lib/mp4-seg.js'); await needLib('SvOpt', 'source/js/lib/vid-opt.js');
-          const r = await global.SvOpt.optimize(file, { onProgress: (p) => cb('opt', p), signal: ac.signal });
+          const r = await global.SvOpt.optimize(file, { plan: slow() ? SLOW_PLAN : undefined, onProgress: (p) => cb('opt', p), signal: ac.signal });
           h.opt = { optimized: r.optimized, reason: r.reason, before: r.before, after: r.after, ms: r.ms, codec: r.codec, size: r.size };
           if (/cancelad/i.test(r.reason)) throw new Error('cancelado');
           file = r.file;
@@ -371,6 +382,7 @@
     return r;
   }
   async function uploadMediaNow(f, kind, onProgress, isVideo) {
+    if (isVideo && !(f.name || '').endsWith('-opt.mp4')) f = await shrink(f);
     { const viaR2 = await uploadR2(f, onProgress ? (p) => onProgress(p, 1, 1) : null); if (viaR2) return viaR2; }   // v52: cualquier vídeo de pulso/reel, si R2 está configurado
     if (isBigReelVideo(f, kind)) {
       try { return await segmentUpload((await stableCopy(f)).file, onProgress); } catch (e) { throw NR(e) ? new Error(NR_MSG) : e; }

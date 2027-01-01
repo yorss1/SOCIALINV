@@ -11,7 +11,11 @@
     const s = await B.session(); if (!s) return;
     const token = app.pushToken(), key = s.user.id + ':' + token;
     if (!token || key === sent) return;
-    try { await B.savePushToken(token); sent = key; } catch (e) { /* sin red o falta migracion49: se reintenta al volver */ }
+    try {
+      await B.savePushToken(token);
+      if (app.deviceKey) await B.client.rpc('set_reply_key', { p_token: token, p_key: app.deviceKey() });
+      sent = key;
+    } catch (e) { /* sin red o falta migracion49: se reintenta al volver */ }
   }
   window.svPushReady = register;
   const begin = async () => { if (await B.session()) { app.startNotifications(); register(); } };

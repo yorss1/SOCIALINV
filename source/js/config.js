@@ -5,6 +5,7 @@ window.SOCIALINV_CONFIG = {
   supabaseUrl: 'https://ugtnxgqxwjaylcsqifvt.supabase.co',      // p. ej. https://xxxxxxxx.supabase.co
   supabaseAnonKey: 'sb_publishable_1e_RxXFRykKWXhTnLJRlzA_KwfisWaO',   // Settings → API → anon public
   publicUrl: '',   // v1.17: dirección pública para los enlaces compartidos. GitHub la rellena sola al compilar la APK
+  previewUrl: 'https://socilinks.yorss01.workers.dev',   // v1.23: URL de tu Worker backend/cloudflare/enlaces.js (vista previa de enlaces con foto y nombre)
   klipyKey: 'kGUbUjjFY3xAxbXmGtXY1VNLMdT1NVg5o7qVVX1KxxQA2TVHrZLLEG0qTHkph7di',   // OPCIONAL: clave de KLIPY (partner.klipy.com → API Keys). Es el sustituto de Tenor (cerró su API el 30-jun-2026). Tiene prioridad sobre GIPHY
   iceServers: [],  // OPCIONAL (v72): servidores TURN para llamadas en redes móviles estrictas, p. ej. [{ urls: 'turn:HOST:3478', username: '…', credential: '…' }]. Vacío = solo STUN público de Google. Ver docs/GUIA_LLAMADAS.md
   syncTools: '',   // OPCIONAL (v73): URL de tu Worker backend/cloudflare/sync-tools.js. Activa la sincronización automática por reconocimiento de voz y lectura del audio sin CORS. Ver docs/GUIA_SINCRONIZACION_AUTOMATICA.md
@@ -16,6 +17,12 @@ window.SOCIALINV_CONFIG = {
 };
 /* Base de los enlaces que se comparten (dentro de la APK location.origin no sirve fuera del teléfono). */
 window.svShareBase = function () { return window.SOCIALINV_CONFIG.publicUrl || location.origin + location.pathname; };
+/* Enlace para compartir: con previewUrl lleva vista previa; si no, va directo a la página de la app. */
+window.svShareLink = function (kind, id) {
+  var p = window.SOCIALINV_CONFIG.previewUrl, k = { post: 'p', reel: 'p', user: 'u', event: 'e', group: 'g' }[kind];
+  if (p && k) return p.replace(/\/$/, '') + '/' + k + '/' + encodeURIComponent(id);
+  return window.svShareBase() + '#' + (kind === 'user' ? '@' + id : kind + '-' + id);
+};
 /* Dentro de la APK, un enlace de recuperación de contraseña solo vale si se pidió desde este teléfono en la última hora
    (así un enlace ajeno no puede meter a nadie en la cuenta de otra persona). */
 (function () {

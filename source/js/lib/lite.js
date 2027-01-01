@@ -3,7 +3,7 @@
    ambiental, y carga las imágenes de forma perezosa. También lo puedes forzar con ?lite=1 (y quitar con ?lite=0). */
 (function () {
   'use strict';
-  window.SV_BUILD = 'v1.22.0';
+  window.SV_BUILD = 'v1.23.1';
   /* Archivos locales (vistas previas): se guardan al crearse la URL blob: para poder SUBIRLOS sin volver a leerlos con fetch().
      Así la subida no depende de la CSP ni de que la URL ya se haya revocado (antes: «Failed to fetch»). */
   var KEEP = {}, ORDER = [], TOTAL = 0, _c = URL.createObjectURL;
@@ -57,6 +57,11 @@
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)));
   } catch (e) { /* sin almacenamiento: modo normal */ }
   window.SV_LITE = on;
+  /* Internet lento (2G/3G, menos de 1,5 Mbps o «ahorro de datos»): se sube a 480p y no se adelantan vídeos */
+  window.svSlow = function () {
+    var k = n.connection || {};
+    return k.saveData === true || /(2g|3g)$/.test(k.effectiveType || '') || (k.downlink > 0 && k.downlink < 1.5);
+  };
   if (on) d.className += ' lite';
   /* Imágenes: carga perezosa y decodificación fuera del hilo principal (en todos los modos) */
   function tune(img) { if (!img.getAttribute('loading')) img.setAttribute('loading', 'lazy'); img.decoding = 'async'; }

@@ -179,7 +179,7 @@ function renderChatList(){
       if(last.deleted)preview='Mensaje eliminado';
       else if(last.storyReply)preview='Respuesta a historia'+(last.text?': '+last.text.slice(0,32):'');
       else if(last.text)preview=last.text.slice(0,48);
-      else if(last.shared)preview=last.shared.comment?'Comentario':'Pulso';
+      else if(last.shared)preview=last.shared.clip?'Canción':last.shared.profile?'Perfil':last.shared.comment?'Comentario':'Pulso';
       else if(last.kind==='audio')preview='Nota de voz';
       else if(last.kind==='image')preview='Foto';
       else if(last.kind==='video')preview='Video';
@@ -512,6 +512,11 @@ function renderChatMessages(){
         </div>
         <div class="chat-bubble">${escapeHtml(m.text||'')}</div>`;
     }
+    else if(m.shared&&m.shared.clip){
+      b=`<div class="chat-bubble is-song" data-song="${escapeHtml(JSON.stringify(m.shared.clip))}"></div>`;
+    } else if(m.shared&&m.shared.profile){
+      b=`<div class="chat-bubble is-shared"><div class="chat-shared-profile" data-profile="${escapeHtml(m.shared.profile)}"><img src="${escapeHtml(m.shared.cover||'source/imgs/user-default.png')}" alt=""><span><b>${escapeHtml(m.shared.label||m.shared.profile)}</b><small>@${escapeHtml(m.shared.profile)} · Ver perfil</small></span></div></div>`;
+    }
     else if(m.shared&&m.shared.comment){
       const cm=m.shared.comment;
       b=`<div class="chat-bubble is-shared"><div class="chat-shared-comment" data-sp="${escapeHtml(cm.postId||'')}">
@@ -550,6 +555,15 @@ function renderChatMessages(){
     return `<div class="chat-bubble-row ${side} ${groupClass}${isLastInGroup?' is-last-in-group':''}" data-i="${i}"><div class="row-reply-icon"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></div>${av}<div class="cb-col">${b}${meta}</div></div>`;
   }).join('');
 
+  // v1.23: canciones (se reproducen desde su origen, sin guardar audio) y perfiles compartidos
+  chatMessages.querySelectorAll('[data-song]').forEach(el=>{
+    try{const c=JSON.parse(el.dataset.song);if(window.SvMusica&&window.SvMusic&&SvMusic.clipOk(c))el.appendChild(SvMusica.chip(c,{ctx:'story',owner:el,noLyrics:true}));else el.textContent='Canción';}catch(e){el.textContent='Canción';}
+  });
+  chatMessages.querySelectorAll('[data-profile]').forEach(el=>el.addEventListener('click',async()=>{
+    const u=el.dataset.profile;
+    if(!usersData[u]&&window.SvBackend&&window.svEnsureUser){try{const p=await SvBackend.profile(u);if(p)svEnsureUser(p);}catch(e){}}
+    if(usersData[u])openProfile(u);
+  }));
   // bind shared cards
   chatMessages.querySelectorAll('[data-sr],[data-sp]').forEach(c=>{
     c.addEventListener('click',()=>{if(c.dataset.sr)try{closeTopNavView();openReelFromPin(c.dataset.sr);}catch(e){}});
@@ -834,6 +848,12 @@ chatTextarea.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.p
 chatSendBtn.addEventListener('click',sendMsg);
 chatWindowBackBtn.addEventListener('click',closeTopNavView);
 messengerBackBtn.addEventListener('click',closeTopNavView);
+
+window.sendSongMsg=function(clip){
+  if(!activeChatUsername)return;
+  sendSharedContentToUser(activeChatUsername,{clip});
+  renderChatMessages();
+};
 
 function sendMsg(){
   const text=chatTextarea.value.trim();if(!text||!activeChatUsername)return;

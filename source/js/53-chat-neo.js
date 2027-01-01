@@ -56,7 +56,7 @@
   if (cancel && window.SvMusica) {
     const b = el('div', 'mus-option'); b.id = 'musShareSong';
     b.innerHTML = '<div class="mus-option-icon"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg></div><div><div class="mus-option-label">Música</div><div class="mus-option-sub">Fragmento de 30 s</div></div>';
-    b.onclick = () => { closeTopNavView(); setTimeout(() => window.SvMusica.pick({ ctx: 'story' }).then((c) => { if (c && c.u) window.sendMediaMsg('audio', c.u, 30); }), 120); };
+    b.onclick = () => { closeTopNavView(); setTimeout(() => window.SvMusica.pick({ ctx: 'story' }).then((c) => { if (c && c.u) window.sendSongMsg(c); }), 120); };
     cancel.parentElement.insertBefore(b, cancel);
   }
 

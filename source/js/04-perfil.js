@@ -420,17 +420,9 @@ function openProfile(username) {
     pfNavRight.style.visibility = 'visible';
 
     document.getElementById('pfEditBtn').onclick = () => openProfileEditor(username);
-    document.getElementById('pfShareProfileBtn').onclick = (e) => {
-      const btn = e.currentTarget;
-      const shareText = `${svShareBase()}#@${username}`;
-      const finish = () => {
-        const original = 'Compartir';
-        btn.textContent = 'Enlace copiado';
-        setTimeout(() => { if (document.getElementById('pfShareProfileBtn')) btn.textContent = original; }, 1500);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareText).then(finish).catch(finish);
-      } else { finish(); }
+    document.getElementById('pfShareProfileBtn').onclick = () => {
+      const u = usersData[username] || {};
+      openShareSheetCtx({ kind: 'profile', id: username, cover: u.avatar || 'source/imgs/user-default.png', label: u.name || username });
     };
   } else {
     const fst = SocialInv.followState(username);

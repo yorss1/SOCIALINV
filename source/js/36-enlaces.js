@@ -19,7 +19,7 @@
   function shareOut(app) {
     const link = (linkEl && linkEl.textContent || '').trim(); if (!link) return;
     const ctx = typeof activeShareContext !== 'undefined' ? activeShareContext : null;
-    const what = ctx && ctx.kind === 'reel' ? 'un reel' : ctx && ctx.kind === 'comment' ? 'un comentario' : 'un pulso';
+    const what = ctx && ctx.kind === 'reel' ? 'un reel' : ctx && ctx.kind === 'comment' ? 'un comentario' : ctx && ctx.kind === 'profile' ? 'un perfil' : 'un pulso';
     const text = 'Mira ' + what + ' en SocialInv: ' + link, enc = encodeURIComponent;
     if (app === 'whatsapp') window.open('https://wa.me/?text=' + enc(text), '_blank', 'noopener');
     else if (app === 'mail') location.href = 'mailto:?subject=' + enc('Mira esto en SocialInv') + '&body=' + enc(text);
@@ -46,10 +46,17 @@
   }
   let busy = false;
   async function openFromHash() {
+    const who = /^#@([A-Za-z0-9._]{3,30})$/.exec(location.hash || '');
+    if (who) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      if (!B || !B.enabled || !(await ready())) { toast('Inicia sesión para abrir este enlace'); return; }
+      try { const p = await B.profile(who[1]); if (!p) return toast('Esa cuenta no existe'); window.svEnsureUser(p); openProfile(p.username); } catch (e) { toast('No se pudo abrir el perfil'); }
+      return;
+    }
     const m = /^#(post|reel|comment)-(.+)$/.exec(location.hash || ''); if (!m || busy) return;
     const kind = m[1], id = m[2];
     history.replaceState(history.state, '', location.pathname + location.search);   // el enlace se consume: al recargar no se reabre
-    if (kind !== 'post') { toast(kind === 'reel' ? 'Los enlaces a reels se podrán abrir en una próxima versión' : 'Este enlace no se puede abrir directamente'); return; }
+    if (kind === 'comment') { toast('Este enlace no se puede abrir directamente'); return; }
     if (!B || !B.enabled || !UUID.test(id)) { toast('Enlace no válido'); return; }
     busy = true;
     try {

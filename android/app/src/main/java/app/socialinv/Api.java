@@ -80,6 +80,9 @@ final class Api {
 
     /* ---------- HTTP ---------- */
 
+    /** Función pública del servidor (la protege su propia comprobación). */
+    void rpc(String name, JSONObject body) throws IOException { send("/rest/v1/rpc/" + name, body.toString()); }
+
     private String send(String path, String body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url + path).openConnection();
         c.setConnectTimeout(12000);

@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.RemoteInput;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -20,10 +21,12 @@ import android.provider.Settings;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,7 +35,24 @@ final class Notifier {
     static final String[] KINDS = {"mensajes", "megusta", "comentarios", "seguidores", "llamadas"};
     private static final String[] NAMES = {"Mensajes", "Me gusta", "Comentarios y menciones", "Seguidores", "Llamadas"};
     private static final int MAX_LINES = 6;
-    private static final Map<String, List<String>> LINES = new HashMap<>();   // últimos mensajes de cada chat
+    private static final Map<String, Chat> OPEN = new HashMap<>();   // conversación visible en cada aviso
+    static final String REPLY = "respuesta", SEND = "app.socialinv.ENVIAR", LIKE = "app.socialinv.GUSTA", READ = "app.socialinv.LEIDO";
+
+    private static final class Message {
+        final String from, text;   // from == null: lo escribiste tú
+        final long time = System.currentTimeMillis();
+        Message(String from, String text) { this.from = from; this.text = text; }
+    }
+
+    private static final class Chat {
+        String title = "", link = "";
+        Bitmap face;
+        final List<Message> messages = new ArrayList<>();
+        void add(String from, String text) {
+            messages.add(new Message(from, text));
+            if (messages.size() > MAX_LINES) messages.remove(0);
+        }
+    }
     private static final Set<Integer> CHATS = new HashSet<>();
 
     private Notifier() { }
@@ -57,32 +77,110 @@ final class Notifier {
         if (WebActivity.visible && !"llamadas".equals(kind)) return;
 
         int id = tag.hashCode();
-        boolean chat = "mensajes".equals(kind);
         Bitmap face = avatar(c, d.get("avatar"));
+        if (!"mensajes".equals(kind)) {
+            Notification.Builder one = base(c, kind, id, title, link, face).setContentText(body)
+                    .setCategory(Notification.CATEGORY_SOCIAL)
+                    .setStyle(new Notification.BigTextStyle().bigText(body));
+            manager(c).notify(id, one.build());
+            return;
+        }
+        CHATS.add(id);
+        Chat chat = OPEN.get(tag);
+        if (chat == null) OPEN.put(tag, chat = new Chat());
+        chat.title = title;
+        chat.link = link;
+        if (face != null) chat.face = face;
+        // En grupos y comunidades el texto llega como «Nombre: mensaje»
+        int cut = "mensajes".equals(link) ? body.indexOf(": ") : -1;
+        chat.add(cut > 0 ? body.substring(0, cut) : title, cut > 0 ? body.substring(cut + 2) : body);
+        Notification n = chatNotice(c, tag, chat, false);
+        if (on(c, "burbujas") && canBubble(c) && BubbleService.show(c, n, id, face, title, link, chat.messages.size())) return;
+        manager(c).notify(id, n);
+    }
+
+    private static Notification.Builder base(Context c, String kind, int id, String title, String link, Bitmap face) {
         Notification.Builder b = builder(c, kind)
                 .setSmallIcon(R.drawable.ic_aviso)
                 .setContentTitle(title)
-                .setContentText(body)
                 .setAutoCancel(true)
-                .setContentIntent(open(c, link, id))
-                .setCategory(chat ? Notification.CATEGORY_MESSAGE : Notification.CATEGORY_SOCIAL);
+                .setShowWhen(true)
+                .setContentIntent(open(c, link, id));
         if (face != null) b.setLargeIcon(face);
-        List<String> lines = null;
-        if (chat) {
-            CHATS.add(id);
-            lines = LINES.get(tag);
-            if (lines == null) LINES.put(tag, lines = new ArrayList<>());
-            lines.add(body);
-            if (lines.size() > MAX_LINES) lines.remove(0);
-            Notification.InboxStyle style = new Notification.InboxStyle();
-            for (String line : lines) style.addLine(line);
+        return b;
+    }
+
+    /** Aviso de chat como en las apps de mensajería: conversación visible, responder, ❤️ y marcar leído. */
+    @SuppressWarnings("deprecation")
+    private static Notification chatNotice(Context c, String tag, Chat chat, boolean quiet) {
+        int id = tag.hashCode();
+        Message last = chat.messages.get(chat.messages.size() - 1);
+        Notification.Builder b = base(c, "mensajes", id, chat.title, chat.link, chat.face)
+                .setContentText(last.text)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setOnlyAlertOnce(quiet);
+        if (Build.VERSION.SDK_INT >= 24) {
+            Notification.MessagingStyle style = new Notification.MessagingStyle("Tú");
+            if ("mensajes".equals(chat.link)) style.setConversationTitle(chat.title);
+            for (Message m : chat.messages) style.addMessage(m.text, m.time, m.from);
             b.setStyle(style);
         } else {
-            b.setStyle(new Notification.BigTextStyle().bigText(body));
+            Notification.InboxStyle style = new Notification.InboxStyle();
+            for (Message m : chat.messages) style.addLine((m.from == null ? "Tú: " : "") + m.text);
+            b.setStyle(style);
         }
-        Notification n = b.build();
-        if (chat && on(c, "burbujas") && canBubble(c) && BubbleService.show(c, n, id, face, title, link, lines.size())) return;
-        manager(c).notify(id, n);
+        boolean direct = tag.startsWith("chat-");
+        if ((direct || tag.startsWith("comunidad-")) && !prefs(c).getString("replyKey", "").isEmpty()) {
+            RemoteInput input = new RemoteInput.Builder(REPLY).setLabel("Escribe un mensaje…").build();
+            // La respuesta necesita un PendingIntent modificable: Android escribe en él el texto
+            int mutable = Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0;
+            b.addAction(new Notification.Action.Builder(R.drawable.ic_aviso, "Responder",
+                    action(c, SEND, tag, chat, mutable)).addRemoteInput(input).build());
+            b.addAction(new Notification.Action.Builder(R.drawable.ic_aviso, "❤️ Me gusta",
+                    action(c, LIKE, tag, chat, PendingIntent.FLAG_IMMUTABLE)).build());
+            if (direct) b.addAction(new Notification.Action.Builder(R.drawable.ic_aviso, "Leído",
+                    action(c, READ, tag, chat, PendingIntent.FLAG_IMMUTABLE)).build());
+        }
+        return b.build();
+    }
+
+    private static PendingIntent action(Context c, String what, String tag, Chat chat, int flag) {
+        Intent i = new Intent(c, NoticeReceiver.class).setAction(what)
+                .putExtra("tag", tag).putExtra("title", chat.title).putExtra("link", chat.link);
+        return PendingIntent.getBroadcast(c, (what + tag).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | flag);
+    }
+
+    /** Actualiza el aviso después de responder (o si no se pudo enviar). */
+    static synchronized void answered(Context c, String tag, String title, String link, String text, boolean sent) {
+        Chat chat = OPEN.get(tag);
+        if (chat == null) {   // Android había cerrado la app: se rehace con lo que hay
+            OPEN.put(tag, chat = new Chat());
+            chat.title = title;
+            chat.link = link;
+        }
+        chat.add(null, sent ? text : "⚠️ No se envió: " + text);
+        CHATS.add(tag.hashCode());
+        manager(c).notify(tag.hashCode(), chatNotice(c, tag, chat, true));
+    }
+
+    static synchronized void dismiss(Context c, String tag) {
+        OPEN.remove(tag);
+        CHATS.remove(tag.hashCode());
+        BubbleService.dismiss(c);
+        manager(c).cancel(tag.hashCode());
+    }
+
+    /** Clave secreta de este teléfono para poder contestar desde la notificación. */
+    static synchronized String deviceKey(Context c) {
+        String key = prefs(c).getString("replyKey", "");
+        if (key.isEmpty()) {
+            byte[] random = new byte[32];
+            new SecureRandom().nextBytes(random);
+            StringBuilder hex = new StringBuilder();
+            for (byte x : random) hex.append(String.format(Locale.ROOT, "%02x", x & 0xff));
+            prefs(c).edit().putString("replyKey", key = hex.toString()).apply();
+        }
+        return key;
     }
 
     /** Al abrir la app, los avisos de chat y la burbuja ya no hacen falta. */
@@ -90,7 +188,7 @@ final class Notifier {
         BubbleService.dismiss(c);
         for (int id : CHATS) manager(c).cancel(id);
         CHATS.clear();
-        LINES.clear();
+        OPEN.clear();
     }
 
     static PendingIntent open(Context c, String link, int id) {

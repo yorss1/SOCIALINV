@@ -379,6 +379,10 @@ public class WebActivity extends Activity {
         @JavascriptInterface
         public String insets() { return safeTop + "," + safeBottom; }
 
+        /** Clave para contestar desde las notificaciones. */
+        @JavascriptInterface
+        public String deviceKey() { return Notifier.deviceKey(WebActivity.this); }
+
         @JavascriptInterface
         public String pushToken() {
             if (FirebaseApp.getApps(WebActivity.this).isEmpty()) return "";
