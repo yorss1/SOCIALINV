@@ -1,0 +1,100 @@
+/* =====================================================
+   v47 · Identidad visual del pulso — rehecha contra la referencia (medida, no de memoria)
+   Qué es la referencia y qué se copia:
+   · El medio ES la tarjeta: sin marco, sin bordes, esquinas grandes (28 px), separadas por un hueco pequeño
+     sobre el fondo de la pantalla. Aire, nada de bloques oscuros.
+   · TODOS los controles son BLANCOS y sólidos con icono oscuro (se leen sobre cualquier foto): círculos de 40 px.
+   · Arriba a la izquierda UNA píldora de cristal oscuro con avatar dentro + usuario + lugar.
+   · Abajo a la izquierda comentar y compartir (círculos); abajo a la derecha el «latido»: píldora blanca con corazón rosa.
+   · Sin números en los botones: solo aparecen cuando hay algo que contar (clase .pl-has, 17-neutral.js).
+   · Sin degradados encima de la foto ni textos pesados debajo: la descripción es una línea discreta.
+   Lo propio de SOCIALINV: el corazón rosa de marca y su «pum-pum» al activarse, y los pulsos de solo texto con un
+   tinte pastel distinto por autor. Se carga después de neutral.css y antes de lite.css.
+   ===================================================== */
+:root { --pl-radius: 40px; --pl-heart: #ff1f55; }
+/* v1.25 · Pulso: cabecera, texto, foto y debajo los botones. Varias fotos: montón girado detrás.
+   Botones: tema interactivo = tono predominante del pulso (oscuro en modo claro, claro en modo oscuro); sólido = negro/blanco. */
+.post.pl-card, .post.pl-text { width: 100%; margin: 0 0 22px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none;
+  --pp-dark: #2b2b2e; --pp-light: #e6e6e9; --pp-bg: var(--pp-dark); --pp-ink: #fff; }
+html[data-sv-mode="dark"] :is(.post.pl-card, .post.pl-text) { --pp-bg: var(--pp-light); --pp-ink: #111; }
+html[data-sv-type="solid"][data-sv-mode="light"] :is(.post.pl-card, .post.pl-text) { --pp-bg: #000; --pp-ink: #fff; }
+html[data-sv-type="solid"][data-sv-mode="dark"] :is(.post.pl-card, .post.pl-text) { --pp-bg: #fff; --pp-ink: #000; }
+
+:is(.post.pl-card, .post.pl-text) > .post-header { position: static; display: flex; align-items: center; gap: 6px; padding: 4px 26px 8px; margin: 0; pointer-events: auto; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-avatar { width: 34px; height: 34px; flex: none; border: 0; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-userinfo { flex: 1; min-width: 0; max-width: none; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-username { color: var(--nu-ink); font-size: 14px; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.post.pl-card, .post.pl-text) > .post-header .post-meta { color: var(--nu-ink); opacity: .75; font-size: 11px; line-height: 1.3; }
+.pl-place { display: flex; align-items: center; gap: 4px; max-width: 48%; color: var(--nu-ink); font-size: 10.5px; text-transform: uppercase; }
+.pl-place svg { width: 15px; height: 15px; flex: none; fill: currentColor; }
+.pl-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.post.pl-card > .post-caption, .post.pl-text > .post-caption { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 24px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--nu-ink); overflow-wrap: anywhere; }
+.post.pl-card > .post-caption.open, .post.pl-text > .post-caption.open { display: block; }
+.pl-more { display: block; margin: 0; padding: 0 24px 2px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--nu-ink); cursor: pointer; }
+.pl-more[hidden] { display: none; }
+:is(.post.pl-card, .post.pl-text) .nu-comments-link, .post.pl-card .nu-count, .post.pl-card .nu-dots { display: none; }
+
+.post.pl-card > .nu-media { position: relative; margin: 8px 24px 0; overflow: visible; background: none; }
+.post.pl-card .nu-media .post-grid { position: relative; z-index: 1; aspect-ratio: 21 / 20; border-radius: var(--pl-radius); gap: 0; background: var(--nu-sunk, #ddd); }
+/* Montón de tarjetas: las de atrás miden lo mismo que la de delante y asoman giradas por las cuatro esquinas */
+.post.pl-card > .nu-media.pl-stack { padding: 16px 14px 14px; }
+.post.pl-card > .nu-media.pl-stack > .post-grid { box-shadow: 0 1px 12px rgba(0, 0, 0, .22); }
+.pl-under { position: absolute; display: block; inset: 16px 14px 14px; border-radius: var(--pl-radius); background: #8a8a8f; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+/* Las de atrás van difuminadas (también en modo ligero: es una imagen quieta) */
+.pl-under > i { position: absolute; inset: -20px; background: #8a8a8f center / cover; filter: blur(9px); animation: pl-fade .35s ease both; }
+html.lite .pl-under > i { filter: blur(9px) !important; }
+@keyframes pl-fade { from { opacity: 0; } }
+.post.pl-card > .nu-media.pl-stack > .post-grid { background: transparent; }
+.post.pl-card > .nu-media.pl-stack > .post-grid > .grid-item { border-radius: var(--pl-radius); background: var(--nu-sunk, #ddd); }
+/* Barajado (17-neutral.js): el carrusel se ensancha para que la foto que sale no se recorte */
+.post.pl-card > .nu-media.pl-deck::before { content: ''; display: block; padding-top: 95.238%; }
+.post.pl-card > .nu-media.pl-deck > .post-grid { position: absolute; inset: 0 -24px; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+.post.pl-card > .nu-media.pl-deck > .post-grid > .grid-item { box-sizing: border-box; height: 100%; padding: 16px 38px 14px; overflow: visible; border-radius: 0; background: none; }
+.post.pl-card > .nu-media.pl-deck > .post-grid > .grid-item > :is(img, video) { border-radius: var(--pl-radius); background: var(--nu-sunk, #ddd); box-shadow: 0 1px 12px rgba(0, 0, 0, .22); }
+.pl-under1 { transform: rotate(4.5deg); }
+.pl-under2 { transform: rotate(-4.5deg); }
+
+.post.pl-text > .post-text-thread { margin: 8px 24px 0; padding: 28px 22px; border-radius: var(--pl-radius); background: hsl(var(--pl-h, 260) var(--pl-s, 88%) 93%); white-space: pre-wrap; color: #17171c; font-size: 20px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+html[data-sv-mode="dark"] .post.pl-text > .post-text-thread { background: hsl(var(--pl-h, 260) var(--pl-s, 46%) 22%); color: #fff; }
+
+:is(.post.pl-card, .post.pl-text) > .post-actions { position: static; display: flex; align-items: center; gap: 12px; padding: 12px 18px 0; margin: 0; }
+.pl-pill { display: flex; align-items: center; gap: 2px; margin-right: auto; min-width: 0; padding: 0 8px; border-radius: 30px; background: var(--pp-bg); transition: background-color .3s; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 0; margin: 0; padding: 0 9px; border-radius: 22px; background: none; color: var(--pp-ink); box-shadow: none; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action svg { width: 21px; height: 21px; stroke: var(--pp-ink); fill: none; stroke-width: 2.1; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action span { display: inline; margin: 0; font-size: 0; color: var(--pp-ink); }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action span::after { content: attr(data-f); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like svg { stroke: var(--pl-heart); }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like.active svg,
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action.like.liked svg { fill: var(--pl-heart); stroke: var(--pl-heart); animation: pl-beat .62s ease-out; }
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-action.save,
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-options { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--pp-bg); color: var(--pp-ink); cursor: pointer; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .3s; }
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-action.save.active svg { fill: var(--pp-ink); }
+:is(.post.pl-card, .post.pl-text) .post-actions > .post-options svg { width: 20px; height: 20px; fill: var(--pp-ink); }
+:is(.post.pl-card, .post.pl-text) .post-actions .post-action:active, :is(.post.pl-card, .post.pl-text) .post-options:active { transform: scale(.92); }
+@keyframes pl-beat { 0%, 100% { transform: scale(1); } 16% { transform: scale(1.28); } 30% { transform: scale(1); } 44% { transform: scale(1.18); } 60% { transform: scale(1); } }
+
+/* Feed de comunidades: sin sangrado lateral */
+.cm-posts .post.pl-card, .cm-posts .post.pl-text { margin-left: -12px; margin-right: -12px; width: calc(100% + 24px); }
+
+/* ---------- Perfil: cuadrícula de 2 columnas escalonadas con esquinas grandes (v48, como la referencia) ----------
+   Filas de 1 px y cada tesela ocupa su alto en filas: así cada una cae en la columna más corta (orden cronológico de
+   izquierda a derecha, sin columnas CSS que lo desordenan). El alto va en px a propósito: las teselas son fondos «cover». */
+.pf-posts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1px; grid-auto-flow: dense; gap: 0 10px; padding: 14px !important; }
+.pf-post-item { grid-column: auto !important; grid-row: span 230; margin: 0 0 10px; border-radius: 26px; }
+.pf-post-item:nth-child(4n + 1) { grid-row: span 262; }
+.pf-post-item:nth-child(4n + 2) { grid-row: span 214; }
+.pf-post-item:nth-child(4n + 3) { grid-row: span 238; }
+.pf-post-item:nth-child(4n) { grid-row: span 270; }
+/* Teselas de solo texto: tinte pastel (como los pulsos de texto del feed), nunca negro puro: en el tema oscuro desaparecía contra el fondo */
+.pf-post-item.is-text { --h: 18; padding: 18px; align-items: flex-start; background: color-mix(in srgb, hsl(var(--h) 80% 55%) 18%, var(--nu-bg, #fff)); color: var(--nu-ink, #111); }
+.pf-post-item.is-text:nth-child(4n + 2) { --h: 150; }
+.pf-post-item.is-text:nth-child(4n + 3) { --h: 215; }
+.pf-post-item.is-text:nth-child(4n) { --h: 295; }
+.pf-post-item.is-text .pf-post-text-preview { font-size: 14.5px; line-height: 1.4; font-weight: 700; -webkit-line-clamp: 9; }
+
+/* ---------- Navegación por gestos (34-swipe-nav.js): la pantalla entra desde el lado del que se desliza ---------- */
+@keyframes sw-in-r { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: none; } }
+@keyframes sw-in-l { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
+.sw-in-from-right { animation: sw-in-r .26s cubic-bezier(.22, 1, .36, 1) both; }
+.sw-in-from-left { animation: sw-in-l .26s cubic-bezier(.22, 1, .36, 1) both; }

@@ -1,0 +1,11 @@
+/* FOTOS DE PERFIL POR DEFECTO (solo las que no tienen foto; las que sube la persona no se tocan nunca).
+   source/imgs/user-default.png es una silueta BLANCA sobre transparente (user-default-dark.png es la misma en negro); el fondo y el color salen de aquí:
+   · Tema Interactivo (color): fondo de color distinto por persona (--av-bg lo pone lib/avatar-default.js) + silueta blanca.
+   · Tema Sólido, modo claro: fondo blanco + silueta negra.   · Tema Sólido, modo oscuro: fondo negro + silueta blanca.
+   El selector por nombre de archivo evita tocar fotos subidas o imágenes de datos. */
+img[src$="user-default.png"] { background-color: var(--av-bg, #8d95a8) !important; object-fit: cover; }
+/* Sólido claro: fondo blanco + silueta NEGRA (segundo archivo). No se usa filter:invert porque el modo ligero (html.lite *)
+   desactiva todos los filtros en móviles de gama baja y la silueta quedaría blanca sobre blanco. */
+html[data-sv-type="solid"][data-sv-mode="light"] img[src$="user-default.png"] { background-color: #fff !important; content: url("../imgs/user-default-dark.png"); outline: 1.5px solid #000; outline-offset: -1.5px; }
+/* Sólido oscuro: fondo negro + silueta blanca (el archivo normal) */
+html[data-sv-type="solid"][data-sv-mode="dark"] img[src$="user-default.png"] { background-color: #000 !important; outline: 1.5px solid #fff; outline-offset: -1.5px; }

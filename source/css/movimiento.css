@@ -1,0 +1,26 @@
+/* Pantallas de carga (skeletons) y tarjetas de canción / perfil en el chat. Las animaciones de movimiento van en 65-movimiento.js */
+.sv-sk { display: block; width: 100%; box-sizing: border-box; pointer-events: none; }
+.sv-sk i { display: block; border-radius: 8px; }
+.sv-sk i, .sv-loading::after { animation: svBrillo 1.2s ease-in-out infinite; }
+.sv-sk i { background: rgba(128,128,128,.24); }
+@keyframes svBrillo { 50% { opacity: .4; } }
+.sv-loading::after { content: ''; position: absolute; inset: 0; background: rgba(128,128,128,.12); }
+.sv-sk-row { display: grid; grid-template-columns: 46px 1fr; gap: 12px; padding: 10px 16px; align-items: center; }
+.sv-sk-row i.c { width: 46px; height: 46px; border-radius: 50%; }
+.sv-sk-row i.l { height: 11px; margin: 6px 0; width: 70%; }
+.sv-sk-row i.l + i.l { width: 45%; }
+.sv-sk-post { padding: 6px 0 14px; }
+.sv-sk-post i.m { height: 320px; margin: 4px 12px; border-radius: 18px; }
+.sv-sk-reel { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 16px calc(110px + env(safe-area-inset-bottom)); background: #000; }
+.sv-sk-reel i { height: 12px; margin: 6px 0; width: 55%; }
+.sv-sk-reel i + i { width: 35%; }
+.sv-loading { position: relative; overflow: hidden; background-color: rgba(128,128,128,.14); min-height: 80px; }
+.sv-loading::after { pointer-events: none; }
+html.lite .sv-loading::after { display: none; }
+
+.chat-bubble.is-song { padding: 6px; min-width: 210px; max-width: 270px; }
+.chat-shared-profile { display: flex; align-items: center; gap: 10px; min-width: 200px; cursor: pointer; text-align: left; }
+.chat-shared-profile img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none; }
+.chat-shared-profile span { display: flex; flex-direction: column; min-width: 0; }
+.chat-shared-profile b, .chat-shared-profile small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-shared-profile small { opacity: .65; font-size: 12px; }

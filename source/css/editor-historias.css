@@ -1,0 +1,73 @@
+#composer.ed-on{background:#000!important}
+#composer.ed-on .composer-header{display:none!important}
+#composer.ed-on .composer-body{display:flex!important;flex-direction:column!important;background:#000!important;padding:var(--sv-top, env(safe-area-inset-top, 0px)) 0 0!important;overflow:hidden!important}
+#composer.ed-on .composer-body>:not(.ed-root):not(.composer-caption):not(.ed-foot){display:none!important}
+#composer.ed-on .composer-caption{display:block!important;position:static!important;flex:none!important;height:auto!important;min-height:0!important;margin:8px 10px 0!important;padding:12px 18px!important;background:#222!important;border-radius:30px}
+#composer.ed-on .composer-caption *{color:#fff!important;min-height:0!important;margin:0!important;padding:0!important}
+#composer.ed-on #composerCaptionDiv{max-height:44px;overflow:auto}
+.ed-foot{flex:none;display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 10px calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 10px)}
+.ed-foot button{border:0;cursor:pointer;font:700 14px Roboto,system-ui,sans-serif}
+.ed-foot .ed-mine{display:flex;align-items:center;gap:8px;padding:6px 18px 6px 6px;border-radius:40px;background:#222;color:#fff}
+.ed-foot .ed-mine img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.ed-foot .ed-go{width:46px;height:46px;border-radius:50%;background:#fff;color:#000;font-size:20px}
+#composer.ed-panel .composer-caption,#composer.ed-panel .ed-foot{display:none!important}
+#composer .ed-root{flex:1 1 0!important;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.ed-root button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+.ed-stage{position:relative;flex:1 1 0;min-height:0;width:auto;max-width:100%;aspect-ratio:9/16;align-self:center;border-radius:18px;overflow:hidden;background:#111}
+.ed-media,.ed-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ed-stage canvas{touch-action:none}
+.ed-root .ed-x{position:absolute;left:10px;top:10px;width:36px;height:36px;border-radius:50%;background:#0008;color:#fff}
+.ed-rail{position:absolute;right:8px;top:10px;display:flex;gap:8px;z-index:1}
+.ed-root .ed-rail button{color:#fff;padding:0}
+.ed-rail i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#0009;color:#fff;font-style:normal;font-weight:700;font-size:17px}
+.ed-rail svg{width:21px;height:21px}
+.ed-txt{position:absolute;inset:0;background:#0007;display:flex;align-items:center;z-index:2}
+.ed-txt .ed-in{width:100%;margin:0 44px;background:none;border:0;outline:0;text-align:center;font:700 28px Roboto,system-ui,sans-serif;text-shadow:0 2px 10px #000b}
+.ed-root .ed-txt .ed-ok{position:absolute;right:12px;top:12px;background:#fff;color:#161816;border-radius:40px;padding:10px 18px;font-weight:700}
+.ed-size{position:absolute;left:10px;top:25%;height:45%;width:28px;writing-mode:vertical-lr;direction:rtl;accent-color:#fff}
+.ed-dots{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.ed-root .ed-dots button{width:30px;height:30px;border-radius:50%;border:2px solid #fff}
+.ed-sheet{flex:none;margin-top:8px;background:#fff;color:#161816;border-radius:28px 28px 0 0;padding:16px 16px calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 12px)}
+.ed-row{display:flex;gap:10px;overflow-x:auto;padding:10px 4px}
+.ed-root .ed-row button{flex:none;padding:0;font-size:12px}
+.ed-row i{display:block;width:56px;height:82px;margin-bottom:5px;border-radius:14px;background:center/cover}
+.ed-row .on i{outline:3px solid #161816;outline-offset:1px}
+.ed-root .ed-sheet .ed-ok{display:block;width:100%;margin-top:8px;padding:13px;border-radius:40px;background:#161816;color:#fff;font-weight:700}
+.ed-card{display:flex;gap:12px;align-items:center;padding:12px;border-radius:20px;background:#efefef}
+.ed-card>i{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#161816;color:#fff;font-style:normal}
+.ed-card div{min-width:0;flex:1}.ed-card b,.ed-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-seg{display:flex;margin-top:10px;padding:4px;border-radius:40px;background:#efefef}
+.ed-root .ed-seg button{flex:1;padding:10px;border-radius:40px}
+.ed-root .ed-seg .on{background:#161816;color:#fff;font-weight:700}
+.ed-root .ed-link{display:block;margin:6px auto 0;color:#777;font-size:13px}
+.ed-view{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2}
+#composer.ed-panel .ed-rail,#composer.ed-panel .ed-x{display:none}
+/* el selector de música va por ENCIMA de «Nueva Historia / Pulso» */
+body:has(#composer.open) .mu-overlay{z-index:calc(var(--z-sheet-composer) + 1)}
+body:has(#composer.open) .mu-sheet{z-index:calc(var(--z-sheet-composer) + 2)}
+@keyframes edUp{from{transform:translateY(100%)}}
+@keyframes edIn{from{opacity:0;transform:scale(.96)}}
+.ed-sheet{animation:edUp .24s cubic-bezier(.2,.8,.2,1)}
+.ed-stage,.ed-txt{animation:edIn .2s ease-out}
+.ed-root button:active{transform:scale(.92)}
+/* visor: la canción va pequeña bajo el nombre, sin tapar portada, letra ni descripción */
+#storyFs .mu-story{top:calc(var(--sv-top, env(safe-area-inset-top, 0px)) + 70px);bottom:auto;right:auto;justify-content:flex-start}
+#storyFs .mu-story .mu-chip{max-width:260px}
+#storyFs .mu-story .mu-chip{transform:scale(.76);transform-origin:top left}
+
+.ed-style{position:absolute;top:12px;left:12px;display:flex;gap:8px;z-index:1}
+.ed-root .ed-style button{padding:8px 14px;border-radius:30px;background:#0009;color:#fff;font-weight:700}
+.ed-root .ed-style .ed-bg.on{background:#fff;color:#000}
+.ed-pen{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ed-pen>*{pointer-events:auto}
+.ed-root .ed-pen .ed-ok,.ed-root .ed-pen .ed-undo{position:absolute;top:12px;right:12px;width:auto;margin:0;padding:10px 16px;border-radius:40px;background:#fff;color:#161816;font-weight:700}
+.ed-root .ed-pen .ed-undo{right:auto;left:12px}
+.ed-tags,.ed-ask{display:flex;gap:8px;flex-wrap:wrap}
+.ed-root .ed-tags button,.ed-root .ed-ask button{padding:9px 14px;border-radius:30px;background:#efefef;font-weight:700}
+.ed-ask{margin-top:10px}.ed-ask input{flex:1;min-width:0;padding:10px 14px;border:0;border-radius:30px;background:#efefef;color:#161816;font:inherit}
+.ed-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px;max-height:150px;overflow:auto}
+.ed-root .ed-emojis button{font-size:26px;padding:4px 0}
+/* El pie de foto SIEMPRE encima de «Tu historia», nunca debajo (quedaba bajo los botones del teléfono) */
+#composer.ed-on .composer-body>.ed-root{order:1}
+#composer.ed-on .composer-body>.composer-caption{order:2}
+#composer.ed-on .composer-body>.ed-foot{order:3}

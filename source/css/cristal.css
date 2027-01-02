@@ -1,0 +1,27 @@
+/* v1.19.2 · Barras del teléfono transparentes, con difuminado progresivo arriba y abajo.
+   Los límites salen de las marcas del usuario: el difuminado queda un poco dentro de cada barra
+   y los docks (cabecera y menú) empiezan justo donde termina la barra. */
+html.sv-apk body::before, html.sv-apk body::after { display: none; }
+html.sv-apk #cbcx { top: var(--sv-top, 0px) !important; }
+html.sv-apk .navbar { bottom: var(--sv-bottom, 0px) !important; }
+
+#svBlur, #svBlurB { position: fixed; left: 0; right: 0; z-index: 199992; /* justo encima del panel de perfil (199991) */ pointer-events: none; display: none; }
+#svBlur { top: 0; height: calc(var(--sv-top, 0px) - 4px); }
+#svBlurB { bottom: 0; height: calc(var(--sv-bottom, 0px) - 8px); transform: scaleY(-1); }
+/* sin opacity en el contenedor: eso anula el desenfoque de las capas */
+#svBlur.on, #svBlurB.on { display: block; }
+#svBlur i, #svBlurB i { position: absolute; inset: 0; }
+html #svBlur i:nth-child(1), html #svBlurB i:nth-child(1) { -webkit-backdrop-filter: blur(1px) !important; backdrop-filter: blur(1px) !important; -webkit-mask-image: linear-gradient(#000 80%, transparent 100%); mask-image: linear-gradient(#000 80%, transparent 100%); }
+html #svBlur i:nth-child(2), html #svBlurB i:nth-child(2) { -webkit-backdrop-filter: blur(2px) !important; backdrop-filter: blur(2px) !important; -webkit-mask-image: linear-gradient(#000 65%, transparent 95%); mask-image: linear-gradient(#000 65%, transparent 95%); }
+html #svBlur i:nth-child(3), html #svBlurB i:nth-child(3) { -webkit-backdrop-filter: blur(5px) !important; backdrop-filter: blur(5px) !important; -webkit-mask-image: linear-gradient(#000 45%, transparent 82%); mask-image: linear-gradient(#000 45%, transparent 82%); }
+html #svBlur i:nth-child(4), html #svBlurB i:nth-child(4) { -webkit-backdrop-filter: blur(9px) !important; backdrop-filter: blur(9px) !important; -webkit-mask-image: linear-gradient(#000 25%, transparent 65%); mask-image: linear-gradient(#000 25%, transparent 65%); }
+
+/* Barra de botones del teléfono transparente: las hojas de abajo no deben quedar
+   debajo de ella. */
+html.sv-apk .create-sheet,
+html.sv-apk .post-options-menu { bottom: calc(var(--sv-bottom, 0px) + 6px); }
+html.sv-apk .comments-drawer { padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }
+html.sv-apk .share-sheet { padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }
+html.sv-apk #chatWindow,
+html.sv-apk .settings-modal,
+html.sv-apk .follow-list-modal { padding-top: var(--sv-top, 0px); padding-bottom: var(--sv-bottom, 0px); box-sizing: border-box; }

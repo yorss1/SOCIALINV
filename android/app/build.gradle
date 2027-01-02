@@ -1,0 +1,73 @@
+/* APK de SocialInv. La única librería externa es la de avisos de Google (Firebase Cloud Messaging). */
+plugins { id 'com.android.application' }
+
+def web = rootProject.projectDir.parentFile
+def build_ = (new File(web, 'source/js/lib/lite.js').text =~ /SV_BUILD = 'v([0-9.]+)'/)[0][1]
+def publicUrl = System.getenv('PUBLIC_URL') ?: ''
+def assetsDir = layout.buildDirectory.dir('webassets')
+
+android {
+    namespace 'app.socialinv'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.socialinv'
+        minSdk 23          // Android 6.0
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName build_
+        // Datos de Firebase (opcional): sin el archivo, la app compila y funciona igual, sin avisos
+        def firebase = file('google-services.json')
+        if (firebase.exists()) {
+            def data = new groovy.json.JsonSlurper().parse(firebase)
+            def client = data.client.find { it.client_info.android_client_info.package_name == 'app.socialinv' }
+            if (!client) throw new GradleException('google-services.json no es de la app app.socialinv: registra ese nombre de paquete en Firebase')
+            resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
+            resValue 'string', 'gcm_defaultSenderId', data.project_info.project_number
+            resValue 'string', 'google_api_key', client.api_key[0].current_key
+            resValue 'string', 'project_id', data.project_info.project_id
+        }
+    }
+    signingConfigs {
+        release {
+            storeFile System.getenv('KEYSTORE_FILE') ? file(System.getenv('KEYSTORE_FILE')) : null
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias 'socialinv'
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    sourceSets { main { assets.srcDirs = [assetsDir.get().asFile] } }
+    lint { checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.2' }
+
+/* Copia la app web dentro de la APK (la única fuente sigue siendo la raíz del proyecto). */
+def copyWeb = tasks.register('copyWeb', Sync) {
+    def supabase = new File(rootProject.projectDir, 'vendor/supabase.js')
+    doFirst { if (!supabase.exists()) throw new GradleException('Falta android/vendor/supabase.js (lo descarga el flujo de GitHub)') }
+    into(assetsDir.map { it.dir('www') })
+    from(web) {
+        include 'index.html', 'styles.css', 'manifest.json', 'sw.js', 'privacidad.html', 'terminos.html', '_headers', 'source/**'
+        exclude 'source/js/LICENSE-motor-sync.txt', 'index.html', 'source/js/config.js'
+    }
+    from(web) {
+        include 'index.html'
+        filteringCharset = 'UTF-8'
+        filter { it.replaceAll('https://cdn\\.jsdelivr\\.net/npm/@supabase/supabase-js@[^"]+', 'source/vendor/supabase.js') }
+    }
+    from(web) {
+        include 'source/js/config.js'
+        filteringCharset = 'UTF-8'
+        filter { it.replace("publicUrl: ''", "publicUrl: '" + publicUrl + "'") }
+    }
+    from(supabase) { into 'source/vendor' }
+    inputs.property('publicUrl', publicUrl)
+}
+tasks.named('preBuild') { dependsOn copyWeb }

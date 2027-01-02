@@ -1,0 +1,52 @@
+.rc-badge{display:inline-flex;align-items:center;gap:2px;margin-left:6px;font-weight:800;font-size:13px;cursor:pointer;vertical-align:middle;animation:rc-in .35s cubic-bezier(.2,1.4,.4,1)}
+.rc-badge svg,.rc-num svg{width:15px;height:15px;fill:#ff6a00}
+.rc-badge.risk svg{fill:#9a9a9a}
+.cwh-info .rc-badge{margin:0 0 0 6px}
+.rc-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px;border-radius:24px;text-align:center;background:var(--rc-soft);color:var(--rc-ink)}
+.rc-card,.rc-opts,.rc-back{--rc-bg:#fff;--rc-ink:#000;--rc-soft:#efefef}
+html[data-sv-mode="dark"] :is(.rc-card,.rc-opts,.rc-back){--rc-bg:#000;--rc-ink:#fff;--rc-soft:#1c1c1c}
+.rc-card *{color:inherit}
+.rc-num{font-size:26px;font-weight:900;display:flex;align-items:center;gap:6px}
+.rc-num svg{width:26px;height:26px;animation:rc-flame 1s ease-in-out infinite alternate}
+.rc-bar{width:100%;height:8px;border-radius:4px;background:var(--rc-bg);overflow:hidden}
+.rc-bar i{display:block;height:100%;background:#ff6a00;transition:width .6s}
+.rc-duke svg{display:block;transform-origin:50% 100%}
+.rc-sleep svg{animation:rc-breathe 3s ease-in-out infinite}
+.rc-peek svg{animation:rc-peek 2.4s ease-in-out infinite}
+.rc-box svg{animation:rc-wiggle 1.8s ease-in-out infinite}
+.rc-curious svg{animation:rc-wiggle 1.2s ease-in-out infinite}
+.rc-loaf svg{animation:rc-hop 1.1s cubic-bezier(.3,.6,.4,1) infinite}
+.rc-back{position:fixed;inset:0;z-index:100001;display:flex;align-items:flex-end;background:#0008;padding:12px;transition:opacity .2s}
+.rc-back.out{opacity:0}
+.rc-sheet{width:100%;background:var(--rc-bg);animation:rc-up .3s cubic-bezier(.2,1.2,.4,1)}
+.rc-sheet .rc-bar{background:var(--rc-soft)}
+.rc-opts{display:grid;gap:8px;padding:8px 14px;color:var(--rc-ink)}
+.rc-row{display:flex;flex-direction:column;gap:2px;text-align:left;border:0;border-radius:18px;padding:13px 16px;background:var(--rc-soft);color:var(--rc-ink);font:inherit}
+.rc-row small{opacity:.6}
+.rc-row:active{transform:scale(.97)}
+.rc-nick{border:2px solid var(--rc-soft);border-radius:18px;padding:13px 16px;background:transparent;color:var(--rc-ink);font:inherit}
+.rc-media{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rc-media img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+#chatWindow[data-size="grande"] .msg-text{font-size:18px}
+#chatWindow[data-size="chica"] .msg-text{font-size:13px}
+@keyframes rc-in{from{transform:scale(0)}}
+@keyframes rc-up{from{transform:translateY(100%)}}
+@keyframes rc-flame{to{transform:scale(1.18) rotate(5deg)}}
+@keyframes rc-breathe{50%{transform:scale(1.03,.97)}}
+@keyframes rc-peek{50%{transform:translateY(7px)}}
+@keyframes rc-wiggle{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@keyframes rc-hop{50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.rc-duke svg,.rc-num svg,.rc-badge,.rc-sheet{animation:none!important}}
+#chatWindow .cwh-info .cw-username{display:inline-block;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+#chatSettingsPanel .csp-option{margin:0 14px 8px;padding:12px 14px;border:0;border-radius:18px;background:var(--cn-soft,#efefef)}
+html[data-sv-mode="dark"] #chatSettingsPanel .csp-option{background:#1c1c1c}
+#chatSettingsPanel .csp-option-icon{border-radius:50%;background:#000!important}
+html[data-sv-mode="dark"] #chatSettingsPanel .csp-option-icon{background:#fff!important}
+#chatSettingsPanel .csp-option-icon svg{stroke:#fff!important;fill:none}
+html[data-sv-mode="dark"] #chatSettingsPanel .csp-option-icon svg{stroke:#000!important}
+#chatSettingsPanel .csp-option-icon.red{background:#e0245e!important}
+#chatSettingsPanel .csp-option-icon.red svg{stroke:#fff!important}
+#chatWindow .cwh-info{display:grid!important;grid-template-columns:minmax(0,auto) auto;justify-content:start;align-content:center;align-items:center}
+#chatWindow .cwh-info .cw-username{grid-area:1/1;max-width:100%}
+#chatWindow .cwh-info .rc-badge{grid-area:1/2}
+#chatWindow .cwh-info .cw-status{grid-area:2/1/3/3}
