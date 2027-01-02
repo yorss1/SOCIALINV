@@ -9,16 +9,16 @@
 .hs .hs-partial{display:block;width:100%}
 .hs-menu{max-height:60vh;overflow:auto;z-index:2}
 
-.cam,.lv{position:fixed;inset:0;z-index:400600;background:#000;color:#fff;overflow:hidden}
-.cam video,.lv-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cam video.mirror,.lv-video.mirror{transform:scaleX(-1)}
-.cam button,.lv button{border:0;font:inherit;color:#fff;cursor:pointer}
+.sv-cam,.lv{position:fixed;inset:0;z-index:400600;background:#000;color:#fff;overflow:hidden}
+.sv-cam video,.lv-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sv-cam video.mirror,.lv-video.mirror{transform:scaleX(-1)}
+.sv-cam button,.lv button{border:0;font:inherit;color:#fff;cursor:pointer}
 .cam-x,.cam-flip,.lv-close,.lv-flip,.lv-x{width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.5);font-size:20px}
 .cam-x,.cam-flip,.lv-close,.lv-flip{position:absolute;top:calc(var(--sv-top, env(safe-area-inset-top, 0px)) + 10px)}
 .cam-x,.lv-close{left:12px}.cam-flip,.lv-flip{right:12px}
 .cam-hint{position:absolute;left:0;right:0;bottom:calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 120px);text-align:center;font-size:13px;text-shadow:0 1px 4px #000}
-.cam .cam-shot{position:absolute;left:50%;margin-left:-40px;bottom:calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 28px);width:80px;height:80px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.35);touch-action:none}
-.cam.recording .cam-shot{background:#f23;animation:lvPulse 1s infinite}
+.sv-cam .cam-shot{position:absolute;left:50%;margin-left:-40px;bottom:calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 28px);width:80px;height:80px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.35);touch-action:none}
+.sv-cam.recording .cam-shot{background:#f23;animation:lvPulse 1s infinite}
 @keyframes lvPulse{50%{box-shadow:0 0 0 14px rgba(255,34,51,.25)}}
 
 .lv-setup{position:absolute;left:0;right:0;bottom:0;display:grid;gap:8px;padding:16px 16px calc(var(--sv-bottom, env(safe-area-inset-bottom, 0px)) + 16px);background:rgba(0,0,0,.72);border-radius:24px 24px 0 0}

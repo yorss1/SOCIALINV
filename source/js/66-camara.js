@@ -45,7 +45,7 @@
 
   window.svCamera = function (cb) {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return say('Este teléfono no permite usar la cámara aquí');
-    shut(); done = cb; view = el('div', 'cam');
+    shut(); done = cb; view = el('div', 'sv-cam');
     const v = el('video'); v.muted = true; v.autoplay = true; v.setAttribute('playsinline', '');
     const x = btn('cam-x', 'Cerrar', '✕'), flip = btn('cam-flip', 'Girar cámara', '⟲'), shot = btn('cam-shot', 'Toca para foto, mantén para vídeo');
     x.onclick = close;

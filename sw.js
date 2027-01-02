@@ -1,5 +1,5 @@
 /* Service Worker de socialinv: funciona sin conexión y reenvía la cola de mensajes. */
-const VERSION = 'socialinv-v1.25.0';
+const VERSION = 'socialinv-v1.25.1';
 const VENDOR_CACHE = 'socialinv-vendor-v1';   // archivos pesados: se bajan una sola vez
 /* Caché PERSISTENTE de imágenes remotas (fotos de perfil, pulsos, historias, portadas…). Tiene nombre propio y NO se borra al
    actualizar la app (VERSION sí cambia en cada entrega): así las imágenes ya vistas siguen disponibles sin conexión. */

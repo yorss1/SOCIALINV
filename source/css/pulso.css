@@ -25,28 +25,30 @@ html[data-sv-type="solid"][data-sv-mode="dark"] :is(.post.pl-card, .post.pl-text
 :is(.post.pl-card, .post.pl-text) > .post-header .post-userinfo { flex: 1; min-width: 0; max-width: none; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :is(.post.pl-card, .post.pl-text) > .post-header .post-username { color: var(--nu-ink); font-size: 14px; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(.post.pl-card, .post.pl-text) > .post-header .post-meta { color: var(--nu-ink); opacity: .75; font-size: 11px; line-height: 1.3; }
-.pp-place { display: flex; align-items: center; gap: 4px; max-width: 48%; color: var(--nu-ink); font-size: 10.5px; text-transform: uppercase; }
-.pp-place svg { width: 15px; height: 15px; flex: none; fill: currentColor; }
-.pp-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-place { display: flex; align-items: center; gap: 4px; max-width: 48%; color: var(--nu-ink); font-size: 10.5px; text-transform: uppercase; }
+.pl-place svg { width: 15px; height: 15px; flex: none; fill: currentColor; }
+.pl-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .post.pl-card > .post-caption, .post.pl-text > .post-caption { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 24px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--nu-ink); overflow-wrap: anywhere; }
 .post.pl-card > .post-caption.open, .post.pl-text > .post-caption.open { display: block; }
-.pp-more { display: block; margin: 0; padding: 0 24px 2px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--nu-ink); cursor: pointer; }
-.pp-more[hidden] { display: none; }
+.pl-more { display: block; margin: 0; padding: 0 24px 2px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--nu-ink); cursor: pointer; }
+.pl-more[hidden] { display: none; }
 :is(.post.pl-card, .post.pl-text) .nu-comments-link, .post.pl-card .nu-count, .post.pl-card .nu-dots { display: none; }
 
 .post.pl-card > .nu-media { position: relative; margin: 8px 24px 0; overflow: visible; background: none; }
 .post.pl-card .nu-media .post-grid { position: relative; z-index: 1; aspect-ratio: 21 / 20; border-radius: var(--pl-radius); gap: 0; background: var(--nu-sunk, #ddd); }
-.post.pl-card > .nu-media.pp-stack { padding: 18px 14px 12px; }
-.pp-back { position: absolute; inset: 14px 12px 10px; border-radius: var(--pl-radius); background: #8a8a8f center / cover; }
-.pp-back1 { transform: rotate(4.5deg); }
-.pp-back2 { transform: rotate(-5deg); }
+/* Montón de tarjetas: las de atrás miden lo mismo que la de delante y asoman giradas por las cuatro esquinas */
+.post.pl-card > .nu-media.pl-stack { padding: 16px 14px 14px; }
+.post.pl-card > .nu-media.pl-stack > .post-grid { box-shadow: 0 1px 12px rgba(0, 0, 0, .22); }
+.pl-under { position: absolute; display: block; inset: 16px 14px 14px; border-radius: var(--pl-radius); background: #8a8a8f center / cover; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.pl-under1 { transform: rotate(4.5deg); }
+.pl-under2 { transform: rotate(-4.5deg); }
 
 .post.pl-text > .post-text-thread { margin: 8px 24px 0; padding: 28px 22px; border-radius: var(--pl-radius); background: hsl(var(--pl-h, 260) 88% 93%); color: #17171c; font-size: 20px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
 html[data-sv-mode="dark"] .post.pl-text > .post-text-thread { background: hsl(var(--pl-h, 260) 46% 22%); color: #fff; }
 
 :is(.post.pl-card, .post.pl-text) > .post-actions { position: static; display: flex; align-items: center; gap: 12px; padding: 12px 18px 0; margin: 0; }
-.pp-pill { display: flex; align-items: center; gap: 2px; margin-right: auto; min-width: 0; padding: 0 8px; border-radius: 30px; background: var(--pp-bg); transition: background-color .3s; }
+.pl-pill { display: flex; align-items: center; gap: 2px; margin-right: auto; min-width: 0; padding: 0 8px; border-radius: 30px; background: var(--pp-bg); transition: background-color .3s; }
 :is(.post.pl-card, .post.pl-text) .post-actions .post-action { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 0; margin: 0; padding: 0 9px; border-radius: 22px; background: none; color: var(--pp-ink); box-shadow: none; }
 :is(.post.pl-card, .post.pl-text) .post-actions .post-action svg { width: 21px; height: 21px; stroke: var(--pp-ink); fill: none; stroke-width: 2.1; }
 :is(.post.pl-card, .post.pl-text) .post-actions .post-action span { display: inline; margin: 0; font-size: 0; color: var(--pp-ink); }

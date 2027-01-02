@@ -69,13 +69,13 @@
     const grid = wrap.querySelector('.post-grid');
     let urls = []; try { urls = JSON.parse(grid.dataset.files || '[]'); } catch (e) { /* sin lista */ }
     if (urls.length < 2) return;
-    wrap.classList.add('pp-stack');
-    const back = [2, 1].map((n) => { const d = document.createElement('div'); d.className = 'pp-back pp-back' + n; wrap.insertBefore(d, wrap.firstChild); return { d, n }; });
+    wrap.classList.add('pl-stack');
+    const back = [2, 1].map((n) => { const d = document.createElement('div'); d.className = 'pl-under pl-under' + n; wrap.insertBefore(d, wrap.firstChild); return { d, n }; });
     let at = -1;
     const show = () => {
       const i = Math.round(grid.scrollLeft / Math.max(1, grid.clientWidth)); if (i === at) return; at = i;
       back.forEach(({ d, n }) => {
-        const u = urls[(i + n) % urls.length], item = grid.querySelectorAll('.grid-item')[(i + n) % urls.length];
+        const j = (i + (urls.length > 2 ? n : 1)) % urls.length, u = urls[j], item = grid.querySelectorAll('.grid-item')[j];   // con 2 fotos, atrás va siempre la otra
         d.style.backgroundImage = item && item.querySelector('video') ? '' : 'url("' + String(u).replace(/["\\\n]/g, encodeURIComponent) + '")';
       });
     };
@@ -96,7 +96,7 @@
     const info = head.querySelector('.post-userinfo'), meta = head.querySelector('.post-meta'), time = post.querySelector('.post-time');
     if (meta && info) {
       const place = meta.hidden ? '' : meta.textContent;
-      if (place) { const p = document.createElement('div'); p.className = 'pp-place'; p.innerHTML = PIN; const t = document.createElement('span'); t.textContent = place; p.appendChild(t); head.appendChild(p); }
+      if (place) { const p = document.createElement('div'); p.className = 'pl-place'; p.innerHTML = PIN; const t = document.createElement('span'); t.textContent = place; p.appendChild(t); head.appendChild(p); }
       meta.hidden = false; meta.textContent = (time && time.textContent) || '';
     }
     if (time) time.hidden = true;
@@ -107,7 +107,7 @@
     if (cap) {
       post.insertBefore(cap, media);
       const who = cap.querySelector(':scope > b:first-child'); if (who && who.textContent.trim() === ((post.querySelector('.post-username') || {}).textContent || '').trim()) who.remove();
-      const more = document.createElement('button'); more.type = 'button'; more.className = 'pp-more'; more.textContent = 'Ver más'; more.hidden = true;
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'pl-more'; more.textContent = 'Ver más'; more.hidden = true;
       cap.insertAdjacentElement('afterend', more);
       more.onclick = (e) => { e.stopPropagation(); more.textContent = cap.classList.toggle('open') ? 'Ver menos' : 'Ver más'; };
       const fit = () => { if (cap.clientHeight) more.hidden = !cap.classList.contains('open') && cap.scrollHeight <= cap.clientHeight + 2; };
@@ -115,7 +115,7 @@
     }
 
     // Botones debajo: pastilla (me gusta, comentar, compartir), guardar y «···»
-    const pill = document.createElement('div'); pill.className = 'pp-pill';
+    const pill = document.createElement('div'); pill.className = 'pl-pill';
     ['like', 'comment', 'share'].forEach((k) => { const a = acts.querySelector('.post-action.' + k); if (a) pill.appendChild(a); });
     acts.insertBefore(pill, acts.firstChild);
     const opt = head.querySelector('.post-options'); if (opt) acts.appendChild(opt);
